@@ -1,17 +1,15 @@
 const crypto       = require('crypto');
-const nodemailer   = require('nodemailer');
 const { OAuth2Client } = require('google-auth-library');
 const AuthService  = require('../services/AuthService');
 const pool         = require('../db/pool');
+const { sendEmail } = require('../services/MailService');
 
 const GOOGLE_CLIENT_ID  = process.env.GOOGLE_CLIENT_ID;
 const googleClient      = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-// ── Email sending ─────────────────────────────────────────────────────────────
-// Priority: Resend API (HTTPS, works on Railway) → SMTP (local dev fallback)
-//
-// To enable on Railway: add RESEND_API_KEY in the Variables tab.
-// Sign up free at https://resend.com — 3,000 emails/month free.
+// ── Email content ─────────────────────────────────────────────────────────────
+// Sending lives in services/MailService.js (Resend → Ethereal → SMTP), and the
+// sender always comes from SMTP_FROM.
 
 const EMAIL_HTML = (magicUrl, code) =>
     `<div style="font-family:sans-serif;max-width:420px;margin:auto">
@@ -42,60 +40,6 @@ ${code}
 If you didn't request this, you can ignore this email — nothing will happen.
 
 Helpado`;
-
-async function sendEmail({ to, subject, html, text }) {
-    // ── Resend (HTTPS API — no port 587 needed, works on Railway) ────────────
-    if (process.env.RESEND_API_KEY) {
-        const from = process.env.SMTP_FROM || 'Helpado <onboarding@resend.dev>';
-        const res = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                from, to, subject, html, text,
-                // A real Reply-To on the sending domain reads as a genuine sender
-                // rather than an unattended blast.
-                reply_to: process.env.SMTP_REPLY_TO || undefined
-            })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error('Resend error: ' + (data.message || JSON.stringify(data)));
-        console.log(`[AUTH] Email sent via Resend to ${to} (id: ${data.id})`);
-        return;
-    }
-
-    // ── Ethereal (dev preview — set USE_ETHEREAL=true) ───────────────────────
-    if (process.env.USE_ETHEREAL === 'true') {
-        const testAccount = await nodemailer.createTestAccount();
-        const t = nodemailer.createTransport({
-            host: 'smtp.ethereal.email', port: 587, secure: false,
-            auth: { user: testAccount.user, pass: testAccount.pass }
-        });
-        const info = await t.sendMail({ from: 'Helpado <noreply@helphub.local>', to, subject, html });
-        console.log(`\n📧 Ethereal preview: ${nodemailer.getTestMessageUrl(info)}\n`);
-        return;
-    }
-
-    // ── SMTP fallback (local dev with Gmail app-password) ────────────────────
-    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-        throw new Error('No email provider configured. Set RESEND_API_KEY in Railway env vars.');
-    }
-    const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-    const t = nodemailer.createTransport({
-        host, port: parseInt(process.env.SMTP_PORT || '587'),
-        secure: process.env.SMTP_SECURE === 'true',
-        family: 4,
-        connectionTimeout: 8000, greetingTimeout: 5000, socketTimeout: 10000,
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-    });
-    await t.sendMail({
-        from: process.env.SMTP_FROM || '"Helpado" <noreply@helphub.local>',
-        to, subject, html, text
-    });
-    console.log(`[AUTH] Email sent via SMTP to ${to}`);
-}
 
 async function googleLogin(req, res) {
     const { idToken } = req.body;
