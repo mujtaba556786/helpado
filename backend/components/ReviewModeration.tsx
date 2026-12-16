@@ -1,9 +1,8 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Review } from '../types';
-import { ICONS, AI_FEATURES_ENABLED } from '../constants';
 import { apiService } from '../services/api';
-import { GoogleGenAI } from "@google/genai";
+import Avatar from './Avatar';
 
 interface ReviewModerationProps {
   reviews: Review[];
@@ -11,8 +10,6 @@ interface ReviewModerationProps {
 }
 
 const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setReviews }) => {
-  const [scanning, setScanning] = useState<string | null>(null);
-
   const handleStatusChange = async (id: string, status: 'Approved' | 'Rejected') => {
     const success = await apiService.moderateReview(id, status);
     if (success) {
@@ -25,34 +22,6 @@ const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setRev
     const success = await apiService.deleteReview(id);
     if (success) {
       setReviews(prev => prev.filter(r => r.id !== id));
-    }
-  };
-
-  const aiScan = async (review: Review) => {
-    setScanning(review.id);
-    try {
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        const prompt = `Analyze this review for a service marketplace. 
-        Detect profanity, hate speech, or inappropriate content. 
-        Review: "${review.comment}"
-        If bad, return "BLOCK". If safe, return "SAFE". Only return one word.`;
-
-        const response = await ai.models.generateContent({
-            model: 'gemini-3-flash-preview',
-            contents: prompt,
-        });
-
-        const result = response.text?.trim().toUpperCase();
-        if (result === 'BLOCK') {
-            alert("⚠️ AI Alert: This review contains inappropriate language!");
-            setReviews(prev => prev.map(r => r.id === review.id ? { ...r, status: 'Flagged' } : r));
-        } else {
-            alert("✅ AI Scan: No inappropriate content detected.");
-        }
-    } catch (e) {
-        console.error(e);
-    } finally {
-        setScanning(null);
     }
   };
 
@@ -77,7 +46,7 @@ const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setRev
           }`}>
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <img src={`https://picsum.photos/seed/${review.id}/100`} className="w-10 h-10 rounded-xl border" alt="" />
+                <Avatar name={review.customerName} size="sm" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">{review.customerName}</p>
                   <p className="text-xs text-slate-500">{review.date} • {review.serviceName}</p>
@@ -101,16 +70,6 @@ const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setRev
                 }`}>
                     {review.status}
                 </span>
-                {AI_FEATURES_ENABLED && (
-                <button
-                    onClick={() => aiScan(review)}
-                    disabled={scanning === review.id}
-                    className="flex items-center space-x-1 text-[10px] font-black text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
-                >
-                    <ICONS.Bot className="w-3 h-3" />
-                    <span>{scanning === review.id ? 'Scanning...' : 'AI SAFETY SCAN'}</span>
-                </button>
-                )}
               </div>
 
               <div className="flex items-center space-x-2">

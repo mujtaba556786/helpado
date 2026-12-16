@@ -64,6 +64,13 @@ const ERASED_NAME = 'Gelöschter Nutzer';
  * impossible, sessions are revoked, and the user's own content is removed.
  * Used both by the account owner (DELETE /users/me) and by an admin.
  */
+/** Case- and whitespace-insensitive; an empty confirmation never matches. */
+function confirmEmailMatches(actual, typed) {
+    const a = String(actual || '').trim().toLowerCase();
+    const b = String(typed || '').trim().toLowerCase();
+    return a.length > 0 && a === b;
+}
+
 async function eraseUser(userId, { by } = {}) {
     const [[user]] = await pool.query('SELECT id, role, status, email FROM users WHERE id = ?', [userId]);
     if (!user) throw Object.assign(new Error('user not found'), { status: 404 });
@@ -103,4 +110,4 @@ async function eraseUser(userId, { by } = {}) {
     return { already: false };
 }
 
-module.exports = { getReportConversation, removeMessage, eraseUser, ERASED_NAME };
+module.exports = { confirmEmailMatches, getReportConversation, removeMessage, eraseUser, ERASED_NAME };

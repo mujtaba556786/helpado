@@ -1,26 +1,14 @@
-
-import React, { useState } from 'react';
+import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { DashboardStats } from '../types';
-import { ICONS } from '../constants';
-import { getTrafficInsights } from '../services/geminiService';
 
 interface TrafficPerformanceViewProps {
   stats: DashboardStats;
 }
 
 const TrafficPerformanceView: React.FC<TrafficPerformanceViewProps> = ({ stats }) => {
-  const [insight, setInsight] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const fetchAIInsights = async () => {
-    setLoading(true);
-    const result = await getTrafficInsights(stats);
-    setInsight(result);
-    setLoading(false);
-  };
-
-  const ctr = ((stats.adClicks / stats.adImpressions) * 100).toFixed(2);
+  // No impressions yet → 0%, not "NaN%".
+  const ctr = stats.adImpressions > 0 ? ((stats.adClicks / stats.adImpressions) * 100).toFixed(2) : '0.00';
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
@@ -29,8 +17,8 @@ const TrafficPerformanceView: React.FC<TrafficPerformanceViewProps> = ({ stats }
         <MetricCard title="Engagement Rate" value={`${ctr}%`} subtitle="CTR (Interactions vs Impressions)" color="bg-emerald-600" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+      <div>
+        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
           <h3 className="text-xl font-black text-slate-900 mb-6 italic">Interaction Volume</h3>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -53,37 +41,6 @@ const TrafficPerformanceView: React.FC<TrafficPerformanceViewProps> = ({ stats }
           </div>
         </div>
 
-        <div className="bg-slate-900 text-white p-8 rounded-[2.5rem] shadow-xl flex flex-col">
-          <div className="flex items-center space-x-3 mb-6">
-            <ICONS.Bot className="w-8 h-8 text-indigo-400" />
-            <h3 className="text-xl font-black italic">Traffic Analyst</h3>
-          </div>
-          
-          <div className="flex-1 overflow-y-auto">
-            {!insight ? (
-              <div className="text-center py-10">
-                <p className="text-slate-400 text-sm font-medium mb-6">Analyze reach and user actions to improve platform discovery.</p>
-                <button 
-                  onClick={fetchAIInsights}
-                  disabled={loading}
-                  className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-lg hover:scale-105 transition-all disabled:opacity-50"
-                >
-                  {loading ? 'Analyzing Traffic...' : 'Generate Reach Report'}
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
-                <div className="bg-white/5 p-5 rounded-2xl border border-white/5">
-                  <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">Engagement Strategy</p>
-                  <div className="text-sm text-slate-300 leading-relaxed whitespace-pre-line font-medium">
-                    {insight}
-                  </div>
-                </div>
-                <button onClick={() => setInsight(null)} className="text-xs font-bold text-slate-500 hover:text-white transition-colors">Generate New Analysis</button>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -4,13 +4,16 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { DashboardStats, Booking } from '../types';
 import { ICONS } from '../constants';
 import { apiService } from '../services/api';
+import { t } from '../i18n';
 
 interface DashboardProps {
   stats: DashboardStats;
   bookings: Booking[];
+  includeTest?: boolean;
+  onIncludeTestChange?: (v: boolean) => void;
 }
 
-const DashboardView: React.FC<DashboardProps> = ({ stats, bookings }) => {
+const DashboardView: React.FC<DashboardProps> = ({ stats, bookings, includeTest = false, onIncludeTestChange }) => {
   const [diagnosticResults, setDiagnosticResults] = useState<Record<string, { status: string, time: string, data?: string }>>({});
   const [testing, setTesting] = useState<string | null>(null);
 
@@ -41,9 +44,15 @@ const DashboardView: React.FC<DashboardProps> = ({ stats, bookings }) => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      {onIncludeTestChange && (
+        <label className="flex items-center justify-end gap-2 text-sm font-medium text-slate-600">
+          <input type="checkbox" checked={includeTest} onChange={e => onIncludeTestChange(e.target.checked)} className="h-4 w-4" />
+          {t.dashboard.includeTest}
+        </label>
+      )}
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Total Users" value={stats.totalUsers.toLocaleString()} icon={ICONS.Users} color="bg-blue-500" />
+        <StatCard title={t.dashboard.totalUsers} value={stats.totalUsers.toLocaleString()} icon={ICONS.Users} color="bg-blue-500" />
         <StatCard title="Ad Impressions" value={stats.adImpressions.toLocaleString()} icon={ICONS.Analytics} color="bg-indigo-500" />
         <StatCard title="Active Inquiries" value={stats.pendingInquiries.toString()} icon={ICONS.Chat} color="bg-emerald-500" />
         <StatCard title="Avg User Rating" value={stats.averageRating.toString()} icon={ICONS.Reviews} color="bg-amber-500" />

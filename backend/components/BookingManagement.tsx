@@ -52,7 +52,7 @@ const BookingManagementView: React.FC<BookingManagementProps> = ({ bookings }) =
       {/* Header + filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Audit Log</h2>
+          <h2 className="text-xl font-semibold text-slate-900">Bookings</h2>
           <p className="text-sm text-slate-500">{bookings.length} booking records across the marketplace</p>
         </div>
         <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">

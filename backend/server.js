@@ -6,9 +6,7 @@ const helmet  = require('helmet');
 const path    = require('path');
 const fs      = require('fs');
 
-const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:8080')
-    .split(',')
-    .map(o => o.trim());
+const Security = require('./middleware/security');
 
 // ── Firebase Admin init ───────────────────────────────────────────────────────
 const admin = require('firebase-admin');
@@ -62,22 +60,9 @@ app.use(helmet({
     crossOriginResourcePolicy: false,
 }));
 
-app.use(cors({
-    origin: function(origin, callback) {
-        // allow server-to-server requests (no origin header)
-        if (!origin) return callback(null, true);
-        // allow whitelisted origins (dev)
-        if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
-        // allow Cordova Android WebView — serves from http://localhost (no port)
-        if (origin === 'http://localhost' || origin === 'http://localhost:80') return callback(null, true);
-        // allow any HTTPS origin in production (Railway URL, mobile apps, etc.)
-        if (process.env.NODE_ENV === 'production' && origin.startsWith('https://')) return callback(null, true);
-        callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token']
-}));
+// Explicit allowlist only (middleware/security.js). Credentials are allowed, so
+// an origin is never reflected back unless it is on the list.
+app.use(cors(Security.corsOptions()));
 
 app.use(express.json());
 app.use('/uploads', express.static(UPLOADS_DIR));
@@ -144,6 +129,10 @@ async function initDb() {
                 await connection.query(`ALTER TABLE users ADD COLUMN ${col.name} ${col.type}`);
             }
         }
+
+        // Test/QA/demo accounts (users.is_test) and the admin audit log.
+        await require('./services/TestAccountService').migrate(connection);
+        await require('./services/AuditService').migrate(connection);
 
         await connection.query(`
             CREATE TABLE IF NOT EXISTS refresh_tokens (
@@ -516,11 +505,7 @@ app.use('/api', (req, res) => {
     res.status(404).json({ success: false, error: 'Endpoint not found', path: req.originalUrl, method: req.method });
 });
 
-app.use((err, req, res, next) => {
-    const status = err.status || err.statusCode || 500;
-    if (status >= 500) console.error('🔥 Server Error:', err.stack);
-    res.status(status).json({ success: false, error: err.message });
-});
+app.use(Security.errorHandler());
 
 // ── Old Railway address → canonical domain (page loads only, never /api) ─────
 app.use((req, res, next) => {
@@ -532,7 +517,9 @@ app.use((req, res, next) => {
 // ── Serve React admin panel (built) ──────────────────────────────────────────
 // MUST come before the SAPUI5 handlers below: the '/' static + the .js/.css 404
 // catch-all would otherwise intercept /admin/*.js and blank it out (white page).
-app.use('/admin', express.static(path.join(__dirname, 'dist')));
+// Own CSP (no inline/eval, no third-party hosts), noindex and no-store.
+app.use('/admin', Security.adminPanelHeaders);
+app.use('/admin', express.static(path.join(__dirname, 'dist'), { index: 'index.html' }));
 app.get('/admin/*', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });

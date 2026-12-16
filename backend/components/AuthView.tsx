@@ -7,6 +7,19 @@ interface AuthViewProps {
   onLogin: (user: User) => void;
 }
 
+// The panel has one shared admin login, not per-person accounts.
+export const ADMIN_USER: User = {
+  id: 'admin',
+  name: 'Administrator',
+  email: 'admin',
+  role: UserRole.ADMIN,
+  status: UserStatus.ACTIVE,
+  onboarded: true,
+  createdAt: new Date().toISOString(),
+  avatar: '',
+  provider: 'Email'
+};
+
 const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,18 +33,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
     const ok = await apiService.adminLogin(password);
 
     if (ok) {
-      const adminUser: User = {
-        id: 'admin',
-        name: 'Administrator',
-        email: 'admin',
-        role: UserRole.ADMIN,
-        status: UserStatus.ACTIVE,
-        onboarded: true,
-        createdAt: new Date().toISOString(),
-        avatar: '',
-        provider: 'Email'
-      };
-      onLogin(adminUser);
+      onLogin(ADMIN_USER);
     } else {
       setError('Incorrect password, or the server isn’t reachable.');
     }
@@ -43,7 +45,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
       {/* Dynamic Background */}
       <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
         <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-indigo-600 rounded-full blur-[160px] animate-pulse"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-emerald-600 rounded-full blur-[160px] animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-emerald-600 rounded-full blur-[160px] animate-pulse" ></div>
       </div>
 
       <div className="w-full max-w-md bg-white rounded-[3.5rem] shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] overflow-hidden relative z-10 animate-in zoom-in duration-700">
