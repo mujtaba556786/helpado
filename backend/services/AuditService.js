@@ -8,7 +8,8 @@
 const pool = require('../db/pool');
 
 const ACTIONS = new Set([
-    'user.erased', 'user.status_changed', 'user.approved', 'user.test_flag', 'user.updated'
+    'user.erased', 'user.status_changed', 'user.approved', 'user.rejected', 'user.test_flag', 'user.updated',
+    'users.exported'
 ]);
 
 async function migrate(conn) {
@@ -49,6 +50,15 @@ async function list({ limit = 200 } = {}) {
     return rows.map(r => ({ ...r, details: r.details ? safeJson(r.details) : null }));
 }
 
+/** Admin actions on one user, newest first (for the user detail drawer). */
+async function forUser(userId, { limit = 50 } = {}) {
+    const n = Math.max(1, Math.min(200, parseInt(limit, 10) || 50));
+    const [rows] = await pool.query(
+        `SELECT id, action, details, actor, created_at FROM admin_audit_log
+          WHERE target_user_id = ? ORDER BY created_at DESC, id DESC LIMIT ${n}`, [userId]);
+    return rows.map(r => ({ ...r, details: r.details ? safeJson(r.details) : null }));
+}
+
 function safeJson(s) { try { return JSON.parse(s); } catch { return null; } }
 
-module.exports = { migrate, log, list, ACTIONS };
+module.exports = { migrate, log, list, forUser, ACTIONS };

@@ -33,8 +33,9 @@ const adminLogin = z.object({
     password: z.string().min(1, 'Password is required').max(200)
 });
 
+// The web app sends no body token: its refresh token is the httpOnly cookie.
 const refreshToken = z.object({
-    refreshToken: z.string().min(1, 'refreshToken is required')
+    refreshToken: z.string().min(1).optional()
 });
 
 const logout = z.object({
@@ -74,6 +75,12 @@ const updateProfile = z.object({
 });
 
 const setTestFlag = z.object({ isTest: z.boolean() });
+// Approving or declining a helper always needs a reason (audit log; emailed on decline).
+const helperDecision = z.object({ reason: z.string().trim().min(5).max(500) });
+const exportUsers = z.object({
+    count: z.number().int().min(0).max(100000),
+    filters: z.record(z.union([z.string().max(100), z.boolean(), z.number()])).optional()
+});
 const adminEraseUser = z.object({ confirmEmail: z.string().trim().max(254) });
 
 const updateStatus = z.object({
@@ -185,7 +192,7 @@ module.exports = {
     // auth
     googleLogin, facebookLogin, passwordlessLogin, sendMagicLink, verifyOtp, adminLogin, refreshToken, logout,
     // users
-    updateUser, onboardUser, updateProfile, updateStatus, setTestFlag, adminEraseUser,
+    updateUser, onboardUser, updateProfile, updateStatus, setTestFlag, helperDecision, exportUsers, adminEraseUser,
     // ratings
     createRating,
     // bookings

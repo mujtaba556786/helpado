@@ -19,12 +19,46 @@ sap.ui.define([
     // Move pre-rebrand keys (helpmate_*, helphub_*, hh*) to helpado_* before
     // anything reads them, so existing sessions survive the rename.
     try { StorageKeys.migrate(window.localStorage); } catch (e) { /* ignore */ }
+
+    // Web app (helpado.de): the session lives in httpOnly cookies the server
+    // sets, so no token is ever held in page-readable storage. See config.js.
+    var COOKIE_MODE = Config.AUTH_MODE === "cookie";
+    var TOKEN_KEYS = ["helpado_access_token", "helpado_refresh_token"];
+    // Token keys from every era, removed from localStorage on the web.
+    var STALE_TOKEN_KEYS = TOKEN_KEYS.concat(["helpmate_token", "helphub_refresh_token", "hhToken", "token", "refreshToken"]);
+
+    // The one session token a pre-cookie build left in localStorage, read once
+    // so it can be swapped for cookies (see moveStoredSession) — then purged.
+    var _sStoredRefresh = null;
+    if (COOKIE_MODE) {
+        try { _sStoredRefresh = localStorage.getItem("helpado_refresh_token"); } catch (e) { /* ignore */ }
+    }
+
+    function purgeStoredTokens() {
+        STALE_TOKEN_KEYS.forEach(function (k) {
+            try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
+        });
+    }
+
+    function readCookie(sName) {
+        var m = document.cookie.match(new RegExp("(?:^|;\\s*)" + sName + "=([^;]*)"));
+        return m ? decodeURIComponent(m[1]) : "";
+    }
+
     var _sAccessToken = null;
-    try { _sAccessToken = localStorage.getItem("helpado_access_token"); } catch (e) { /* ignore */ }
+    if (!COOKIE_MODE) {
+        try { _sAccessToken = localStorage.getItem("helpado_access_token"); } catch (e) { /* ignore */ }
+    }
     var _fnRefreshSession = function () { return Promise.resolve(null); };   // set once the fetch patch installs
 
     var StorageHelper = {
         set: function(k, v) {
+            // Cookie mode: tokens are never written to storage (a login response
+            // carries none anyway); a stale copy is removed instead.
+            if (COOKIE_MODE && TOKEN_KEYS.indexOf(k) !== -1) {
+                try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
+                return;
+            }
             if (k === "helpado_access_token") { _sAccessToken = v; }
             if (window.NativeStorage) {
                 window.NativeStorage.setItem(k, v, function() {}, function() {});
@@ -33,6 +67,7 @@ sap.ui.define([
             }
         },
         get: function(k, cb) {
+            if (COOKIE_MODE && TOKEN_KEYS.indexOf(k) !== -1) { cb(null); return; }
             function done(v) {
                 if (k === "helpado_access_token") { _sAccessToken = v; }
                 cb(v);
@@ -61,6 +96,7 @@ sap.ui.define([
                 localStorage.removeItem(k);
             }
         },
+        authMode: Config.AUTH_MODE,
         clear: function() {
             ["helpado_access_token", "helpado_refresh_token", "helpado_user_id"].forEach(function(k) {
                 StorageHelper.remove(k);
@@ -103,11 +139,25 @@ sap.ui.define([
                         sUrl.indexOf("/api/auth/") === -1;
                 }
 
-                function withAuth(oInit, sToken) {
+                function isAuthCall(sUrl) {
+                    return typeof sUrl === "string" && sUrl.indexOf("/api/auth/") !== -1;
+                }
+
+                function withAuth(oInit, sToken, sUrl) {
                     var oNext = Object.assign({}, oInit || {});
                     var oHeaders = Object.assign({}, (oInit && oInit.headers) || {});
-                    // Never overwrite a header a caller set deliberately.
-                    if (sToken && !oHeaders.Authorization && !oHeaders.authorization) {
+                    if (COOKIE_MODE) {
+                        // The browser sends the httpOnly cookies itself; a change
+                        // must also carry the CSRF token (double submit).
+                        oNext.credentials = "same-origin";
+                        if (isAuthCall(sUrl)) { oHeaders["X-Auth-Mode"] = "cookie"; }
+                        var sMethod = String(oNext.method || "GET").toUpperCase();
+                        if (["GET", "HEAD", "OPTIONS"].indexOf(sMethod) === -1 && !oHeaders["X-CSRF-Token"]) {
+                            var sCsrf = readCookie("helpado_csrf");
+                            if (sCsrf) { oHeaders["X-CSRF-Token"] = sCsrf; }
+                        }
+                    } else if (sToken && !oHeaders.Authorization && !oHeaders.authorization) {
+                        // Never overwrite a header a caller set deliberately.
                         oHeaders.Authorization = "Bearer " + sToken;
                     }
                     oNext.headers = oHeaders;
@@ -123,8 +173,29 @@ sap.ui.define([
                 // open cost the user a fresh login email. Those now keep the
                 // session; the next attempt simply tries again.
                 var pRefresh = null;   // shared so a burst of 401s refreshes once
+
+                // Cookie mode: the refresh token is the httpOnly cookie. Resolves
+                // to "cookie" on success (the new access cookie is already set),
+                // or null. Same rule as below: only the server's 401/403 ends it.
+                function refreshFromCookie() {
+                    return new Promise(function (resolve) {
+                        if (!readCookie("helpado_csrf")) { return resolve(null); }   // no session in this browser
+                        _fetch(API_BASE + "/api/auth/refresh", withAuth({
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: "{}"
+                        }, null, "/api/auth/refresh"))
+                        .then(function (r) { resolve(r.ok ? "cookie" : null); },
+                              function () { resolve(null); });
+                    });
+                }
+
                 function refreshOnce() {
                     if (pRefresh) { return pRefresh; }
+                    if (COOKIE_MODE) {
+                        pRefresh = refreshFromCookie().then(function (s) { pRefresh = null; return s; });
+                        return pRefresh;
+                    }
                     pRefresh = new Promise(function (resolve) {
                         StorageHelper.get("helpado_refresh_token", function (sRefresh) {
                             if (!sRefresh) { return resolve(null); }
@@ -158,16 +229,20 @@ sap.ui.define([
                 _fnRefreshSession = refreshOnce;   // module-level: the patch runs once, components start many times (OPA5)
 
                 window.fetch = function (input, init) {
+                    if (COOKIE_MODE && isAuthCall(input)) {
+                        // Login, refresh, logout, /me: cookie headers, no retry loop.
+                        return _fetch.call(this, input, withAuth(init, null, input));
+                    }
                     if (!isApiCall(input)) {
                         return _fetch.call(this, input, init);
                     }
                     var that = this;
-                    return _fetch.call(that, input, withAuth(init, _sAccessToken))
+                    return _fetch.call(that, input, withAuth(init, _sAccessToken, input))
                         .then(function (oRes) {
                             if (oRes.status !== 401) { return oRes; }
                             return refreshOnce().then(function (sToken) {
                                 if (!sToken) { return oRes; }
-                                return _fetch.call(that, input, withAuth(init, sToken));
+                                return _fetch.call(that, input, withAuth(init, sToken, input));
                             });
                         });
                 };
@@ -312,9 +387,14 @@ sap.ui.define([
             var oUrlParams    = new URLSearchParams(window.location.search);
             var sMagicAccess  = oUrlParams.get("accessToken");
             var sMagicRefresh = oUrlParams.get("refreshToken");
-            if (sMagicAccess) {
+            if (sMagicAccess && !COOKIE_MODE) {
+                // Bearer builds only. On the web the magic link now sets cookies
+                // and redirects to /?login=magic with no token in the URL.
                 StorageHelper.set("helpado_access_token", sMagicAccess);
                 if (sMagicRefresh) StorageHelper.set("helpado_refresh_token", sMagicRefresh);
+            }
+            if (sMagicAccess || oUrlParams.has("login")) {
+                // Never leave a token (or the marker) in the address bar or history.
                 window.history.replaceState({}, "", window.location.pathname);
             }
 
@@ -389,9 +469,9 @@ sap.ui.define([
             function settle() { oAppData.setProperty("/magicLinkProcessing", false); }
 
             function fetchMe(sToken) {
-                return fetch(API_BASE + "/api/auth/me", {
-                    headers: { "Authorization": "Bearer " + sToken }
-                }).then(function (r) {
+                return fetch(API_BASE + "/api/auth/me",
+                    COOKIE_MODE ? {} : { headers: { "Authorization": "Bearer " + sToken } }
+                ).then(function (r) {
                     if (r.status === 401 || r.status === 403) { return { unauthorized: true }; }
                     if (!r.ok) { throw new Error("me " + r.status); }
                     return r.json();
@@ -429,13 +509,36 @@ sap.ui.define([
             }
             this._bootWithToken = bootWithToken;
 
-            StorageHelper.get("helpado_access_token", function(sToken) {
-                if (!sToken) {
-                    settle();
-                    return; // no session — stay on login
-                }
-                bootWithToken(sToken, 0);
-            });
+            if (COOKIE_MODE) {
+                // A browser signed in by an older build still holds its refresh
+                // token in localStorage: swap it for cookies once (the server
+                // sets them), then remove every stored token either way.
+                var pMoved = _sStoredRefresh
+                    ? fetch(API_BASE + "/api/auth/refresh", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ refreshToken: _sStoredRefresh })
+                      }).then(function (r) {
+                          // Keep the stored token on a transient failure so the
+                          // next open can try again; drop it once the server answered.
+                          if (r.ok || r.status === 401 || r.status === 403) { purgeStoredTokens(); }
+                      }, function () { /* offline: try again next open */ })
+                    : Promise.resolve(purgeStoredTokens());
+                pMoved.then(function () {
+                    // The readable CSRF cookie lives exactly as long as the session:
+                    // without it there is nothing to resume, so skip the round trip.
+                    if (!readCookie("helpado_csrf")) { settle(); return; }
+                    bootWithToken("cookie", 0);
+                });
+            } else {
+                StorageHelper.get("helpado_access_token", function(sToken) {
+                    if (!sToken) {
+                        settle();
+                        return; // no session — stay on login
+                    }
+                    bootWithToken(sToken, 0);
+                });
+            }
 
             // Geolocation
             if (navigator.geolocation) {

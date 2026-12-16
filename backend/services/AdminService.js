@@ -4,8 +4,10 @@ const { calculateTrustScore, recalculateRiskScore } = require('./TrustService');
 
 // ── Reviews ──────────────────────────────────────────────────────────────────
 
-async function getReviews(status) {
+// Reviews written by or about a test account are left out unless asked for.
+async function getReviews(status, includeTest = false) {
     const sStatus = status || 'pending';
+    const tx = TestAccounts.excludeTestUsers('r.user_id', includeTest) + TestAccounts.excludeTestUsers('r.provider_id', includeTest);
     const base = `SELECT r.id, r.stars, r.comment, r.status, r.created_at,
                          r.provider_id,
                          COALESCE(u.name, r.reviewer_name, 'Anonymous') AS reviewer_name,
@@ -15,8 +17,8 @@ async function getReviews(status) {
                   LEFT JOIN users p ON p.id = r.provider_id`;
 
     const [rows] = sStatus === 'all'
-        ? await pool.query(`${base} ORDER BY r.created_at DESC`)
-        : await pool.query(`${base} WHERE r.status = ? ORDER BY r.created_at DESC`, [sStatus]);
+        ? await pool.query(`${base} WHERE 1=1${tx} ORDER BY r.created_at DESC`)
+        : await pool.query(`${base} WHERE r.status = ?${tx} ORDER BY r.created_at DESC`, [sStatus]);
 
     return rows;
 }
@@ -90,11 +92,11 @@ async function getStats({ includeTest = false } = {}) {
         adImpressions: totalBookings,
         adClicks,
         pendingInquiries,
-        averageRating: parseFloat(avgRating) || 5.0,
-        engagementData: engRows.length ? engRows : [
-            { month: 'Jan', value: 0 }, { month: 'Feb', value: 0 }, { month: 'Mar', value: 0 }
-        ],
-        categoryData: catRows.length ? catRows : [{ name: 'General', value: 1 }]
+        // No reviews → null (shown as "—"), not a flattering 5.0. No data → an
+        // empty series (the chart shows its empty state), not invented months.
+        averageRating: avgRating == null ? null : parseFloat(avgRating),
+        engagementData: engRows,
+        categoryData: catRows
     };
 }
 
