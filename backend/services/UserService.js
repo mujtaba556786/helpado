@@ -1,7 +1,7 @@
 const pool = require('../db/pool');
 const path = require('path');
 const fs = require('fs');
-const nodemailer = require('nodemailer');
+const MailService = require('./MailService');
 const { blockExclusion } = require('../middleware/auth');
 const https = require('https');
 
@@ -43,17 +43,6 @@ async function geocodeAddress({ street_name, street_number, city, state, country
 }
 
 const UPLOADS_DIR = path.join(__dirname, '../uploads');
-
-async function createMailTransporter() {
-    if (process.env.USE_ETHEREAL === 'true') {
-        const testAccount = await nodemailer.createTestAccount();
-        const transporter = nodemailer.createTransport({ host: 'smtp.ethereal.email', port: 587, secure: false, auth: { user: testAccount.user, pass: testAccount.pass } });
-        return { transporter, isEthereal: true };
-    }
-    const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-    const transporter = nodemailer.createTransport({ host, port: parseInt(process.env.SMTP_PORT || '587'), secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
-    return { transporter, isEthereal: host.includes('ethereal.email') };
-}
 
 // Admin user list. Explicit columns: SELECT * also sent the password column
 // (and every other internal field) to the browser.
@@ -319,25 +308,9 @@ async function approveUser(id) {
                  'Your provider account has been approved. You can now receive bookings and apply to tasks.']
             );
             if (user.email) {
-                const { transporter, isEthereal } = await createMailTransporter();
-                const info = await transporter.sendMail({
-                    from: `"Helpado" <${process.env.SMTP_USER || 'noreply@helpado.app'}>`,
-                    to: user.email,
-                    subject: '🎉 Your Helpado provider account is approved!',
-                    html: `<div style="font-family:sans-serif;max-width:520px;margin:auto">
-                        <h2>Welcome to Helpado, ${user.name || 'there'}!</h2>
-                        <p>Great news — your provider account has been <strong>approved</strong>.</p>
-                        <p>You can now:</p>
-                        <ul>
-                            <li>Receive booking requests from customers</li>
-                            <li>Browse and apply to posted tasks</li>
-                            <li>Build your reputation with reviews</li>
-                        </ul>
-                        <p>Log in to get started.</p>
-                        <p style="color:#888;font-size:12px">Helpado — Neighborhood Help Network</p>
-                    </div>`
-                });
-                if (isEthereal) console.log('Provider approval email preview:', nodemailer.getTestMessageUrl(info));
+                // Same sender and provider as the login mail (SMTP_FROM via Resend).
+                const mail = MailService.providerApprovedEmail(user.name);
+                await MailService.sendEmail({ to: user.email, ...mail });
             }
         }
     } catch (e) {
