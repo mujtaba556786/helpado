@@ -36,6 +36,7 @@ export interface User {
   provider: 'Email' | 'Google' | 'Facebook' | 'OTP';
   onboarded: boolean;
   bio?: string;
+  isTest?: boolean;
   rating?: number;
   completedJobs?: number;
   availability?: string[];
@@ -118,4 +119,13 @@ export interface Conversation {
   lastTimestamp: string;
   messages: Message[];
   serviceContext?: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  action: string;
+  target_user_id: string | null;
+  details: Record<string, unknown> | null;
+  actor: string;
+  created_at: string;
 }

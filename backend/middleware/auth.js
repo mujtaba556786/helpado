@@ -1,17 +1,52 @@
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const pool = require('../db/pool');
 const { JWT_SECRET } = require('../config/secrets');
+const { checkAdminSession } = require('./security');
 
-// No fallback value: an unset ADMIN_PANEL_TOKEN must fail closed. A default here
-// would be a publicly-known master key for every admin endpoint.
-const ADMIN_PANEL_TOKEN = process.env.ADMIN_PANEL_TOKEN || '';
+// The static x-admin-token master key (ADMIN_PANEL_TOKEN) is gone: it sat in
+// the browser's sessionStorage and never expired. Admin access is now the
+// httpOnly session cookie from POST /api/auth/admin-login (see security.js),
+// or a Bearer JWT of a user whose role is Admin.
 
 const handleAsync = (fn) => (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);
 };
 
-async function requireAdmin(req, res, next) {
-    if (ADMIN_PANEL_TOKEN && req.headers['x-admin-token'] === ADMIN_PANEL_TOKEN) return next();
+// Every admin API call counts against this, per IP. Generous for a person
+// clicking through the panel, tight for anything scripted.
+const adminLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: 'Too many admin requests. Try again in a few minutes.' }
+});
+
+/**
+ * Admin cookie session → true (passes), or answers 401/403 itself and returns
+ * false. 'none' means no admin cookie was sent: the caller decides what next.
+ */
+function adminSessionGate(req, res) {
+    // A Bearer token decides on its own. The admin cookie is sent with every
+    // request to this origin, including the main app's when the same person is
+    // logged into both; those calls carry no CSRF header and must not fail.
+    if (String(req.headers.authorization || '').startsWith('Bearer ')) return 'none';
+    const state = checkAdminSession(req);
+    if (state === 'ok') { req.isAdminPanel = true; return true; }
+    if (state === 'csrf') { res.status(403).json({ success: false, error: 'csrf_failed' }); return false; }
+    if (state === 'invalid') { res.status(401).json({ success: false, error: 'admin_session_invalid' }); return false; }
+    return 'none';
+}
+
+function requireAdmin(req, res, next) {
+    adminLimiter(req, res, () => requireAdminInner(req, res, next));
+}
+
+async function requireAdminInner(req, res, next) {
+    const gate = adminSessionGate(req, res);
+    if (gate === true) return next();
+    if (gate === false) return;
 
     // Identity comes from a signed JWT only. The previous x-user-id / ?user_id
     // fallback let any caller claim to be an admin just by setting a header.
@@ -124,15 +159,13 @@ async function isBlocked(userA, userB) {
  * against it or overwritten by it.
  */
 
-// The :param must be the caller's own id. A valid admin-panel token also
-// passes: an admin acting on a user's record is legitimate, and whoever holds
-// that token is fully privileged already.
+// The :param must be the caller's own id. A valid admin session also passes:
+// an admin acting on a user's record is legitimate.
 function requireSelfParam(sParam) {
     return [function (req, res, next) {
-        if (ADMIN_PANEL_TOKEN && req.headers['x-admin-token'] === ADMIN_PANEL_TOKEN) {
-            req.isAdminPanel = true;
-            return next();
-        }
+        const gate = adminSessionGate(req, res);
+        if (gate === true) return next();
+        if (gate === false) return;
         authenticate(req, res).then(function (userId) {
             if (!userId) return;
             req.userId = userId;

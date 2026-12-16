@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const TestAccounts = require('./TestAccountService');
 const { calculateTrustScore, recalculateRiskScore } = require('./TrustService');
 
 // ── Reviews ──────────────────────────────────────────────────────────────────
@@ -56,17 +57,21 @@ async function deleteReview(id) {
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
 
-async function getStats() {
-    const [[{ totalUsers }]]       = await pool.query("SELECT COUNT(*) AS totalUsers FROM users");
-    const [[{ totalBookings }]]    = await pool.query("SELECT COUNT(*) AS totalBookings FROM bookings");
-    const [[{ pendingInquiries }]] = await pool.query("SELECT COUNT(*) AS pendingInquiries FROM bookings WHERE status = 'pending'");
-    const [[{ adClicks }]]         = await pool.query("SELECT COUNT(*) AS adClicks FROM bookings WHERE status = 'completed'");
-    const [[{ avgRating }]]        = await pool.query("SELECT ROUND(AVG(stars), 1) AS avgRating FROM ratings WHERE status = 'approved'");
+async function getStats({ includeTest = false } = {}) {
+    // Test/QA/demo accounts (users.is_test) are left out unless asked for.
+    const u  = includeTest ? '' : ' WHERE is_test = 0';
+    const bx = TestAccounts.excludeTestUsers('customer_id', includeTest) + TestAccounts.excludeTestUsers('provider_id', includeTest);
+    const rx = TestAccounts.excludeTestUsers('user_id', includeTest) + TestAccounts.excludeTestUsers('provider_id', includeTest);
+    const [[{ totalUsers }]]       = await pool.query("SELECT COUNT(*) AS totalUsers FROM users" + u);
+    const [[{ totalBookings }]]    = await pool.query("SELECT COUNT(*) AS totalBookings FROM bookings WHERE 1=1" + bx);
+    const [[{ pendingInquiries }]] = await pool.query("SELECT COUNT(*) AS pendingInquiries FROM bookings WHERE status = 'pending'" + bx);
+    const [[{ adClicks }]]         = await pool.query("SELECT COUNT(*) AS adClicks FROM bookings WHERE status = 'completed'" + bx);
+    const [[{ avgRating }]]        = await pool.query("SELECT ROUND(AVG(stars), 1) AS avgRating FROM ratings WHERE status = 'approved'" + rx);
 
     const [engRows] = await pool.query(`
         SELECT DATE_FORMAT(MIN(created_at), '%b') AS month, COUNT(*) AS value
         FROM bookings
-        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)${bx}
         GROUP BY DATE_FORMAT(created_at, '%Y-%m')
         ORDER BY DATE_FORMAT(created_at, '%Y-%m') ASC
     `);
@@ -74,7 +79,7 @@ async function getStats() {
     const [catRows] = await pool.query(`
         SELECT service_categories AS name, COUNT(*) AS value
         FROM users
-        WHERE service_categories IS NOT NULL AND service_categories != '' AND service_categories != 'None'
+        WHERE service_categories IS NOT NULL AND service_categories != '' AND service_categories != 'None'${includeTest ? '' : ' AND is_test = 0'}
         GROUP BY service_categories
         ORDER BY COUNT(*) DESC
         LIMIT 5

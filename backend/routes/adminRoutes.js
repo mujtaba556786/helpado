@@ -6,6 +6,8 @@ const ctrl     = require('../controllers/adminController');
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
 router.get('/stats',                     requireAdmin, handleAsync(ctrl.getStats));
+router.get('/admin/audit-log',           requireAdmin, handleAsync(ctrl.getAuditLog));
+router.put('/admin/users/:id/test',      requireAdmin, validate(s.setTestFlag), handleAsync(require('../controllers/userController').setTestFlag));
 
 // ── Reviews ───────────────────────────────────────────────────────────────────
 router.get('/admin/reviews',             requireAdmin, handleAsync(ctrl.getReviews));

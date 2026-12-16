@@ -3,6 +3,7 @@ const nodemailer   = require('nodemailer');
 const { OAuth2Client } = require('google-auth-library');
 const AuthService  = require('../services/AuthService');
 const pool         = require('../db/pool');
+const Security     = require('../middleware/security');
 
 const GOOGLE_CLIENT_ID  = process.env.GOOGLE_CLIENT_ID;
 const googleClient      = new OAuth2Client(GOOGLE_CLIENT_ID);
@@ -235,7 +236,8 @@ async function verifyOtp(req, res) {
 }
 
 // Admin panel login: validates a password against ADMIN_PASSWORD (constant-time)
-// and returns the admin API token. The token is never shipped in the client build.
+// and sets the admin session as an httpOnly cookie plus a readable CSRF cookie.
+// No token ever appears in the response body or in browser storage.
 async function adminLogin(req, res) {
     const { password } = req.body;
     const expected = process.env.ADMIN_PASSWORD;
@@ -247,9 +249,21 @@ async function adminLogin(req, res) {
     if (!crypto.timingSafeEqual(a, b)) {
         return res.status(401).json({ success: false, error: 'Incorrect password.' });
     }
-    const token = process.env.ADMIN_PANEL_TOKEN || 'helphub-admin-panel';
+    Security.setAdminCookies(res, Security.issueAdminSession());
+    res.set('Cache-Control', 'no-store');
     console.log('[AUTH] Admin panel login');
-    res.json({ success: true, token });
+    res.json({ success: true });
+}
+
+// Lets the panel restore itself after a reload without holding any token.
+function adminSession(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, authenticated: Security.checkAdminSession(req) === 'ok' });
+}
+
+function adminLogout(req, res) {
+    Security.clearAdminCookies(res);
+    res.json({ success: true });
 }
 
 async function magicLinkCallback(req, res) {
@@ -303,6 +317,6 @@ function getTermsVersion(req, res) {
 
 module.exports = {
     googleLogin, facebookLogin, passwordlessLogin,
-    sendMagicLink, verifyOtp, adminLogin, magicLinkCallback,
+    sendMagicLink, verifyOtp, adminLogin, adminSession, adminLogout, magicLinkCallback,
     getMe, refreshToken, logout, acceptTerms, getTermsVersion
 };
