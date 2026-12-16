@@ -62,9 +62,10 @@ describe('adminLogin', () => {
 
 describe('status changes report the server result', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('updateUserStatus and approveUser return false when the server refuses', async () => {
+  it('updateUserStatus and decideHelper return false when the server refuses', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 403 })));
     expect(await apiService.updateUserStatus('U1', 'Blocked' as any)).toBe(false);
-    expect(await apiService.approveUser('U1')).toBe(false);
+    expect(await apiService.decideHelper('U1', 'approve', 'checked profile')).toBe(false);
+    expect(await apiService.decideHelper('U1', 'reject', 'no categories')).toBe(false);
   });
 });

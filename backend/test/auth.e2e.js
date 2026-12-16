@@ -39,6 +39,7 @@ async function req(method, path, { token, admin, body } = {}) {
     if (token) headers.Authorization = 'Bearer ' + token;
     if (admin) {
         headers.Cookie = adminCookie;
+        headers["X-Helpado-Client"] = "admin";
         if (!['GET', 'HEAD'].includes(method)) headers['X-CSRF-Token'] = adminCsrf;
     }
     const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
@@ -146,7 +147,12 @@ async function adminLogin() {
     check("PUT users/:id/approve  self-approval -> 403", r.status === 403, r.status);
 
     r = await req('PUT', `/users/${BOB}/approve`, { admin: true });
-    check("PUT users/:id/approve  with admin token -> 200", r.status === 200, r.status);
+    check("PUT users/:id/approve  with admin token but no reason -> 400", r.status === 400, r.status);
+    await db.execute(`UPDATE users SET status = 'Pending Approval' WHERE id = ?`, [BOB]);
+    r = await req('PUT', `/users/${BOB}/approve`, { admin: true, body: { reason: 'Profile checked' } });
+    check("PUT users/:id/approve  with admin token and a reason -> 200", r.status === 200, r.status);
+    r = await req('PUT', `/users/${BOB}/approve`, { admin: true, body: { reason: 'Profile checked' } });
+    check("PUT users/:id/approve  again (no open request) -> 409", r.status === 409, r.status);
 
     r = await req('PUT', `/users/${ALICE}`, { admin: true, body: { name: 'Alice A' } });
     check("PUT users/:id  with admin token -> 200", r.status === 200, r.status);

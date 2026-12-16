@@ -39,7 +39,7 @@ router.put('/:id',         requireSelfParam('id'), validate(s.updateUser),  hand
 router.post('/:id/avatar', requireSelfParam('id'),
                            avatarUpload.single('avatar'),                   handleAsync(ctrl.uploadAvatar));
 router.put('/:id/status',  requireAdmin, validate(s.updateStatus),          handleAsync(ctrl.updateStatus));
-router.put('/:id/approve', requireAdmin,                                    handleAsync(ctrl.approveUser));
+router.put('/:id/approve', requireAdmin, validate(s.helperDecision),       handleAsync(require('../controllers/adminController').approveHelper));
 router.put('/:id/onboard', requireSelfParam('id'), validate(s.onboardUser), handleAsync(ctrl.onboardUser));
 router.put('/:id/profile', requireSelfParam('id'), validate(s.updateProfile), handleAsync(ctrl.updateProfile));
 

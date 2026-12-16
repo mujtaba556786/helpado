@@ -570,6 +570,15 @@ sap.ui.define([
 
         onLogout: function() {
             var oModel = this.getModel("appData");
+            if (window.HelpadoStorage.authMode === "cookie") {
+                // Web: the refresh token is an httpOnly cookie. The server revokes
+                // it and clears all session cookies; the fetch wrapper adds CSRF.
+                fetch(API_BASE + "/api/auth/logout", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}"
+                }).catch(function() {});
+            }
             // Revoke refresh token on backend (fire-and-forget — clear locally regardless)
             window.HelpadoStorage.get("helpado_refresh_token", function(sRefresh) {
                 if (sRefresh) {

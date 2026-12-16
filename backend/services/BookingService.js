@@ -109,7 +109,9 @@ async function updateStatus(bookingId, status) {
         }
     }
 
-    await pool.execute('UPDATE bookings SET status = ? WHERE id = ?', [status, bookingId]);
+    // status_changed_at lets the admin Overview count completions and
+    // cancellations in the week they happened, not the week the booking began.
+    await pool.execute('UPDATE bookings SET status = ?, status_changed_at = NOW() WHERE id = ?', [status, bookingId]);
 
     const [[booking]] = await pool.query(
         'SELECT b.*, p.name AS provider_name, c.name AS customer_name FROM bookings b LEFT JOIN users p ON p.id = b.provider_id LEFT JOIN users c ON c.id = b.customer_id WHERE b.id = ?',
@@ -168,7 +170,9 @@ async function updateStatus(bookingId, status) {
     }
 }
 
-async function getAllBookings() {
+// Admin list. Bookings involving a test account are left out unless asked for.
+async function getAllBookings({ includeTest = false } = {}) {
+    const TestAccounts = require('./TestAccountService');
     const [rows] = await pool.query(
         `SELECT b.*,
                 c.name AS customer_name, c.avatar AS customer_avatar,
@@ -176,6 +180,7 @@ async function getAllBookings() {
          FROM bookings b
          LEFT JOIN users c ON c.id = b.customer_id
          LEFT JOIN users p ON p.id = b.provider_id
+         WHERE 1=1${TestAccounts.excludeTestUsers('b.customer_id', includeTest)}${TestAccounts.excludeTestUsers('b.provider_id', includeTest)}
          ORDER BY b.created_at DESC`
     );
     return rows;

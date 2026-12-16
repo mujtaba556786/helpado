@@ -55,12 +55,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
           />
           <div className="hidden lg:block">
             <span className="text-xl font-black text-white tracking-tighter italic block leading-none">Helpado</span>
-            <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.2em]">{t.nav.consoleBadge}</span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t.nav.consoleBadge}</span>
           </div>
         </div>
 
-        <nav className="space-y-1.5">
-          <p className="hidden lg:block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-3 ml-4">{t.nav.workspace}</p>
+        <nav className="space-y-1.5" aria-label={t.nav.mainNav}>
+          <p className="hidden lg:block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-3 ml-4">{t.nav.workspace}</p>
           {menuItems.map((item) => (
             <button
               key={item.id}
@@ -68,13 +68,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
               title={item.label}
               aria-label={item.label}
               aria-current={activeTab === item.id ? 'page' : undefined}
-              className={`w-full flex items-center justify-center lg:justify-start space-x-0 lg:space-x-3 px-2 lg:px-4 py-3 rounded-xl transition-all duration-200 ${
+              // White on #4FB584 was 2.6:1 (fails WCAG AA); #2F855A is 4.6:1.
+              className={`w-full flex items-center justify-center lg:justify-start space-x-0 lg:space-x-3 px-2 lg:px-4 py-3 rounded-xl transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
                 activeTab === item.id
-                  ? 'bg-[#4FB584] text-white shadow-xl shadow-[#4FB584]/20'
+                  ? 'bg-[#2F855A] text-white shadow-xl shadow-[#2F855A]/20'
                   : 'hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-white' : 'text-slate-400'}`} />
+              <item.icon aria-hidden="true" className={`w-5 h-5 ${activeTab === item.id ? 'text-white' : 'text-slate-300'}`} />
               <span className="hidden lg:inline font-semibold text-sm">{item.label}</span>
             </button>
           ))}
@@ -82,8 +83,9 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </div>
 
       <div className="p-3 lg:p-6 border-t border-slate-800 bg-slate-900/50">
-        <div className="bg-slate-800/40 rounded-xl p-2 lg:p-4 border border-slate-700/50 flex justify-center lg:block" title={t.nav.apiStatus}>
-          <p className="hidden lg:block text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-2">{t.nav.apiStatus}</p>
+        <div className="bg-slate-800/40 rounded-xl p-2 lg:p-4 border border-slate-700/50 flex justify-center lg:block" title={t.nav.apiStatus} role="status"
+             aria-label={`${t.nav.apiStatus}: ${healthy === null ? t.nav.checking : healthy ? t.nav.online : t.nav.unreachable}`}>
+          <p className="hidden lg:block text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-2">{t.nav.apiStatus}</p>
           <div className="flex items-center space-x-2">
             <div className={`w-2 h-2 rounded-full ${
               healthy === null ? 'bg-slate-500'

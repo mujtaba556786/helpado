@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const pool = require('../db/pool');
 const { JWT_SECRET } = require('../config/secrets');
-const { checkAdminSession } = require('./security');
+const { checkAdminSession, userAccessToken, userCsrfOk } = require('./security');
 
 // The static x-admin-token master key (ADMIN_PANEL_TOKEN) is gone: it sat in
 // the browser's sessionStorage and never expired. Admin access is now the
@@ -28,9 +28,8 @@ const adminLimiter = rateLimit({
  * false. 'none' means no admin cookie was sent: the caller decides what next.
  */
 function adminSessionGate(req, res) {
-    // A Bearer token decides on its own. The admin cookie is sent with every
-    // request to this origin, including the main app's when the same person is
-    // logged into both; those calls carry no CSRF header and must not fail.
+    // A Bearer token decides on its own. The admin cookie only counts for the
+    // panel's own requests (X-Helpado-Client: admin, see checkAdminSession).
     if (String(req.headers.authorization || '').startsWith('Bearer ')) return 'none';
     const state = checkAdminSession(req);
     if (state === 'ok') { req.isAdminPanel = true; return true; }
@@ -75,19 +74,24 @@ async function accountDisabled(userId) {
 }
 
 /**
- * The one place a Bearer token becomes req.userId. Answers 401 itself and
- * returns null on any failure (no/invalid token, disabled account), so every
+ * The one place a credential becomes req.userId: a Bearer token (mobile app)
+ * or the httpOnly access cookie (web app). Answers 401/403 itself and returns
+ * null on any failure (no/invalid token, CSRF, disabled account), so every
  * middleware below shares the same rules.
  */
 async function authenticate(req, res) {
-    const auth = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+    const { token, fromCookie } = userAccessToken(req);
     if (!token) { res.status(401).json({ success: false, error: 'Not authenticated' }); return null; }
     let userId;
     try {
         userId = jwt.verify(token, JWT_SECRET).userId;
     } catch {
         res.status(401).json({ success: false, error: 'Invalid or expired token' }); return null;
+    }
+    // Cookies travel automatically, so a cookie-authenticated change must also
+    // prove it came from our page (double-submit CSRF). Bearer needs no check.
+    if (fromCookie && !userCsrfOk(req, userId)) {
+        res.status(403).json({ success: false, error: 'csrf_failed' }); return null;
     }
     if (await accountDisabled(userId)) {
         res.status(401).json({ success: false, error: 'account_disabled' }); return null;
@@ -116,11 +120,11 @@ async function requireTerms(req, res, next) {
 // For public reads that get personalised when a token is present (providers
 // list: blocked users are dropped for the caller).
 async function optionalAuth(req, res, next) {
-    const auth = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+    const { token, fromCookie } = userAccessToken(req);
     if (!token) return next();
     try {
         const payload = jwt.verify(token, JWT_SECRET);
+        if (fromCookie && !userCsrfOk(req, payload.userId)) return next();   // anonymous, not an error
         if (!(await accountDisabled(payload.userId))) req.userId = payload.userId;
     } catch { /* anonymous */ }
     next();

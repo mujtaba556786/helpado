@@ -44,7 +44,7 @@ function corsOptions(env = process.env) {
         },
         credentials: true,
         methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token']
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Auth-Mode', 'X-Helpado-Client']
     };
 }
 
@@ -78,9 +78,9 @@ function issueAdminSession(env = process.env) {
     return { token, csrf: csrfFor(jti, env) };
 }
 
-function cookieAttrs(maxAgeS, httpOnly) {
+function cookieAttrs(maxAgeS, httpOnly, path = '/') {
     return [
-        'Path=/',
+        `Path=${path}`,
         `Max-Age=${maxAgeS}`,
         'Secure',              // browsers accept Secure cookies on http://localhost too
         'SameSite=Strict',
@@ -122,6 +122,12 @@ function safeEqual(a, b) {
  * matching CSRF header).
  */
 function checkAdminSession(req, env = process.env) {
+    // Only the panel's own requests are judged by the admin cookie. It is sent
+    // with every request to this origin, so without this the customer app's
+    // calls (cookie-authenticated too, no admin CSRF header) would fail CSRF
+    // whenever the same browser is also signed in to /admin. A cross-site page
+    // cannot set a custom header without passing the CORS allowlist.
+    if (req.headers[ADMIN_CLIENT_HEADER] !== 'admin') return 'none';
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
     if (!token) return 'none';
     if (!env.ADMIN_PASSWORD) return 'invalid';
@@ -134,6 +140,67 @@ function checkAdminSession(req, env = process.env) {
         if (!safeEqual(req.headers[CSRF_HEADER], csrfFor(payload.jti, env))) return 'csrf';
     }
     return 'ok';
+}
+
+// ── Customer web-app session (httpOnly cookies) ───────────────────────────────
+// The web app on helpado.de used to keep its access and refresh tokens in
+// localStorage, where any XSS could read them. In a browser they now live in
+// httpOnly cookies; the mobile app keeps sending Bearer tokens (its WebView
+// origin is not the API's, and installed APKs cannot be updated remotely).
+// A client opts in per request with X-Auth-Mode: cookie.
+const USER_ACCESS_COOKIE  = 'helpado_at';
+const USER_REFRESH_COOKIE = 'helpado_rt';
+const USER_CSRF_COOKIE    = 'helpado_csrf';
+const AUTH_MODE_HEADER    = 'x-auth-mode';
+const ADMIN_CLIENT_HEADER = 'x-helpado-client';
+const ACCESS_TTL_S        = 15 * 60;
+const REFRESH_PATH        = '/api/auth';
+
+function wantsCookieAuth(req) {
+    return String(req.headers[AUTH_MODE_HEADER] || '').toLowerCase() === 'cookie';
+}
+
+/** CSRF token for a user's cookie session: unforgeable without the server key, stable across refreshes. */
+function userCsrfFor(userId, env = process.env) {
+    const key = env === process.env ? JWT_SECRET : (env.JWT_SECRET || JWT_SECRET);
+    return crypto.createHmac('sha256', key).update('user-csrf\0' + String(userId)).digest('base64url');
+}
+
+function setUserAccessCookie(res, accessToken) {
+    res.append('Set-Cookie', `${USER_ACCESS_COOKIE}=${accessToken}; ${cookieAttrs(ACCESS_TTL_S, true, '/api')}`);
+}
+
+/** Full sign-in: access + refresh (scoped to /api/auth) + readable CSRF cookie. */
+function setUserSessionCookies(res, { accessToken, refreshToken, userId, refreshMaxAgeS }) {
+    setUserAccessCookie(res, accessToken);
+    if (refreshToken) {
+        res.append('Set-Cookie', `${USER_REFRESH_COOKIE}=${refreshToken}; ${cookieAttrs(refreshMaxAgeS, true, REFRESH_PATH)}`);
+    }
+    // Readable on purpose: the app copies it into X-CSRF-Token. Lives as long as the session.
+    res.append('Set-Cookie', `${USER_CSRF_COOKIE}=${userCsrfFor(userId)}; ${cookieAttrs(refreshMaxAgeS, false)}`);
+}
+
+function clearUserSessionCookies(res) {
+    res.append('Set-Cookie', `${USER_ACCESS_COOKIE}=; ${cookieAttrs(0, true, '/api')}`);
+    res.append('Set-Cookie', `${USER_REFRESH_COOKIE}=; ${cookieAttrs(0, true, REFRESH_PATH)}`);
+    res.append('Set-Cookie', `${USER_CSRF_COOKIE}=; ${cookieAttrs(0, false)}`);
+}
+
+/**
+ * Where this request's user credential comes from. A Bearer header always wins
+ * (mobile app). Otherwise the access cookie. Returns { token, fromCookie }.
+ */
+function userAccessToken(req) {
+    const auth = String(req.headers.authorization || '');
+    if (auth.startsWith('Bearer ')) return { token: auth.slice(7), fromCookie: false };
+    const c = parseCookies(req.headers.cookie)[USER_ACCESS_COOKIE];
+    return c ? { token: c, fromCookie: true } : { token: null, fromCookie: false };
+}
+
+/** True when a cookie-authenticated request may proceed: safe method, or a matching CSRF header. */
+function userCsrfOk(req, userId) {
+    if (SAFE_METHODS.has(req.method)) return true;
+    return safeEqual(req.headers[CSRF_HEADER], userCsrfFor(userId));
 }
 
 // ── /admin response headers ───────────────────────────────────────────────────
@@ -181,6 +248,9 @@ function errorHandler(env = process.env) {
 }
 
 module.exports = {
+    USER_ACCESS_COOKIE, USER_REFRESH_COOKIE, USER_CSRF_COOKIE, ADMIN_CLIENT_HEADER, REFRESH_PATH,
+    wantsCookieAuth, userCsrfFor, setUserAccessCookie, setUserSessionCookies, clearUserSessionCookies,
+    userAccessToken, userCsrfOk,
     errorHandler,
     allowedOrigins, corsOptions,
     SESSION_COOKIE, CSRF_COOKIE, CSRF_HEADER, SESSION_TTL_S,
