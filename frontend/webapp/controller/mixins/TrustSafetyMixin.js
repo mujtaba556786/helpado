@@ -62,7 +62,7 @@ sap.ui.define([
 
         onDeclineTerms: function() {
             // User declined — clear session and return to login
-            window.HelpHubStorage.clear();
+            window.HelpadoStorage.clear();
             this._getTermsDialog().then(function(oDialog) { oDialog.close(); });
             this.getRouter().navTo("login", {}, true);
         },

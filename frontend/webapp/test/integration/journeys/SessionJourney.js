@@ -32,7 +32,7 @@ sap.ui.define([
     });
 
     function tokensInStorage() {
-        return { access: localStorage.getItem("helpmate_token"), refresh: localStorage.getItem("helphub_refresh_token") };
+        return { access: localStorage.getItem("helpado_access_token"), refresh: localStorage.getItem("helpado_refresh_token") };
     }
 
     // Waits until Component.js has finished its auto-login attempt, i.e.
@@ -50,8 +50,8 @@ sap.ui.define([
     }
 
     opaTest("Server unreachable at open (network error): session is KEPT, login page shows, no logout", function (Given, When, Then) {
-        localStorage.setItem("helpmate_token", MockData.ACCESS_TOKEN);
-        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
         var iMeCalls = 0;
         MockServer.override("/api/auth/me",      function () { iMeCalls++; return MockServer.networkError(); });
         MockServer.override("/api/auth/refresh", function () { return MockServer.networkError(); });
@@ -69,8 +69,8 @@ sap.ui.define([
     });
 
     opaTest("Access token expired and the refresh answers 502 HTML (Railway mid-redeploy): session is KEPT", function (Given, When, Then) {
-        localStorage.setItem("helpmate_token", MockData.ACCESS_TOKEN);
-        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
         MockServer.override("/api/auth/me",      function () { return MockServer.respond({ success: false, error: "expired" }, 401); });
         MockServer.override("/api/auth/refresh", function () { return MockServer.respondHtml(502, "<html><body>Application failed to respond</body></html>"); });
 
@@ -83,8 +83,8 @@ sap.ui.define([
     });
 
     opaTest("Access token expired and the refresh answers 500 JSON: session is KEPT", function (Given, When, Then) {
-        localStorage.setItem("helpmate_token", MockData.ACCESS_TOKEN);
-        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
         MockServer.override("/api/auth/me",      function () { return MockServer.respond({ success: false }, 401); });
         MockServer.override("/api/auth/refresh", function () { return MockServer.respond({ success: false, error: "db down" }, 500); });
 
@@ -97,8 +97,8 @@ sap.ui.define([
     });
 
     opaTest("The server rejects the refresh token (401): session is CLEARED — the one case that must log out", function (Given, When, Then) {
-        localStorage.setItem("helpmate_token", MockData.ACCESS_TOKEN);
-        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
         MockServer.override("/api/auth/me",      function () { return MockServer.respond({ success: false }, 401); });
         MockServer.override("/api/auth/refresh", function () { return MockServer.respond({ success: false, error: "Refresh token revoked or expired" }, 401); });
 
@@ -113,8 +113,8 @@ sap.ui.define([
     });
 
     opaTest("Access token expired and the refresh succeeds: signed in without any code", function (Given, When, Then) {
-        localStorage.setItem("helpmate_token", "stale-access-token");
-        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpado_access_token", "stale-access-token");
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
         MockServer.override("/api/auth/me", function (sUrl, oOpts) {
             var sAuth = (oOpts && oOpts.headers && oOpts.headers.Authorization) || "";
             return sAuth.indexOf("stale-access-token") >= 0
@@ -131,10 +131,34 @@ sap.ui.define([
                 return !!oModel && oModel.getProperty("/user/id") === MockData.USER.id;
             },
             success: function () {
-                Opa5.assert.strictEqual(localStorage.getItem("helpmate_token"), MockData.ACCESS_TOKEN, "new access token stored from the refresh");
-                Opa5.assert.strictEqual(localStorage.getItem("helphub_refresh_token"), MockData.REFRESH_TOKEN, "refresh token kept");
+                Opa5.assert.strictEqual(localStorage.getItem("helpado_access_token"), MockData.ACCESS_TOKEN, "new access token stored from the refresh");
+                Opa5.assert.strictEqual(localStorage.getItem("helpado_refresh_token"), MockData.REFRESH_TOKEN, "refresh token kept");
             },
             errorMessage: "User was not signed in after a successful refresh"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+    opaTest("A session saved under the pre-rebrand keys (helpmate_token, helphub_refresh_token) stays signed in after the rename", function (Given, When, Then) {
+        ["helpado_access_token", "helpado_refresh_token", "helpado_user_id"].forEach(function (k) { localStorage.removeItem(k); });
+        localStorage.setItem("helpmate_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
+        localStorage.setItem("helpmate_user_id", MockData.USER.id);
+
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+
+        Then.waitFor({
+            controlType: "sap.ui.core.mvc.View",
+            check: function (aViews) {
+                var oModel = aViews[0] && aViews[0].getModel("appData");
+                return !!oModel && oModel.getProperty("/user/id") === MockData.USER.id;
+            },
+            success: function () {
+                Opa5.assert.ok(true, "signed in from the legacy keys without a new login code");
+                Opa5.assert.strictEqual(localStorage.getItem("helpado_refresh_token"), MockData.REFRESH_TOKEN, "refresh token now under helpado_refresh_token");
+                Opa5.assert.strictEqual(localStorage.getItem("helpmate_token"), null, "legacy helpmate_token removed");
+                Opa5.assert.strictEqual(localStorage.getItem("helphub_refresh_token"), null, "legacy helphub_refresh_token removed");
+            },
+            errorMessage: "User was not signed in from the legacy storage keys"
         });
         Then.iTeardownMyUIComponent();
     });

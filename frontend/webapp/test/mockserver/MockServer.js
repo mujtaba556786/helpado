@@ -255,11 +255,11 @@ sap.ui.define([
 
             // Pre-seed localStorage so Component.js auto-login finds a token
             // and navigates to the dashboard instead of staying on login.
-            localStorage.setItem("helpmate_token",        MockData.ACCESS_TOKEN);
-            localStorage.setItem("helphub_refresh_token", MockData.REFRESH_TOKEN);
-            localStorage.setItem("helpmate_user_id",      MockData.USER.id);
+            localStorage.setItem("helpado_access_token",        MockData.ACCESS_TOKEN);
+            localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
+            localStorage.setItem("helpado_user_id",      MockData.USER.id);
             // Suppress the first-run onboarding dialog so it never blocks OPA5.
-            localStorage.setItem("hhOnboarded", "1");
+            localStorage.setItem("helpado_onboarded", "1");
 
             _originalFetch = window.fetch;
             window.fetch = function (url, options) {
@@ -275,10 +275,10 @@ sap.ui.define([
             if (!_started) return;
             window.fetch = _originalFetch;
             _originalFetch = null;
-            localStorage.removeItem("helpmate_token");
-            localStorage.removeItem("helphub_refresh_token");
-            localStorage.removeItem("helpmate_user_id");
-            localStorage.removeItem("hhOnboarded");
+            localStorage.removeItem("helpado_access_token");
+            localStorage.removeItem("helpado_refresh_token");
+            localStorage.removeItem("helpado_user_id");
+            localStorage.removeItem("helpado_onboarded");
             _started = false;
         },
 

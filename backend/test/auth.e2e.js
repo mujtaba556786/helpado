@@ -11,7 +11,7 @@
  *   MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_USER=root MYSQL_PASSWORD=root \   # MAMP: MYSQL_PORT=8889
  *   MYSQL_DATABASE=helpado_authtest \
  *   JWT_SECRET=test-jwt-secret-local REFRESH_SECRET=test-refresh-secret-local \
- *   ADMIN_PANEL_TOKEN=test-admin-token PORT=3100 node server.js &
+ *   ADMIN_PASSWORD=test-admin-password PORT=3100 node server.js &
  *
  *   MYSQL_PORT=3306 node test/auth.e2e.js         # same port as above
  *
@@ -22,7 +22,8 @@ const mysql = require('mysql2/promise');
 
 const BASE = 'http://localhost:3100/api';
 const SECRET = 'test-jwt-secret-local';
-const ADMIN = 'test-admin-token';
+const ADMIN_PASSWORD = 'test-admin-password';
+let adminCookie = '', adminCsrf = '';
 
 const ALICE = 'U_ALICE', BOB = 'U_BOB', MALLORY = 'U_MALLORY';
 const tok = id => jwt.sign({ userId: id, email: id + '@t.invalid' }, SECRET, { expiresIn: '15m' });
@@ -36,14 +37,28 @@ async function req(method, path, { token, admin, body } = {}) {
     const headers = {};
     if (body)  headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = 'Bearer ' + token;
-    if (admin) headers['x-admin-token'] = ADMIN;
+    if (admin) {
+        headers.Cookie = adminCookie;
+        if (!['GET', 'HEAD'].includes(method)) headers['X-CSRF-Token'] = adminCsrf;
+    }
     const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     let json = null;
     try { json = await res.json(); } catch { /* no body */ }
     return { status: res.status, json };
 }
 
+async function adminLogin() {
+    const res = await fetch(BASE + '/auth/admin-login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: ADMIN_PASSWORD }) });
+    const set = res.headers.getSetCookie();
+    adminCookie = set.map(c => c.split(';')[0]).join('; ');
+    adminCsrf = (set.find(c => c.startsWith('helpado_admin_csrf=')) || '').split(';')[0].split('=')[1] || '';
+    check('admin-login sets the session cookie', res.status === 200 && adminCookie.includes('helpado_admin='), res.status);
+}
+
 (async () => {
+    await adminLogin();
     const db = await mysql.createPool({
         host: '127.0.0.1', port: Number(process.env.MYSQL_PORT || 3306), user: 'root', password: 'root',
         database: 'helpado_authtest'

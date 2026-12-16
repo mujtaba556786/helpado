@@ -112,8 +112,10 @@ invisible to users even after deployment.
 - i18n keys must exist in **all five locale files** before a feature ships:
   `i18n.properties`, `i18n_en.properties`, `i18n_de.properties`,
   `i18n_tr.properties`, `i18n_ar.properties`.
-- The global storage helper is `window.HelpHubStorage` (set in `Component.js`).
-  Never use `window.HelpmateStorage` — that name does not exist.
+- The global storage helper is `window.HelpadoStorage` (set in `Component.js`).
+  `window.HelpHubStorage` / `window.HelpmateStorage` no longer exist.
+- Storage keys are `helpado_*` (`model/StorageKeys.js`). Old `helpmate_*`,
+  `helphub_*` and `hh*` keys are migrated on boot — never write them again.
 
 ---
 
@@ -124,7 +126,7 @@ When a bug is reported, check in this order:
 1. **Browser cache** — was `_HH_BUILD` bumped after the last fix?
 2. **Console errors** — open DevTools, check for JS `TypeError` or `404`.
 3. **i18n** — does the key exist in `i18n_en.properties`? (49-key trap)
-4. **Storage global** — is `window.HelpHubStorage` used, not `HelpmateStorage`?
+4. **Storage global** — is `window.HelpadoStorage` used (not `HelpHubStorage`/`HelpmateStorage`)?
 5. **Control placement** — is the control a `<dependents>` of the right parent?
 6. **OPA5 test gap** — if a test wasn't covering this behaviour, add one now.
 
@@ -145,11 +147,11 @@ When a bug is reported, check in this order:
 
 | Global | Set in | Used in |
 |---|---|---|
-| `window.HelpHubStorage` | `Component.js` | All controllers |
-| `window.HelpmateStorage` | **DOES NOT EXIST** — use `HelpHubStorage` | — |
-| `helpmate_lang` localStorage key | `Dashboard.controller.js _applyLanguage` | `index.html` on boot |
-| `helpmate_token` | `Login.controller.js` | `Component.js` auto-login |
-| `hhOnboarded` | `OnboardingFavoritesMixin` | MockServer (test) |
+| `window.HelpadoStorage` | `Component.js` | All controllers |
+| `window.HelpHubStorage` / `HelpmateStorage` | **DO NOT EXIST** — use `HelpadoStorage` | — |
+| `helpado_lang` localStorage key | `Dashboard.controller.js _applyLanguage` | `index.html` on boot |
+| `helpado_access_token` | `Login.controller.js` | `Component.js` auto-login |
+| `helpado_onboarded` | `OnboardingFavoritesMixin` | MockServer (test) |
 
 ---
 
@@ -189,6 +191,6 @@ Before every PR / merge:
 - [ ] All i18n locale files updated with new keys
 - [ ] OPA5 test added or updated for the changed behaviour
 - [ ] Tests pass locally (no 15-second timeouts in OPA5 output)
-- [ ] No `window.HelpmateStorage` references remain
+- [ ] No `window.HelpHubStorage`/`HelpmateStorage` or legacy storage keys remain
 - [ ] No custom CSS added (SAP UI5 standard only)
 - [ ] Commit message explains root cause + fix (not just "fix bug")

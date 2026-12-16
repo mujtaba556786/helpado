@@ -64,7 +64,7 @@ sap.ui.define([
             }
             // Ensure user id is in model (may only be in storage after page reload)
             if (!this._oModel.getProperty("/user/id")) {
-                window.HelpHubStorage.get("helpmate_user_id", function(sSid) {
+                window.HelpadoStorage.get("helpado_user_id", function(sSid) {
                     if (sSid) { this._oModel.setProperty("/user/id", sSid); }
                 }.bind(this));
             }
@@ -120,7 +120,7 @@ sap.ui.define([
             var oModel = this.getModel("appData");
             var oTask  = oModel.getProperty("/selectedTask");
             var sUser  = oModel.getProperty("/user/id") ||
-                         localStorage.getItem("helpmate_user_id");
+                         localStorage.getItem("helpado_user_id");
             var bOwn   = !!(oTask && oTask.poster_id) && !!sUser &&
                          String(oTask.poster_id) === String(sUser);
             oModel.setProperty("/isOwnTask",   bOwn);
@@ -150,7 +150,7 @@ sap.ui.define([
             // removes the dependency on when the expression happens to run.
             var sSelected = oProfile && oProfile.id;
             var sUser     = oModel.getProperty("/user/id") ||
-                            localStorage.getItem("helpmate_user_id");
+                            localStorage.getItem("helpado_user_id");
             var bOwn      = !!sSelected && !!sUser && String(sSelected) === String(sUser);
             oModel.setProperty("/isOwnProfile",   bOwn);
             oModel.setProperty("/isOtherProfile", !!sSelected && !bOwn);
@@ -564,16 +564,16 @@ sap.ui.define([
         },
 
         _applyLanguage: function(sLang) {
-            localStorage.setItem("helpmate_lang", sLang);
+            localStorage.setItem("helpado_lang", sLang);
             window.location.reload();
         },
 
         onLogout: function() {
             var oModel = this.getModel("appData");
             // Revoke refresh token on backend (fire-and-forget — clear locally regardless)
-            window.HelpHubStorage.get("helphub_refresh_token", function(sRefresh) {
+            window.HelpadoStorage.get("helpado_refresh_token", function(sRefresh) {
                 if (sRefresh) {
-                    window.HelpHubStorage.get("helpmate_token", function(sToken) {
+                    window.HelpadoStorage.get("helpado_access_token", function(sToken) {
                         fetch(API_BASE + "/api/auth/logout", {
                             method: "POST",
                             headers: {
@@ -585,7 +585,7 @@ sap.ui.define([
                     });
                 }
             });
-            window.HelpHubStorage.clear();
+            window.HelpadoStorage.clear();
             oModel.setProperty("/isLoggedIn", false);
             this.getOwnerComponent().getRouter().navTo("login", {}, true);
         },
@@ -826,7 +826,7 @@ sap.ui.define([
 
             var sUserId = oUser.id;
             if (!sUserId) {
-                window.HelpHubStorage.get("helpmate_user_id", function(sid) {
+                window.HelpadoStorage.get("helpado_user_id", function(sid) {
                     if (sid) { oModel.setProperty("/user/id", sid); }
                 });
                 MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("sessionExpired")); return;

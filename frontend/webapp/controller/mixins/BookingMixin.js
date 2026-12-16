@@ -59,7 +59,7 @@ sap.ui.define([
             var sMessage    = oModel.getProperty("/bookingForm/message");
             var sProviderId = oModel.getProperty("/selectedProfile/id");
             var sService    = oModel.getProperty("/selectedProfile/serviceType");
-            var sCustomerId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sCustomerId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
 
@@ -394,7 +394,7 @@ sap.ui.define([
             // binding on the HBox's visible silently did not apply at all (every row
             // stayed visible), so a plain boolean property is the reliable option.
             var sUserId = String(oModel.getProperty("/user/id") ||
-                                 localStorage.getItem("helpmate_user_id") || "");
+                                 localStorage.getItem("helpado_user_id") || "");
             aFiltered = aFiltered.map(function (b) {
                 return Object.assign({}, b, {
                     // The card always showed provider_name, so a helper looking at
@@ -416,7 +416,7 @@ sap.ui.define([
 
         _loadSchedule: function() {
             var oModel   = this.getModel("appData");
-            var sUserId  = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId  = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
 
             fetch(API_BASE + "/api/bookings/user/" + encodeURIComponent(sUserId))
@@ -433,7 +433,7 @@ sap.ui.define([
 
         _markBookingsSeen: function() {
             var oModel  = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
             fetch(API_BASE + "/api/bookings/user/" + encodeURIComponent(sUserId) + "/mark-seen", { method: "PUT" })
                 .then(function() {

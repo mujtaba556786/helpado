@@ -12,7 +12,7 @@ sap.ui.define([
             // Keep empty groups hidden even before a response or after a failed refresh.
             this._categorizeMsgConvos();
             var oModel = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
             var that = this;
 
@@ -30,7 +30,7 @@ sap.ui.define([
 
         _loadUnreadDmCount: function () {
             var oModel = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
 
             fetch(API_BASE + "/api/messages/unread-count/" + encodeURIComponent(sUserId))
@@ -45,7 +45,7 @@ sap.ui.define([
 
         onStartDm: function () {
             var oModel = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sProviderId = oModel.getProperty("/selectedProfile/id");
             var sProviderName = oModel.getProperty("/selectedProfile/name") || "Helper";
 
@@ -84,7 +84,7 @@ sap.ui.define([
         _openDmChatForConversation: function (sConvoId, sOtherName) {
             var that = this;
             var oModel = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
             oModel.setProperty("/currentDmOtherName", sOtherName || "");
             // Drop the previous conversation so it cannot flash in this one
@@ -131,7 +131,7 @@ sap.ui.define([
             var oModel = this.getModel("appData");
             if (!oModel) return;
 
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
 
             var EDIT_WINDOW_MS = 15 * 60 * 1000;   // mirrors MessageService.EDIT_WINDOW_MINUTES
@@ -188,7 +188,7 @@ sap.ui.define([
             if (!sText) return;
 
             var oModel = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sConvoId = this._currentConvoId;
             if (!sConvoId || !sUserId) return;
 
@@ -382,7 +382,7 @@ sap.ui.define([
 
         _getPinnedIds: function () {
             try {
-                return JSON.parse(localStorage.getItem("helpmate_pinned_convos") || "[]");
+                return JSON.parse(localStorage.getItem("helpado_pinned_convos") || "[]");
             } catch (e) { return []; }
         },
 
@@ -471,7 +471,7 @@ sap.ui.define([
                                 } else {
                                     aPinned.push(sId);
                                 }
-                                localStorage.setItem("helpmate_pinned_convos", JSON.stringify(aPinned));
+                                localStorage.setItem("helpado_pinned_convos", JSON.stringify(aPinned));
                                 that._categorizeMsgConvos();
                                 oSheet.close();
                             }

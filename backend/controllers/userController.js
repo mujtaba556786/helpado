@@ -1,4 +1,5 @@
 const svc = require('../services/UserService');
+const Audit = require('../services/AuditService');
 
 async function getAll(req, res) {
     const users = await svc.getAll();
@@ -7,6 +8,7 @@ async function getAll(req, res) {
 
 async function updateUser(req, res) {
     await svc.updateUser(req.params.id, req.body);
+    if (req.isAdminPanel) await Audit.log(req, 'user.updated', req.params.id, { fields: Object.keys(req.body) });
     res.json({ success: true });
 }
 
@@ -34,11 +36,19 @@ async function createRating(req, res) {
 
 async function updateStatus(req, res) {
     await svc.updateStatus(req.params.id, req.body.status);
+    await Audit.log(req, 'user.status_changed', req.params.id, { status: req.body.status });
     res.json({ success: true });
 }
 
 async function approveUser(req, res) {
     await svc.approveUser(req.params.id);
+    await Audit.log(req, 'user.approved', req.params.id);
+    res.json({ success: true });
+}
+
+async function setTestFlag(req, res) {
+    await svc.setTestFlag(req.params.id, req.body.isTest);
+    await Audit.log(req, 'user.test_flag', req.params.id, { isTest: req.body.isTest });
     res.json({ success: true });
 }
 
@@ -54,5 +64,5 @@ async function updateProfile(req, res) {
 
 module.exports = {
     getAll, updateUser, uploadAvatar, getProviders, getProviderRatings,
-    createRating, updateStatus, approveUser, onboardUser, updateProfile
+    createRating, updateStatus, approveUser, onboardUser, updateProfile, setTestFlag
 };

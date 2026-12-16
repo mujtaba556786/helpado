@@ -157,7 +157,7 @@ sap.ui.define([
             id: "signInButton",
             success: function () {
                 Opa5.assert.deepEqual(aCalls, ["DELETE"], "exactly one DELETE /api/users/me");
-                Opa5.assert.ok(!localStorage.getItem("helpmate_token"), "the access token was cleared");
+                Opa5.assert.ok(!localStorage.getItem("helpado_access_token"), "the access token was cleared");
             },
             errorMessage: "Login screen did not appear after deleting the account"
         });
