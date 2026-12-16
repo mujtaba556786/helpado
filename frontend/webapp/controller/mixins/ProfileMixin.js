@@ -155,7 +155,7 @@ sap.ui.define([
             }
 
             var sProviderId = oModel.getProperty("/selectedProfile/id");
-            var sUserId     = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId     = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sName       = oModel.getProperty("/user/name") || "Anonymous";
             var sComment    = oComment ? oComment.getValue().trim() : "";
 
@@ -338,7 +338,7 @@ sap.ui.define([
 
             var sProfileId = String(oModel.getProperty("/selectedProfile/id") || "");
             var sUserId    = String(oModel.getProperty("/user/id") ||
-                                    localStorage.getItem("helpmate_user_id") || "");
+                                    localStorage.getItem("helpado_user_id") || "");
             var aBookings  = oModel.getProperty("/upcomingBookings") || [];
 
             var bEligible = !!sProfileId && !!sUserId && sProfileId !== sUserId &&

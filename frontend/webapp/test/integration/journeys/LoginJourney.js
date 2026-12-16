@@ -13,9 +13,9 @@ sap.ui.define([
             MockServer.start();
             // MockServer seeds a token so the other journeys land on the dashboard.
             // The Login view only renders when the app starts signed out.
-            localStorage.removeItem("helpmate_token");
-            localStorage.removeItem("helphub_refresh_token");
-            localStorage.removeItem("helpmate_user_id");
+            localStorage.removeItem("helpado_access_token");
+            localStorage.removeItem("helpado_refresh_token");
+            localStorage.removeItem("helpado_user_id");
         },
         after: function () { MockServer.stop(); }
     });

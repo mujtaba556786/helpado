@@ -42,7 +42,7 @@ sap.ui.define([
 
         _loadMyTasks: function() {
             var oModel  = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
 
             fetch(API_BASE + "/api/tasks?poster_id=" + encodeURIComponent(sUserId))
@@ -225,7 +225,7 @@ sap.ui.define([
         onConfirmPostTask: function() {
             var oModel  = this.getModel("appData");
             var oForm   = oModel.getProperty("/taskForm");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
             if (!oForm.title || !oForm.title.trim()) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskErrNoTitle")); return; }
             if (!oForm.category) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskErrNoCategory")); return; }
@@ -291,7 +291,7 @@ sap.ui.define([
         onApplyToTask: function() {
             var oModel  = this.getModel("appData");
             var sTaskId = oModel.getProperty("/selectedTask/id");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
             if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
 
@@ -367,7 +367,7 @@ sap.ui.define([
             // tapping Delete threw a ReferenceError before the confirm even opened.
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             var sTaskId = oModel.getProperty("/selectedTask/id");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sTitle  = oModel.getProperty("/selectedTask/title") || "";
 
             if (!sUserId) { MessageToast.show(oBundle.getText("errLoginFirst")); return; }
@@ -424,7 +424,7 @@ sap.ui.define([
 
         onMessageTaskPoster: function() {
             var oModel      = this.getModel("appData");
-            var sUserId     = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId     = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sPosterId   = oModel.getProperty("/selectedTask/poster_id");
             var sPosterName = oModel.getProperty("/selectedTask/poster_name") || "Task Poster";
 
@@ -455,7 +455,7 @@ sap.ui.define([
             if (!oCtx) return;
             var oApplicant    = oCtx.getObject();
             var oModel        = this.getModel("appData");
-            var sUserId       = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId       = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sProviderId   = oApplicant.provider_id;
             var sProviderName = oApplicant.provider_name || "Applicant";
 

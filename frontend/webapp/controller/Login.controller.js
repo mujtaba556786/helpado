@@ -27,12 +27,12 @@ sap.ui.define([
         // ── Apply session data from backend response ────────────────────────────
         _applySession: function (oData) {
             var sAccessToken = oData.accessToken || oData.token;
-            window.HelpHubStorage.set("helpmate_token", sAccessToken);
+            window.HelpadoStorage.set("helpado_access_token", sAccessToken);
             if (oData.refreshToken) {
-                window.HelpHubStorage.set("helphub_refresh_token", oData.refreshToken);
+                window.HelpadoStorage.set("helpado_refresh_token", oData.refreshToken);
             }
             if (oData.user && oData.user.id) {
-                window.HelpHubStorage.set("helpmate_user_id", String(oData.user.id));
+                window.HelpadoStorage.set("helpado_user_id", String(oData.user.id));
             }
 
             var oModel = this.getModel("appData");

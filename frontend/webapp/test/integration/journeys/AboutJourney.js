@@ -309,7 +309,7 @@ sap.ui.define([
     });
 
     // ── 10. How it works → onboarding tour, step 2 ────────────────────────────
-    // MockServer seeds hhOnboarded=1, so the tour never auto-opens in tests; the
+    // MockServer seeds helpado_onboarded=1, so the tour never auto-opens in tests; the
     // only way it can appear here is through this row. Assert the step, not just
     // that some dialog opened — landing on Welcome (step 1) would be a regression.
 

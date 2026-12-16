@@ -177,15 +177,15 @@ sap.ui.define([
             }
 
             return new Promise(function (resolve, reject) {
-                window.HelpHubStorage.get("helpmate_token", function (sToken) {
+                window.HelpadoStorage.get("helpado_access_token", function (sToken) {
                     doFetch(sToken)
                         .then(function (r) {
                             if (r.status !== 401) return resolve(r.json());
 
                             // Silent refresh
-                            window.HelpHubStorage.get("helphub_refresh_token", function (sRefresh) {
+                            window.HelpadoStorage.get("helpado_refresh_token", function (sRefresh) {
                                 if (!sRefresh) {
-                                    window.HelpHubStorage.clear();
+                                    window.HelpadoStorage.clear();
                                     sap.m.MessageToast.show(sessionExpiredText());
                                     oRouter.navTo("login", {}, true);
                                     return reject(new Error("Session expired"));
@@ -198,16 +198,16 @@ sap.ui.define([
                                 .then(function (rr) { return rr.json(); })
                                 .then(function (d) {
                                     if (d.success && d.accessToken) {
-                                        window.HelpHubStorage.set("helpmate_token", d.accessToken);
+                                        window.HelpadoStorage.set("helpado_access_token", d.accessToken);
                                         return doFetch(d.accessToken).then(function (r2) { resolve(r2.json()); });
                                     }
-                                    window.HelpHubStorage.clear();
+                                    window.HelpadoStorage.clear();
                                     sap.m.MessageToast.show(sessionExpiredText());
                                     oRouter.navTo("login", {}, true);
                                     reject(new Error("Refresh failed"));
                                 })
                                 .catch(function (e) {
-                                    window.HelpHubStorage.clear();
+                                    window.HelpadoStorage.clear();
                                     oRouter.navTo("login", {}, true);
                                     reject(e);
                                 });
