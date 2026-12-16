@@ -1,9 +1,27 @@
 const crypto       = require('crypto');
+const jwt          = require('jsonwebtoken');
+const { REFRESH_SECRET } = require('../config/secrets');
 const { OAuth2Client } = require('google-auth-library');
 const AuthService  = require('../services/AuthService');
 const pool         = require('../db/pool');
 const Security     = require('../middleware/security');
 const { sendEmail } = require('../services/MailService');
+
+// ── Handing out a session ─────────────────────────────────────────────────────
+// Mobile app: tokens in the JSON body, stored in the device's NativeStorage and
+// sent as Bearer. Web app (X-Auth-Mode: cookie): tokens go into httpOnly
+// cookies and never appear in the body, so page scripts cannot read them.
+const REFRESH_MAX_AGE_S = AuthService.SESSION_DAYS * 24 * 60 * 60;
+
+function sendSession(req, res, result, extra = {}) {
+    if (!Security.wantsCookieAuth(req)) return res.json({ success: true, ...extra, ...result });
+    const { accessToken, refreshToken, ...rest } = result;
+    Security.setUserSessionCookies(res, {
+        accessToken, refreshToken, userId: rest.user && rest.user.id, refreshMaxAgeS: REFRESH_MAX_AGE_S
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ success: true, ...extra, ...rest });
+}
 
 const GOOGLE_CLIENT_ID  = process.env.GOOGLE_CLIENT_ID;
 const googleClient      = new OAuth2Client(GOOGLE_CLIENT_ID);
@@ -58,7 +76,7 @@ async function googleLogin(req, res) {
 
     const { email, name, picture } = payload;
     const result = await AuthService.upsertSocialUser({ email, name, avatar: picture, provider: 'Google' });
-    res.json({ success: true, ...result });
+    sendSession(req, res, result);
 }
 
 async function facebookLogin(req, res) {
@@ -82,7 +100,7 @@ async function facebookLogin(req, res) {
     const email  = fbData.email || `fb_${fbData.id}@facebook.com`;
     const avatar = fbData.picture?.data?.url || null;
     const result = await AuthService.upsertSocialUser({ email, name: fbData.name, avatar, provider: 'Facebook' });
-    res.json({ success: true, ...result });
+    sendSession(req, res, result);
 }
 
 async function passwordlessLogin(req, res) {
@@ -94,7 +112,7 @@ async function passwordlessLogin(req, res) {
     const { email, role, provider } = req.body;
     if (!email) return res.status(400).json({ success: false, error: 'email is required' });
     const result = await AuthService.loginPasswordless(email, role, provider);
-    res.json({ success: true, ...result });
+    sendSession(req, res, result);
 }
 
 /**
@@ -123,7 +141,7 @@ async function sendMagicLink(req, res) {
     if (isTestAutoLoginEmail(email)) {
         const result = await AuthService.loginPasswordless(email, undefined, 'Email');
         console.warn(`[AUTH] TEST auto-login used for ${email} — TEST_AUTO_LOGIN_EMAILS is set`);
-        return res.json({ success: true, directLogin: true, ...result });
+        return sendSession(req, res, result, { directLogin: true });
     }
 
     // SECURITY: every login must prove email ownership. We always send a one-time
@@ -170,7 +188,7 @@ async function verifyOtp(req, res) {
     try {
         const result = await AuthService.consumeMagicCode(email, code);
         console.log(`[AUTH] OTP code login for: ${email}`);
-        res.json({ success: true, ...result });
+        sendSession(req, res, result);
     } catch (err) {
         const msg = err.message === 'expired'
             ? 'This code has expired. Request a new one.'
@@ -215,10 +233,22 @@ async function magicLinkCallback(req, res) {
     if (!token) return res.status(400).send('Missing token.');
 
     const frontendBase = process.env.FRONTEND_URL || process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`;
+    // The cookies must be set by the host the web app runs on. A link that
+    // points elsewhere (an old email with the Railway address, or BACKEND_URL)
+    // is first bounced there, unused, so the token is consumed on the right host.
+    const target = magicHostRedirect(req, frontendBase, token);
+    if (target) return res.redirect(302, target);
     const tokenHash    = crypto.createHash('sha256').update(token).digest('hex');
     try {
-        const { accessToken, refreshToken } = await AuthService.consumeMagicToken(tokenHash);
-        return res.redirect(`${frontendBase}/?accessToken=${encodeURIComponent(accessToken)}&refreshToken=${encodeURIComponent(refreshToken)}`);
+        const result = await AuthService.consumeMagicToken(tokenHash);
+        // No tokens in the URL any more: they used to land in browser history,
+        // server logs and the Referer of the next request.
+        Security.setUserSessionCookies(res, {
+            accessToken: result.accessToken, refreshToken: result.refreshToken,
+            userId: result.user && result.user.id, refreshMaxAgeS: REFRESH_MAX_AGE_S
+        });
+        res.set('Cache-Control', 'no-store');
+        return res.redirect(`${frontendBase}/?login=magic`);
     } catch (err) {
         const msg = err.message === 'expired'
             ? 'This sign-in link has expired. Links are valid for 15 minutes.'
@@ -231,23 +261,72 @@ async function magicLinkCallback(req, res) {
 }
 
 async function getMe(req, res) {
-    const auth  = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+    const { token } = Security.userAccessToken(req);
     if (!token) return res.status(401).json({ success: false, error: 'No token provided' });
     const user = await AuthService.getMe(token);
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, user });
 }
 
+/**
+ * The refresh token comes from the body (mobile app, and the web app's one-time
+ * move off localStorage) or from the httpOnly cookie (web app). The cookie is
+ * ambient, so that path also needs the CSRF header.
+ */
+function refreshTokenFrom(req) {
+    if (req.body && req.body.refreshToken) return { rt: req.body.refreshToken, fromCookie: false };
+    const rt = Security.parseCookies(req.headers.cookie)[Security.USER_REFRESH_COOKIE];
+    return { rt: rt || null, fromCookie: !!rt };
+}
+
+function refreshUserId(rt) {
+    try { return jwt.verify(rt, REFRESH_SECRET).userId; } catch { return null; }
+}
+
 async function refreshToken(req, res) {
-    const { refreshToken: rt } = req.body;
-    if (!rt) return res.status(400).json({ success: false, error: 'refreshToken is required' });
-    const accessToken = await AuthService.refreshAccessToken(rt);
+    const { rt, fromCookie } = refreshTokenFrom(req);
+    if (!rt) return res.status(401).json({ success: false, error: 'refreshToken is required' });
+    if (fromCookie) {
+        const userId = refreshUserId(rt);
+        if (!userId) { Security.clearUserSessionCookies(res); return res.status(401).json({ success: false, error: 'Invalid or expired refresh token' }); }
+        if (!Security.userCsrfOk(req, userId)) return res.status(403).json({ success: false, error: 'csrf_failed' });
+    }
+    let accessToken;
+    try {
+        accessToken = await AuthService.refreshAccessToken(rt);
+    } catch (e) {
+        if (fromCookie && (e.statusCode === 401 || e.status === 401)) Security.clearUserSessionCookies(res);
+        throw e;
+    }
+    res.set('Cache-Control', 'no-store');
+    if (Security.wantsCookieAuth(req)) {
+        // Moving a localStorage session over: the body's refresh token becomes the cookie.
+        // Cookie refresh: the cookies slide with the server-side session. Body
+        // refresh (moving a localStorage session over): the token becomes the cookie.
+        Security.setUserSessionCookies(res, { accessToken, refreshToken: rt, userId: refreshUserId(rt), refreshMaxAgeS: REFRESH_MAX_AGE_S });
+        return res.json({ success: true });
+    }
     res.json({ success: true, accessToken });
 }
 
 async function logout(req, res) {
-    await AuthService.logout(req.body.refreshToken);
+    const { rt, fromCookie } = refreshTokenFrom(req);
+    if (fromCookie) {
+        const userId = refreshUserId(rt);
+        if (userId && !Security.userCsrfOk(req, userId)) return res.status(403).json({ success: false, error: 'csrf_failed' });
+    }
+    await AuthService.logout(rt);
+    Security.clearUserSessionCookies(res);
     res.json({ success: true, message: 'Logged out' });
+}
+
+/** Absolute URL to replay this magic link on the web app's host, or null when already there. */
+function magicHostRedirect(req, frontendBase, token) {
+    let want;
+    try { want = new URL(frontendBase).host.toLowerCase(); } catch { return null; }
+    const here = String(req.get('host') || '').toLowerCase();
+    if (!want || want === here) return null;
+    return `${frontendBase.replace(/\/+$/, '')}/api/auth/magic?token=${encodeURIComponent(token)}`;
 }
 
 async function acceptTerms(req, res) {
@@ -262,5 +341,5 @@ function getTermsVersion(req, res) {
 module.exports = {
     googleLogin, facebookLogin, passwordlessLogin,
     sendMagicLink, verifyOtp, adminLogin, adminSession, adminLogout, magicLinkCallback,
-    getMe, refreshToken, logout, acceptTerms, getTermsVersion
+    getMe, refreshToken, logout, acceptTerms, getTermsVersion, magicHostRedirect
 };

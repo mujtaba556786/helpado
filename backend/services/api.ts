@@ -1,5 +1,5 @@
 
-import { User, Service, Review, Booking, DashboardStats, UserStatus, AuditEntry } from '../types';
+import { User, Service, Review, Booking, DashboardStats, UserStatus, AuditEntry, Overview, UserDetail } from '../types';
 
 // Live data only — the panel shows real marketplace content or an empty state.
 export const EMPTY_STATS: DashboardStats = {
@@ -37,6 +37,9 @@ export function setSessionExpiredHandler(fn: () => void) { onSessionExpired = fn
 export async function adminFetch(url: string, init: RequestInit = {}): Promise<Response> {
     const method = (init.method || 'GET').toUpperCase();
     const headers = new Headers(init.headers || {});
+    // Marks the request as the panel's own: the server only honours the admin
+    // cookie when this header is present (the customer app shares the origin).
+    headers.set('X-Helpado-Client', 'admin');
     if (!SAFE.has(method)) headers.set('X-CSRF-Token', readCookie(CSRF_COOKIE));
     const res = await fetch(url, { ...init, method, headers, credentials: 'same-origin' });
     if (res.status === 401) onSessionExpired();
@@ -45,7 +48,7 @@ export async function adminFetch(url: string, init: RequestInit = {}): Promise<R
 
 export async function checkAdminSession(): Promise<boolean> {
     try {
-        const res = await fetch(`${BASE_URL}/auth/admin-session`, { credentials: 'same-origin' });
+        const res = await fetch(`${BASE_URL}/auth/admin-session`, { credentials: 'same-origin', headers: { 'X-Helpado-Client': 'admin' } });
         return res.ok && (await res.json()).authenticated === true;
     } catch { return false; }
 }
@@ -91,10 +94,33 @@ export const apiService = {
         }
     },
 
-    async approveUser(id: string) {
+    // Helper requests: a reason is required both ways. Approve records it in
+    // the audit log; decline also emails it to the person.
+    async decideHelper(id: string, decision: 'approve' | 'reject', reason: string): Promise<boolean> {
         try {
-            const res = await adminFetch(`${BASE_URL}/users/${id}/approve`, {
-                method: 'PUT'
+            const res = await adminFetch(`${BASE_URL}/admin/users/${encodeURIComponent(id)}/${decision}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason })
+            });
+            return res.ok;
+        } catch { return false; }
+    },
+
+    async getUserDetail(id: string): Promise<UserDetail | null> {
+        try {
+            const res = await adminFetch(`${BASE_URL}/admin/users/${encodeURIComponent(id)}/detail`);
+            if (res.ok) return await res.json();
+        } catch { }
+        return null;
+    },
+
+    async logUserExport(count: number, filters: Record<string, string | boolean | number>): Promise<boolean> {
+        try {
+            const res = await adminFetch(`${BASE_URL}/admin/users/export`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ count, filters })
             });
             return res.ok;
         } catch { return false; }
@@ -135,6 +161,11 @@ export const apiService = {
     },
 
     async getUsers(): Promise<User[]> {
+        return (await apiService.loadUsers()) || [];
+    },
+
+    // null = the request failed (the Users page shows an error with Retry).
+    async loadUsers(): Promise<User[] | null> {
         try {
             const res = await adminFetch(`${BASE_URL}/users`);
             if (res.ok) {
@@ -142,7 +173,7 @@ export const apiService = {
                 return rows.map((r: any) => ({ ...r, createdAt: r.created_at, isTest: !!r.is_test }));
             }
         } catch { }
-        return [];
+        return null;
     },
 
     async getHealth(): Promise<boolean> {
@@ -163,6 +194,17 @@ export const apiService = {
         return EMPTY_STATS;
     },
 
+    // Overview KPIs for 7 or 30 days. null = could not load (the page shows
+    // an error with Retry), which is different from real zeros.
+    async getOverview(period: 7 | 30, includeTest = false): Promise<Overview | null> {
+        try {
+            const q = `period=${period}${includeTest ? '&includeTest=1' : ''}`;
+            const res = await adminFetch(`${BASE_URL}/admin/overview?${q}`);
+            if (res.ok) return await res.json();
+        } catch { }
+        return null;
+    },
+
     async getServices(): Promise<Service[]> {
         try {
             const res = await adminFetch(`${BASE_URL}/services`);
@@ -171,9 +213,9 @@ export const apiService = {
         return [];
     },
 
-    async getBookings(): Promise<Booking[]> {
+    async getBookings(includeTest = false): Promise<Booking[]> {
         try {
-            const res = await adminFetch(`${BASE_URL}/bookings`);
+            const res = await adminFetch(`${BASE_URL}/bookings${includeTest ? '?includeTest=1' : ''}`);
             if (res.ok) {
                 const data = await res.json();
                 return Array.isArray(data) ? data.map((b: any) => ({
@@ -199,7 +241,7 @@ export const apiService = {
 
     // ── Feedback (Settings → Support → "Give feedback" in the app) ────────────
 
-    async getFeedback(status?: 'new' | 'read' | 'done'): Promise<any[]> {
+    async getFeedback(status?: 'new' | 'read' | 'done'): Promise<any[] | null> {
         try {
             const url = status
                 ? `${BASE_URL}/admin/feedback?status=${status}&limit=100`
@@ -210,7 +252,7 @@ export const apiService = {
                 return data.feedback || [];
             }
         } catch { }
-        return [];
+        return null;
     },
 
     async setFeedbackStatus(id: string | number, status: 'new' | 'read' | 'done'): Promise<boolean> {
@@ -272,16 +314,20 @@ export const apiService = {
     },
 
     async getAuditLog(): Promise<AuditEntry[]> {
+        return (await apiService.loadAuditLog()) || [];
+    },
+
+    async loadAuditLog(): Promise<AuditEntry[] | null> {
         try {
             const res = await adminFetch(`${BASE_URL}/admin/audit-log`);
             if (res.ok) return (await res.json()).entries || [];
         } catch { }
-        return [];
+        return null;
     },
 
     // ── Trust & Safety ────────────────────────────────────────────────────────
 
-    async getReports(status?: string): Promise<any[]> {
+    async getReports(status?: string): Promise<any[] | null> {
         try {
             const url = status
                 ? `${BASE_URL}/admin/reports?status=${status}&limit=50`
@@ -292,7 +338,7 @@ export const apiService = {
                 return data.reports || [];
             }
         } catch { }
-        return [];
+        return null;
     },
 
     async actionReport(id: string, status: 'reviewed' | 'actioned'): Promise<boolean> {
@@ -306,7 +352,7 @@ export const apiService = {
         } catch { return false; }
     },
 
-    async getFlaggedUsers(): Promise<any[]> {
+    async getFlaggedUsers(): Promise<any[] | null> {
         try {
             const res = await adminFetch(`${BASE_URL}/admin/flagged-users`);
             if (res.ok) {
@@ -314,10 +360,10 @@ export const apiService = {
                 return data.users || [];
             }
         } catch { }
-        return [];
+        return null;
     },
 
-    async getBlocks(): Promise<any[]> {
+    async getBlocks(): Promise<any[] | null> {
         try {
             const res = await adminFetch(`${BASE_URL}/admin/blocks`);
             if (res.ok) {
@@ -325,7 +371,7 @@ export const apiService = {
                 return data.blocks || [];
             }
         } catch { }
-        return [];
+        return null;
     },
 
     async removeBlock(id: string): Promise<boolean> {
@@ -348,9 +394,13 @@ export const apiService = {
         } catch { return false; }
     },
 
-    async getReviews(): Promise<Review[]> {
+    async getReviews(includeTest = false): Promise<Review[]> {
+        return (await apiService.loadReviews(includeTest)) || [];
+    },
+
+    async loadReviews(includeTest = false): Promise<Review[] | null> {
         try {
-            const res = await adminFetch(`${BASE_URL}/admin/reviews?status=all`);
+            const res = await adminFetch(`${BASE_URL}/admin/reviews?status=all${includeTest ? '&includeTest=1' : ''}`);
             if (res.ok) {
                 const data = await res.json();
                 if (data.success && Array.isArray(data.reviews)) {
@@ -362,13 +412,11 @@ export const apiService = {
                         comment: r.comment || '',
                         serviceName: r.provider_name || 'Unknown',
                         status: capitalizeFirst(r.status) as Review['status'],
-                        date: new Date(r.created_at).toLocaleDateString('en-US', {
-                            month: 'short', day: 'numeric', year: 'numeric'
-                        })
+                        date: r.created_at
                     }));
                 }
             }
         } catch { }
-        return [];
+        return null;
     }
 };

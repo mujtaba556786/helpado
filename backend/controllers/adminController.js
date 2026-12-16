@@ -3,7 +3,7 @@ const SubscriptionSvc = require('../services/SubscriptionService');
 
 // ── Reviews ───────────────────────────────────────────────────────────────────
 async function getReviews(req, res) {
-    const reviews = await svc.getReviews(req.query.status);
+    const reviews = await svc.getReviews(req.query.status, ['1', 'true'].includes(String(req.query.includeTest)));
     res.json({ success: true, reviews });
 }
 
@@ -27,6 +27,43 @@ async function getStats(req, res) {
     const includeTest = req.query.includeTest === '1' || req.query.includeTest === 'true';
     const stats = await svc.getStats({ includeTest });
     res.json({ ...stats, includeTest });
+}
+
+// Overview KPIs for ?period=7|30 against the previous period. Test accounts
+// are left out unless ?includeTest=1.
+async function getOverview(req, res) {
+    const includeTest = ['1', 'true'].includes(String(req.query.includeTest || '').toLowerCase());
+    const data = await require('../services/MetricsService').getOverview({ period: req.query.period, includeTest });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, ...data });
+}
+
+// ── Users (detail drawer, helper decisions, export audit) ───────────────────
+const AdminUsers = require('../services/AdminUserService');
+const Audit = require('../services/AuditService');
+
+async function getUserDetail(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.json(await AdminUsers.getDetail(req.params.id));
+}
+
+async function approveHelper(req, res) {
+    await AdminUsers.approveHelper(req.params.id);
+    await Audit.log(req, 'user.approved', req.params.id, { reason: req.body.reason });
+    res.json({ success: true });
+}
+
+async function rejectHelper(req, res) {
+    const { mailed } = await AdminUsers.rejectHelper(req.params.id, req.body.reason);
+    await Audit.log(req, 'user.rejected', req.params.id, { reason: req.body.reason, mailed });
+    res.json({ success: true, mailed });
+}
+
+// The CSV is built in the browser from the list the admin is looking at; the
+// export itself is recorded here (how many rows, which filters), not the data.
+async function logUserExport(req, res) {
+    await Audit.log(req, 'users.exported', null, { count: req.body.count, filters: req.body.filters || {} });
+    res.json({ success: true });
 }
 
 async function getAuditLog(req, res) {
@@ -117,7 +154,9 @@ async function unfeatureProvider(req, res) {
 }
 
 module.exports = {
+    getUserDetail, approveHelper, rejectHelper, logUserExport,
     getAuditLog,
+    getOverview,
     getReviews, approveReview, rejectReview, deleteReview,
     getStats,
     getBlocks, deleteBlock,

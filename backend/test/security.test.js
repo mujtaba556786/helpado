@@ -107,13 +107,13 @@ test('a wrong password sets no cookies', async () => {
 
 test('admin GET works with the session cookie; without it → 401', async () => {
     const { cookie } = await login();
-    assert.equal((await call('/api/probe/admin', { headers: { Cookie: cookie } })).status, 200);
+    assert.equal((await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: cookie } })).status, 200);
     assert.equal((await call('/api/probe/admin')).status, 401);
 });
 
 test('CSRF: a state-changing call needs the matching X-CSRF-Token', async () => {
     const { cookie, csrf } = await login();
-    const put = h => call('/api/probe/admin', { method: 'PUT', headers: { Cookie: cookie, ...h } });
+    const put = h => call('/api/probe/admin', { method: 'PUT', headers: { 'X-Helpado-Client': 'admin', Cookie: cookie, ...h } });
     assert.equal((await put({})).status, 403, 'missing header');
     assert.equal((await put({ 'X-CSRF-Token': 'forged' })).status, 403, 'wrong header');
     const other = await login();
@@ -129,18 +129,18 @@ test('tampered, expired or pre-password-change sessions are rejected', async () 
     const body = JSON.parse(Buffer.from(p, 'base64url').toString());
     body.exp += 3600;
     const tampered = `helpado_admin=${h}.${Buffer.from(JSON.stringify(body)).toString('base64url')}.${sig}`;
-    assert.equal((await call('/api/probe/admin', { headers: { Cookie: tampered } })).status, 401, 'tampered');
+    assert.equal((await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: tampered } })).status, 401, 'tampered');
 
     const expired = jwt.sign({ scope: 'admin' }, Security.sessionKey(), { jwtid: 'y', expiresIn: -10 });
-    assert.equal((await call('/api/probe/admin', { headers: { Cookie: `helpado_admin=${expired}` } })).status, 401, 'expired');
+    assert.equal((await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: `helpado_admin=${expired}` } })).status, 401, 'expired');
 
     const forged = jwt.sign({ scope: 'admin' }, 'some-other-key', { jwtid: 'x', expiresIn: 60 });
-    assert.equal((await call('/api/probe/admin', { headers: { Cookie: `helpado_admin=${forged}` } })).status, 401);
+    assert.equal((await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: `helpado_admin=${forged}` } })).status, 401);
 
     const prev = process.env.ADMIN_PASSWORD;
     process.env.ADMIN_PASSWORD = 'rotated';
     try {
-        assert.equal((await call('/api/probe/admin', { headers: { Cookie: cookie } })).status, 401, 'password change ends sessions');
+        assert.equal((await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: cookie } })).status, 401, 'password change ends sessions');
     } finally { process.env.ADMIN_PASSWORD = prev; }
 });
 
@@ -152,21 +152,21 @@ test('the old x-admin-token header grants nothing', async () => {
 
 test('requireSelfParam: admin session acts on any user; a Bearer token ignores the admin cookie', async () => {
     const { cookie, csrf } = await login();
-    const ok = await call('/api/probe/users/U123', { method: 'PUT', headers: { Cookie: cookie, 'X-CSRF-Token': csrf } });
+    const ok = await call('/api/probe/users/U123', { method: 'PUT', headers: { 'X-Helpado-Client': 'admin', Cookie: cookie, 'X-CSRF-Token': csrf } });
     assert.equal(ok.status, 200);
     assert.equal((await ok.json()).admin, true);
     // Same browser, main app call: Bearer decides, so the admin cookie does
     // not turn it into a CSRF failure (and does not grant admin either).
-    const bearer = await call('/api/probe/users/U123', { method: 'PUT', headers: { Cookie: cookie, Authorization: 'Bearer not-a-jwt' } });
+    const bearer = await call('/api/probe/users/U123', { method: 'PUT', headers: { 'X-Helpado-Client': 'admin', Cookie: cookie, Authorization: 'Bearer not-a-jwt' } });
     assert.equal(bearer.status, 401);
     assert.equal((await bearer.json()).error, 'Invalid or expired token');
 });
 
 test('admin-session reports state; admin-logout clears both cookies', async () => {
     const { cookie } = await login();
-    assert.equal((await (await call('/api/auth/admin-session', { headers: { Cookie: cookie } })).json()).authenticated, true);
+    assert.equal((await (await call('/api/auth/admin-session', { headers: { 'X-Helpado-Client': 'admin', Cookie: cookie } })).json()).authenticated, true);
     assert.equal((await (await call('/api/auth/admin-session')).json()).authenticated, false);
-    const out = await call('/api/auth/admin-logout', { method: 'POST', headers: { Cookie: cookie } });
+    const out = await call('/api/auth/admin-logout', { method: 'POST', headers: { 'X-Helpado-Client': 'admin', Cookie: cookie } });
     const set = cookiesOf(out);
     assert.equal(set.length, 2);
     assert.ok(set.every(c => c.includes('Max-Age=0')));
@@ -239,7 +239,7 @@ test('admin API is rate limited per IP', async () => {
     })();
     let last;
     for (let i = 0; i < 320; i++) {
-        last = await call('/api/probe/admin', { headers: { Cookie: cookie } });
+        last = await call('/api/probe/admin', { headers: { 'X-Helpado-Client': 'admin', Cookie: cookie } });
         if (last.status === 429) break;
     }
     assert.equal(last.status, 429);

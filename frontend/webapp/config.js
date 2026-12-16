@@ -1,8 +1,34 @@
 sap.ui.define([], function () {
     "use strict";
 
+    // Where the API lives, and how the app proves who it is.
+    //
+    // The packaged mobile app (Cordova, origin http://localhost or app://localhost)
+    // and local UI5 development (ui5 serve on :8080) call the API on another
+    // origin and send a Bearer token kept in device storage.
+    //
+    // The web app served BY the API server (helpado.de, the old Railway address,
+    // or a local backend on :3000/:3100) calls its own origin and is signed in
+    // with httpOnly cookies, so no page script can ever read a token.
+    var REMOTE_API = "https://helphub-production.up.railway.app";
+    var SAME_ORIGIN_HOSTS = [
+        "helpado.de", "www.helpado.de", "helphub-production.up.railway.app",
+        "localhost:3000", "localhost:3100", "127.0.0.1:3000", "127.0.0.1:3100"
+    ];
+
+    function servedByApi(oLocation) {
+        if (!oLocation || !/^https?:$/.test(oLocation.protocol)) { return false; }
+        return SAME_ORIGIN_HOSTS.indexOf(String(oLocation.host).toLowerCase()) !== -1;
+    }
+
+    var bCookie = servedByApi(typeof window !== "undefined" ? window.location : null);
+
     return {
-        API_BASE: "https://helphub-production.up.railway.app", // production URL
+        API_BASE: bCookie ? "" : REMOTE_API,
+        // "cookie" on the web (httpOnly session cookies + CSRF header),
+        // "bearer" in the mobile app and in local UI5 development.
+        AUTH_MODE: bCookie ? "cookie" : "bearer",
+        servedByApi: servedByApi,           // exposed for the unit test
         // Where Contact Support sends mail. Kept here rather than inline in a
         // controller so it is changed in one place — note it ships in the client
         // and is therefore public, so use a support address, not a personal one.

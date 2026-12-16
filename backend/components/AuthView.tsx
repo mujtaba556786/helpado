@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { apiService } from '../services/api';
 import { User, UserRole, UserStatus } from '../types';
+import { t } from '../i18n';
 
 interface AuthViewProps {
   onLogin: (user: User) => void;
@@ -10,7 +11,7 @@ interface AuthViewProps {
 // The panel has one shared admin login, not per-person accounts.
 export const ADMIN_USER: User = {
   id: 'admin',
-  name: 'Administrator',
+  name: t.auth.adminName,
   email: 'admin',
   role: UserRole.ADMIN,
   status: UserStatus.ACTIVE,
@@ -35,7 +36,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
     if (ok) {
       onLogin(ADMIN_USER);
     } else {
-      setError('Incorrect password, or the server isn’t reachable.');
+      setError(t.auth.failed);
     }
     setLoading(false);
   };
@@ -59,14 +60,18 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
           <div className="space-y-8 animate-in slide-in-from-bottom-6">
               <div>
                 <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic">Helpado</h2>
-                <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">Enterprise Administration</p>
+                <p className="text-slate-600 font-bold uppercase tracking-[0.2em] text-[10px] mt-2">{t.auth.subtitle}</p>
               </div>
 
               <form onSubmit={(e) => handleLogin(e)} className="space-y-5">
                 <div className="space-y-2 text-left">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-6">Admin Password</label>
+                  <label htmlFor="admin-password" className="text-[10px] font-black text-slate-600 uppercase tracking-widest ml-6">{t.auth.password}</label>
                   <input
+                    id="admin-password"
                     type="password"
+                    autoComplete="current-password"
+                    aria-invalid={!!error}
+                    aria-describedby={error ? "admin-login-error" : undefined}
                     placeholder="••••••••"
                     autoFocus
                     className="w-full px-8 py-5 bg-slate-50 border border-slate-100 rounded-3xl outline-none focus:ring-4 focus:ring-[#4FB584]/20 focus:border-[#4FB584] font-bold transition-all"
@@ -76,15 +81,15 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
                 </div>
 
                 {error && (
-                  <p className="text-red-500 text-xs font-bold text-left ml-6">{error}</p>
+                  <p id="admin-login-error" role="alert" className="text-red-700 text-xs font-bold text-left ml-6">{error}</p>
                 )}
 
                 <button
                   disabled={loading || !password}
                   type="submit"
-                  className="w-full py-5 bg-slate-900 text-white rounded-[2rem] font-black shadow-2xl hover:bg-black hover:scale-[1.02] active:scale-95 transition-all mt-4 disabled:opacity-50"
+                  className="w-full py-5 bg-slate-900 text-white rounded-[2rem] font-black shadow-2xl hover:bg-black hover:scale-[1.02] active:scale-95 transition-all mt-4 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F855A]"
                 >
-                  {loading ? 'Authenticating...' : 'Sign In to Console'}
+                  {loading ? t.auth.signingIn : t.auth.signIn}
                 </button>
               </form>
           </div>
@@ -93,7 +98,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
       
       {/* Footer Branding */}
       <div className="absolute bottom-8 text-center w-full z-10">
-        <p className="text-slate-600 font-black uppercase tracking-[0.4em] text-[9px] opacity-40">Helpado Ecosystem • Admin Console</p>
+        <p className="text-slate-400 font-black uppercase tracking-[0.4em] text-[9px]">{t.auth.footer}</p>
       </div>
     </div>
   );

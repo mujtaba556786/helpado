@@ -23,7 +23,8 @@ async function updateStatus(req, res) {
 }
 
 async function getAllAdmin(req, res) {
-    const rows = await BookingService.getAllBookings();
+    const includeTest = ['1', 'true'].includes(String(req.query.includeTest));
+    const rows = await BookingService.getAllBookings({ includeTest });
     res.json(rows);
 }
 

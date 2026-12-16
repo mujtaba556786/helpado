@@ -84,12 +84,11 @@ describe('Users table', () => {
     expect(screen.getAllByRole('img', { name: 'Anna Example' })[0].textContent).toBe('AE');
   });
 
-  it('table hides Activity below lg and switches to cards below md (fits ~780px)', () => {
+  it('~780px: the table is replaced by cards below lg (1024px)', () => {
     const { container } = render(<Harness />);
-    expect(container.querySelector('table')!.className).toMatch(/\bhidden\b.*\bmd:table\b/);
-    const activityHead = screen.getByRole('columnheader', { name: 'Activity' });
-    expect(activityHead.className).toMatch(/\bhidden\b.*\blg:table-cell\b/);
-    expect(container.querySelector('ul')!.className).toMatch(/md:hidden/);
+    expect(container.querySelector('table')!.className).toMatch(/\bhidden\b.*\blg:table\b/);
+    expect(container.querySelector('ul[class*="lg:hidden"]')).toBeTruthy();
+    expect(screen.getAllByTestId('user-card').length).toBe(screen.getAllByTestId('user-row').length);
   });
 });
 
@@ -165,5 +164,179 @@ describe('One UI language', () => {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
       expect(src, f).not.toMatch(/Gelöschter|Nutzer|Testkonto|Löschen|Benutzer/);
     }
+  });
+});
+
+// ── Round 2: sorting, paging, CSV, helper decisions, drawer ─────────────────
+import { sortUsers, paginate, csvCell, usersToCsv } from '../../components/userFilters';
+import UserDetailDrawer from '../../components/UserDetailDrawer';
+
+describe('sorting, paging and CSV', () => {
+  const many = Array.from({ length: 60 }, (_, i) => mk({ id: `M${i}`, name: `User ${String(i).padStart(2, '0')}`, createdAt: new Date(Date.UTC(2026, 0, 1 + i)).toISOString() }));
+
+  it('sorts newest/oldest/name/status', () => {
+    expect(sortUsers(many, 'newest')[0].id).toBe('M59');
+    expect(sortUsers(many, 'oldest')[0].id).toBe('M0');
+    expect(sortUsers(USERS, 'nameAsc').map(u => u.name)[0]).toBe('Anna Example');
+    expect(sortUsers(USERS, 'nameDesc').map(u => u.name)[0]).toBe('Test Tom');
+    expect(sortUsers(USERS, 'status')[0].status).toBe(UserStatus.ACTIVE);
+  });
+
+  it('paginates and clamps the page', () => {
+    expect(paginate(many, 1, 25)).toMatchObject({ page: 1, pages: 3 });
+    expect(paginate(many, 3, 25).rows.length).toBe(10);
+    expect(paginate(many, 9, 25).page).toBe(3);
+    expect(paginate([], 1, 25)).toMatchObject({ page: 1, pages: 1, rows: [] });
+  });
+
+  it('CSV: quotes, BOM, and no spreadsheet formula injection', () => {
+    expect(csvCell('=HYPERLINK("http://x")')).toBe(`"'=HYPERLINK(""http://x"")"`);
+    expect(csvCell('+49 170')).toBe("'+49 170");
+    expect(csvCell('-1')).toBe("'-1");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+    expect(csvCell('Müller, Jörg')).toBe('"Müller, Jörg"');
+    const csv = usersToCsv([mk({ id: 'U1', name: '=cmd|calc', email: 'a@b.c', isTest: true })]);
+    expect(csv.startsWith('﻿id,name,email,role,status,createdAt,city,isTest\r\n')).toBe(true);
+    expect(csv).toContain("U1,'=cmd|calc,a@b.c");
+    expect(csv.trim().endsWith(',yes')).toBe(true);
+  });
+
+  it('the table pages 25 at a time and moves with Next/Previous', () => {
+    render(<Harness initial={many} />);
+    expect(screen.getAllByTestId('user-row').length).toBe(25);
+    expect(screen.getByTestId('page-indicator').textContent).toBe('Page 1 of 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByTestId('page-indicator').textContent).toBe('Page 2 of 3');
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'oldest' } });
+    expect(screen.getByTestId('page-indicator').textContent).toBe('Page 1 of 3');
+    expect(screen.getAllByTestId('user-row')[0].textContent).toContain('User 00');
+  });
+
+  it('search matches name or email', () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText('Search by name or email…'), { target: { value: 'bob@' } });
+    expect(screen.getAllByTestId('user-row').map(r => r.textContent!.includes('Bob Pending'))).toEqual([true]);
+  });
+
+  it('Export CSV downloads the filtered rows and records the export', async () => {
+    const log = vi.spyOn(apiService, 'logUserExport').mockResolvedValue(true);
+    (URL as any).createObjectURL = vi.fn(() => 'blob:x'); (URL as any).revokeObjectURL = vi.fn();
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText('Test accounts'), { target: { value: 'HIDE' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await waitFor(() => expect(log).toHaveBeenCalledWith(2, expect.objectContaining({ test: 'HIDE', sort: 'newest' })));
+  });
+
+  it('test accounts follow the Overview toggle by default', () => {
+    const { rerender } = render(<UserManagementView users={USERS} setUsers={() => {}} includeTest={false} />);
+    expect(screen.queryByText('Test Tom')).toBeNull();
+    rerender(<UserManagementView users={USERS} setUsers={() => {}} includeTest={true} />);
+    expect(screen.getAllByText('Test Tom').length).toBeGreaterThan(0);
+  });
+
+  it('loading shows a skeleton; failure shows Retry', () => {
+    const retry = vi.fn();
+    const { rerender } = render(<UserManagementView users={[]} setUsers={() => {}} state="loading" />);
+    expect(screen.getByRole('status', { name: 'Loading…' })).toBeTruthy();
+    rerender(<UserManagementView users={[]} setUsers={() => {}} state="error" onRetry={retry} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalled();
+  });
+});
+
+describe('helper requests need a reason', () => {
+  const pendingRow = () => screen.getAllByTestId('user-row').find(r => r.textContent!.includes('Bob Pending'))!;
+
+  it('Decline: button disabled until a reason is typed; customer account stays Active', async () => {
+    const decide = vi.spyOn(apiService, 'decideHelper').mockResolvedValue(true);
+    render(<Harness />);
+    fireEvent.click(within(pendingRow()).getByRole('button', { name: 'Decline' }));
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Decline request' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Reason (required)'), { target: { value: 'abc' } });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Reason (required)'), { target: { value: '  Please list your services  ' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(decide).toHaveBeenCalledWith('U4', 'reject', 'Please list your services'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Blocked' } });
+    expect(screen.queryByText('Bob Pending')).toBeNull();
+  });
+
+  it('Approve also needs a reason; a server refusal keeps the dialog open', async () => {
+    vi.spyOn(apiService, 'decideHelper').mockResolvedValue(false);
+    render(<Harness />);
+    fireEvent.click(within(pendingRow()).getByRole('button', { name: 'Approve' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Reason (required)'), { target: { value: 'Profile checked' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('Escape closes the dialog and focus returns to the button that opened it', () => {
+    render(<Harness />);
+    const opener = within(pendingRow()).getByRole('button', { name: 'Approve' });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.activeElement).toBe(screen.getByLabelText('Reason (required)'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe('user detail drawer', () => {
+  const DETAIL = {
+    profile: { id: 'U1', name: 'Anna Example', email: 'anna@example.org', role: 'Customer', status: 'Active', isTest: false,
+               created_at: '2026-10-01T10:00:00Z', city: 'Berlin', country: 'DE', service_categories: null, trust_score: 40 },
+    bookings: [{ id: 'B1', service: 'Cleaning', status: 'completed', created_at: '2026-11-01', provider_name: 'Bob', role: 'customer' as const }],
+    reviews: [{ id: 1, stars: 4, comment: 'Great', status: 'approved', created_at: '2026-11-02', provider_name: 'Bob', direction: 'given' as const }],
+    reports: [],
+    history: [{ id: 7, action: 'user.rejected', details: { reason: 'No categories' }, actor: 'admin-panel', created_at: '2026-11-03' }],
+  };
+
+  it('shows profile, bookings, reviews, reports and admin history', async () => {
+    vi.spyOn(apiService, 'getUserDetail').mockResolvedValue(DETAIL as any);
+    render(<UserDetailDrawer userId="U1" onClose={() => {}} />);
+    const d = await screen.findByTestId('user-detail');
+    for (const s of ['Anna Example', 'anna@example.org', 'Berlin, DE', 'Cleaning', 'Completed', 'Great', 'No reports.', 'Helper request declined', '„No categories“']) {
+      expect(d.textContent).toContain(s);
+    }
+    expect(within(d).getByLabelText('4 of 5 stars')).toBeTruthy();
+  });
+
+  it('a failed load offers Retry', async () => {
+    const spy = vi.spyOn(apiService, 'getUserDetail').mockResolvedValueOnce(null).mockResolvedValue(DETAIL as any);
+    render(<UserDetailDrawer userId="U1" onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('user-detail')).toBeTruthy();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('Details in the users table opens the drawer for that user', () => {
+    const open = vi.fn();
+    render(<UserManagementView users={USERS} setUsers={() => {}} onOpenUser={open} />);
+    const row = screen.getAllByTestId('user-row').find(r => r.textContent!.includes('Anna Example'))!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Open details for Anna Example' }));
+    expect(open).toHaveBeenCalledWith('U1');
+  });
+});
+
+describe('roles in mixed spellings', () => {
+  it('Provider/provider and Customer/user are one role each, in the filter and the list', () => {
+    const mixed = [mk({ id: 'A', role: 'provider' as any }), mk({ id: 'B', role: UserRole.PROVIDER }), mk({ id: 'C', role: 'user' as any }), mk({ id: 'D' })];
+    render(<Harness initial={mixed} />);
+    const opts = Array.from((screen.getByLabelText('Role') as HTMLSelectElement).options).map(o => o.textContent);
+    expect(opts).toEqual(['All roles', 'Customer', 'Helper']);
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Provider' } });
+    expect(screen.getAllByTestId('user-row').length).toBe(2);
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Customer' } });
+    expect(screen.getAllByTestId('user-row').length).toBe(2);
+  });
+  it('the Helper requests tab has a name that includes the count', () => {
+    render(<Harness />);
+    expect(screen.getByRole('tab', { name: 'Helper requests (1)' })).toBeTruthy();
   });
 });
