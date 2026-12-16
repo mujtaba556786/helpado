@@ -39,7 +39,7 @@ const EraseUserDialog: React.FC<Props> = ({ user, onConfirm, onCancel }) => {
           <input
             autoFocus
             type="email"
-            aria-label="Confirm email"
+            aria-label={t.erase.confirmLabel}
             value={typed}
             onChange={e => setTyped(e.target.value)}
             className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-medium outline-none focus:border-rose-500"

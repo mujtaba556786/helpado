@@ -1,57 +1,52 @@
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { DashboardStats } from '../types';
+import { t } from '../i18n';
 
 interface TrafficPerformanceViewProps {
   stats: DashboardStats;
 }
 
+// There are no ads yet. The figures behind this page are bookings, and the
+// page now says so instead of calling them impressions and clicks.
 const TrafficPerformanceView: React.FC<TrafficPerformanceViewProps> = ({ stats }) => {
-  // No impressions yet → 0%, not "NaN%".
-  const ctr = stats.adImpressions > 0 ? ((stats.adClicks / stats.adImpressions) * 100).toFixed(2) : '0.00';
+  const rate = stats.adImpressions > 0 ? `${((stats.adClicks / stats.adImpressions) * 100).toFixed(1)}%` : '—';
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <MetricCard title="Total Impressions" value={stats.adImpressions.toLocaleString()} subtitle="Content Visibility" color="bg-indigo-600" />
-        <MetricCard title="Engagement Rate" value={`${ctr}%`} subtitle="CTR (Interactions vs Impressions)" color="bg-emerald-600" />
+    <div className="space-y-6">
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.revenue.note}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <MetricCard title={t.revenue.impressions} value={stats.adImpressions.toLocaleString(t.common.dateLocale)} subtitle={t.revenue.impressionsSub} />
+        <MetricCard title={t.revenue.rate} value={rate} subtitle={t.revenue.rateSub} />
       </div>
 
-      <div>
-        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-          <h3 className="text-xl font-black text-slate-900 mb-6 italic">Interaction Volume</h3>
-          <div className="h-80 w-full">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="vol-title">
+        <h3 id="vol-title" className="mb-4 text-base font-bold text-slate-900">{t.revenue.volume}</h3>
+        {stats.engagementData.length === 0 ? (
+          <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm font-medium text-slate-600">{t.revenue.empty}</div>
+        ) : (
+          <div className="h-64 w-full" role="img" aria-label={t.revenue.volume}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={stats.engagementData}>
-                <defs>
-                  <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
-                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} />
-                <Tooltip 
-                   contentStyle={{backgroundColor: '#fff', borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)'}} 
-                />
-                <Area type="monotone" dataKey="value" stroke="#4f46e5" strokeWidth={4} fillOpacity={1} fill="url(#colorValue)" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12 }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12 }} width={32} />
+                <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0' }} />
+                <Area type="monotone" dataKey="value" name={t.revenue.impressions} stroke="#2F855A" strokeWidth={2.5} fill="#2F855A" fillOpacity={0.12} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
-
-      </div>
+        )}
+      </section>
     </div>
   );
 };
 
-const MetricCard = ({ title, value, subtitle, color }: any) => (
-  <div className={`${color} p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden group`}>
-    <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">{title}</p>
-    <h4 className="text-4xl font-black mb-2 tracking-tighter">{value}</h4>
-    <p className="text-xs font-bold text-white/40">{subtitle}</p>
-    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
+const MetricCard: React.FC<{ title: string; value: string; subtitle: string }> = ({ title, value, subtitle }) => (
+  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+    <p className="text-sm font-medium text-slate-600">{title}</p>
+    <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{value}</p>
+    <p className="mt-1 text-xs text-slate-600">{subtitle}</p>
   </div>
 );
 

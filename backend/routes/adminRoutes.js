@@ -7,6 +7,11 @@ const ctrl     = require('../controllers/adminController');
 // ── Stats ─────────────────────────────────────────────────────────────────────
 router.get('/stats',                     requireAdmin, handleAsync(ctrl.getStats));
 router.get('/admin/audit-log',           requireAdmin, handleAsync(ctrl.getAuditLog));
+router.get('/admin/overview',            requireAdmin, handleAsync(ctrl.getOverview));
+router.get('/admin/users/:id/detail',     requireAdmin, handleAsync(ctrl.getUserDetail));
+router.put('/admin/users/:id/approve',    requireAdmin, validate(s.helperDecision), handleAsync(ctrl.approveHelper));
+router.put('/admin/users/:id/reject',     requireAdmin, validate(s.helperDecision), handleAsync(ctrl.rejectHelper));
+router.post('/admin/users/export',        requireAdmin, validate(s.exportUsers),    handleAsync(ctrl.logUserExport));
 router.put('/admin/users/:id/test',      requireAdmin, validate(s.setTestFlag), handleAsync(require('../controllers/userController').setTestFlag));
 
 // ── Reviews ───────────────────────────────────────────────────────────────────

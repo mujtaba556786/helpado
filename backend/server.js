@@ -133,6 +133,7 @@ async function initDb() {
         // Test/QA/demo accounts (users.is_test) and the admin audit log.
         await require('./services/TestAccountService').migrate(connection);
         await require('./services/AuditService').migrate(connection);
+        await require('./services/MetricsService').migrate(connection);
 
         await connection.query(`
             CREATE TABLE IF NOT EXISTS refresh_tokens (
@@ -537,13 +538,11 @@ app.get('/welcome',    (req, res) => sendSitePage('welcome', req, res));
 app.get('/sicherheit', (req, res) => sendSitePage('sicherheit', req, res));
 app.get('/', (req, res, next) => Site.isLandingHost(req) ? sendSitePage('welcome', req, res) : next());
 
-// ── Serve SAPUI5 frontend (dynamic config.js + static files) ─────────────────
-app.get('/config.js', (req, res) => {
-    const apiBase = process.env.API_BASE_URL ||
-        `${req.protocol}://${req.get('host')}`;
-    res.type('application/javascript');
-    res.send(`sap.ui.define([], function () {\n    "use strict";\n    return { API_BASE: "${apiBase}" };\n});`);
-});
+// ── Serve SAPUI5 frontend (static files) ─────────────────────────────────────
+// config.js is served as-is. It used to be generated here with API_BASE only,
+// which dropped MAP_TILES and SUPPORT_EMAIL: the web app's map threw on
+// creation and Contact Support had no address. config.js now works out the
+// API address and the sign-in mode from the host it runs on.
 app.use('/', express.static(path.join(__dirname, '../frontend/webapp')));
 
 // Return proper JS 404 for missing files (e.g. Component-preload.js)

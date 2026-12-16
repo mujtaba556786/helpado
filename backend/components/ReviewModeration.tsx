@@ -1,122 +1,104 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import { Review } from '../types';
 import { apiService } from '../services/api';
+import { t, fmtDate } from '../i18n';
 import Avatar from './Avatar';
+import { EmptyState, ErrorState, SkeletonRows, btn, useToast, useConfirm } from './ui';
 
 interface ReviewModerationProps {
   reviews: Review[];
   setReviews: React.Dispatch<React.SetStateAction<Review[]>>;
+  state?: 'loading' | 'ready' | 'error';
+  onRetry?: () => void;
 }
 
-const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setReviews }) => {
+const STATUS_STYLE: Record<string, string> = {
+  Approved: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  Rejected: 'bg-red-50 text-red-800 ring-red-200',
+  Flagged: 'bg-red-700 text-white ring-red-700',
+  Pending: 'bg-amber-50 text-amber-800 ring-amber-200',
+};
+
+const ReviewModerationView: React.FC<ReviewModerationProps> = ({ reviews, setReviews, state = 'ready', onRetry }) => {
+  const toast = useToast();
+  const { confirm, confirmNode } = useConfirm();
+  const [busy, setBusy] = useState<string | null>(null);
+
   const handleStatusChange = async (id: string, status: 'Approved' | 'Rejected') => {
-    const success = await apiService.moderateReview(id, status);
-    if (success) {
-      setReviews(prev => prev.map(r => r.id === id ? { ...r, status } : r));
-    }
+    setBusy(id);
+    const ok = await apiService.moderateReview(id, status);
+    setBusy(null);
+    if (!ok) { toast(t.common.actionFailed, 'error'); return; }
+    setReviews(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+    toast(status === 'Approved' ? t.toast.reviewApproved : t.toast.reviewRejected);
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Permanently delete this review? This cannot be undone.')) return;
-    const success = await apiService.deleteReview(id);
-    if (success) {
-      setReviews(prev => prev.filter(r => r.id !== id));
-    }
+    if (!(await confirm(t.reviews.confirmDelete))) return;
+    setBusy(id);
+    const ok = await apiService.deleteReview(id);
+    setBusy(null);
+    if (!ok) { toast(t.common.actionFailed, 'error'); return; }
+    setReviews(prev => prev.filter(r => r.id !== id));
+    toast(t.toast.reviewDeleted);
   };
 
+  const pending = reviews.filter(r => r.status === 'Pending').length;
+
   return (
-    <div className="space-y-6">
-      <div className="bg-indigo-900 text-white p-6 rounded-3xl shadow-xl flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black italic">Moderation Queue</h2>
-          <p className="text-indigo-200 text-sm">Protect the community from bad words and spam.</p>
+          <h2 className="text-xl font-bold text-slate-900">{t.reviews.title}</h2>
+          <p className="text-sm text-slate-600">{t.reviews.subtitle}</p>
         </div>
-        <div className="text-right">
-          <p className="text-4xl font-black">{reviews.filter(r => r.status === 'Pending').length}</p>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">Pending Approval</p>
-        </div>
+        <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
+          {t.reviews.pending}: {pending}
+        </p>
       </div>
 
-      <div className="grid gap-6">
-        {reviews.map((review) => (
-          <div key={review.id} className={`bg-white p-6 rounded-3xl border transition-all ${
-            review.status === 'Flagged' ? 'border-red-500 bg-red-50/10' : 
-            review.status === 'Approved' ? 'border-green-100 opacity-60' : 'border-slate-200 shadow-sm'
-          }`}>
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center space-x-3">
-                <Avatar name={review.customerName} size="sm" />
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{review.customerName}</p>
-                  <p className="text-xs text-slate-500">{review.date} • {review.serviceName}</p>
+      {state === 'loading' ? <SkeletonRows rows={4} /> : state === 'error' ? <ErrorState onRetry={() => onRetry?.()} /> :
+       reviews.length === 0 ? <EmptyState title={t.reviews.empty} /> : (
+        <ul className="grid gap-4">
+          {reviews.map(review => (
+            <li key={review.id} className={`rounded-2xl border bg-white p-5 ${review.status === 'Flagged' ? 'border-red-300' : 'border-slate-200'}`}>
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={review.customerName} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{review.customerName}</p>
+                    <p className="truncate text-xs text-slate-600">{fmtDate(review.date)} · {review.serviceName}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center space-x-1">
-                {[...Array(5)].map((_, i) => (
-                  <svg key={i} className={`w-4 h-4 ${i < review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200'}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                ))}
-              </div>
-            </div>
-
-            <p className="text-slate-700 text-sm mb-6 bg-slate-50 p-4 rounded-xl italic font-medium">"{review.comment}"</p>
-
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-              <div className="flex items-center space-x-3">
-                <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${
-                    review.status === 'Approved' ? 'bg-green-100 text-green-700' :
-                    review.status === 'Rejected' ? 'bg-red-100 text-red-700' :
-                    review.status === 'Flagged' ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-700'
-                }`}>
-                    {review.status}
+                <span aria-label={t.reviews.stars(review.rating)} className="text-amber-700">
+                  {'★'.repeat(review.rating)}<span className="text-slate-300">{'★'.repeat(Math.max(0, 5 - review.rating))}</span>
                 </span>
               </div>
 
-              <div className="flex items-center space-x-2">
-                {(review.status === 'Pending' || review.status === 'Flagged') && (
-                  <>
-                    <button
-                        onClick={() => handleStatusChange(review.id, 'Rejected')}
-                        className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-black hover:bg-red-50 hover:text-red-600 transition-colors"
-                    >
-                        Reject
-                    </button>
-                    <button
-                        onClick={() => handleStatusChange(review.id, 'Approved')}
-                        className="px-6 py-2 bg-indigo-600 text-white rounded-xl text-xs font-black hover:bg-indigo-700 shadow-lg shadow-indigo-600/20"
-                    >
-                        Approve
-                    </button>
-                  </>
-                )}
-                {review.status === 'Approved' && (
-                  <button
-                      onClick={() => handleStatusChange(review.id, 'Rejected')}
-                      className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-black hover:bg-red-50 hover:text-red-600 transition-colors"
-                  >
-                      Reject
-                  </button>
-                )}
-                {review.status === 'Rejected' && (
-                  <button
-                      onClick={() => handleStatusChange(review.id, 'Approved')}
-                      className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-black hover:bg-green-50 hover:text-green-600 transition-colors"
-                  >
-                      Re-approve
-                  </button>
-                )}
-                <button
-                    onClick={() => handleDelete(review.id)}
-                    className="px-3 py-2 bg-slate-50 text-slate-400 rounded-xl text-xs font-black hover:bg-red-50 hover:text-red-500 transition-colors"
-                    title="Delete review"
-                >
-                    ✕
-                </button>
+              {review.comment && <p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">{review.comment}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${STATUS_STYLE[review.status] || STATUS_STYLE.Pending}`}>
+                  {t.reviews.status[review.status] || review.status}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(review.status === 'Pending' || review.status === 'Flagged' || review.status === 'Approved') && (
+                    <button disabled={busy === review.id} onClick={() => handleStatusChange(review.id, 'Rejected')} className={btn.secondary}>{t.reviews.reject}</button>
+                  )}
+                  {(review.status === 'Pending' || review.status === 'Flagged') && (
+                    <button disabled={busy === review.id} onClick={() => handleStatusChange(review.id, 'Approved')} className={btn.primary}>{t.reviews.approve}</button>
+                  )}
+                  {review.status === 'Rejected' && (
+                    <button disabled={busy === review.id} onClick={() => handleStatusChange(review.id, 'Approved')} className={btn.secondary}>{t.reviews.reapprove}</button>
+                  )}
+                  <button disabled={busy === review.id} onClick={() => handleDelete(review.id)} aria-label={t.reviews.delete} title={t.reviews.delete} className={btn.ghost}>✕</button>
+                </div>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {confirmNode}
     </div>
   );
 };

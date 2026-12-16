@@ -28,7 +28,7 @@ async function login() {
     return res;
 }
 async function api(method, path, body, { withCsrf = true } = {}) {
-    const headers = { Cookie: cookie };
+    const headers = { Cookie: cookie, 'X-Helpado-Client': 'admin' };
     if (body) headers['Content-Type'] = 'application/json';
     if (withCsrf && method !== 'GET') headers['X-CSRF-Token'] = csrf;
     const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });

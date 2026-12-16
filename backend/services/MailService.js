@@ -104,4 +104,36 @@ Helpado`
     };
 }
 
-module.exports = { sendEmail, providerApprovedEmail, escapeHtml };
+/**
+ * Pure: the helper request was declined. The admin's reason is sent as plain
+ * text (escaped) so a stray "<" cannot change the mail. The account itself
+ * stays active as a customer account.
+ */
+function helperRejectedEmail(name, reason) {
+    const who = (name && String(name).trim()) || 'there';
+    const why = String(reason || '').trim();
+    return {
+        subject: 'Your Helpado helper request',
+        html: `<div style="font-family:sans-serif;max-width:520px;margin:auto">
+            <h2 style="color:#2F855A">Hello ${escapeHtml(who)},</h2>
+            <p>Thank you for wanting to help on Helpado. We could not approve your helper profile yet.</p>
+            <p><strong>Reason:</strong><br>${escapeHtml(why).replace(/\n/g, '<br>')}</p>
+            <p>Your account stays active, and you can keep booking help as a customer.
+               You are welcome to update your profile and apply again.</p>
+            <p style="color:#888;font-size:12px">Helpado</p>
+        </div>`,
+        text:
+`Hello ${who},
+
+Thank you for wanting to help on Helpado. We could not approve your helper profile yet.
+
+Reason:
+${why}
+
+Your account stays active, and you can keep booking help as a customer. You are welcome to update your profile and apply again.
+
+Helpado`
+    };
+}
+
+module.exports = { sendEmail, providerApprovedEmail, helperRejectedEmail, escapeHtml };

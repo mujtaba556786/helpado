@@ -97,9 +97,45 @@ export interface DashboardStats {
   adImpressions: number;
   adClicks: number;
   pendingInquiries: number;
-  averageRating: number;
+  averageRating: number | null;
   engagementData: { month: string; value: number }[];
   categoryData: { name: string; value: number }[];
+}
+
+export interface Trend { pct: number | null; direction: 'up' | 'down' | 'flat'; good: boolean | null; }
+export interface Kpi { value: number; previous: number; trend: Trend; }
+export interface Overview {
+  period: 7 | 30;
+  includeTest: boolean;
+  totalUsers: number;
+  signups: { customers: Kpi; helpers: Kpi };
+  helpersPending: number;
+  bookings: { created: Kpi; completed: Kpi; cancelled: Kpi };
+  conversion: {
+    rate: number | null; previous: number | null; conversations: number; booked: number;
+    trend: { points: number | null; direction: 'up' | 'down' | 'flat'; good: boolean | null };
+  };
+  reports: { open: number; new: Kpi };
+  rating: { average: number | null; count: number };
+  messagesPerDay: { day: string; value: number }[];
+  messagesTotal: number;
+}
+
+export interface UserDetail {
+  profile: {
+    id: string; name: string | null; email: string | null; role: string; status: string; avatar?: string | null;
+    bio?: string | null; city?: string | null; country?: string | null; languages?: string | null;
+    service_categories?: string | null; rating?: number | null; rate?: number | null;
+    trust_score?: number | null; risk_score?: number | null; subscription_plan?: string | null;
+    isTest: boolean; created_at: string;
+  };
+  bookings: { id: string; service: string; status: string; scheduled_date?: string; created_at: string;
+    customer_name?: string; provider_name?: string; role: 'customer' | 'helper' }[];
+  reviews: { id: number; stars: number; comment?: string; status: string; created_at: string;
+    author_name?: string; provider_name?: string; direction: 'given' | 'received' }[];
+  reports: { id: number; category: string; status: string; description?: string; created_at: string;
+    reporter_name?: string; reported_name?: string; direction: 'by' | 'against' }[];
+  history: { id: number; action: string; details: any; actor: string; created_at: string }[];
 }
 
 export interface Message {

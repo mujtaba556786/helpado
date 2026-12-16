@@ -1,6 +1,7 @@
 sap.ui.define([
     "helphub/test/unit/model/models.qunit",
     "helphub/test/unit/model/StorageKeys.qunit",
+    "helphub/test/unit/model/config.qunit",
     "helphub/test/unit/controller/BaseController.qunit",
     "helphub/test/unit/mixins/MapMixin.qunit",
     "helphub/test/unit/mixins/FilterMixin.qunit",
