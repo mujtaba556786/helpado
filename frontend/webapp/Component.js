@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/ui/core/UIComponent",
     "helphub/model/models",
-    "helphub/config"
-], (UIComponent, models, Config) => {
+    "helphub/config",
+    "helphub/model/StorageKeys"
+], (UIComponent, models, Config, StorageKeys) => {
     "use strict";
 
     var API_BASE = Config.API_BASE; // TODO: replace with production URL before release
@@ -15,13 +16,16 @@ sap.ui.define([
     // (NativeStorage is async on Cordova), but the fetch wrapper below has to
     // attach the Authorization header synchronously, so every read and write of
     // the token keeps this in step.
+    // Move pre-rebrand keys (helpmate_*, helphub_*, hh*) to helpado_* before
+    // anything reads them, so existing sessions survive the rename.
+    try { StorageKeys.migrate(window.localStorage); } catch (e) { /* ignore */ }
     var _sAccessToken = null;
-    try { _sAccessToken = localStorage.getItem("helpmate_token"); } catch (e) { /* ignore */ }
+    try { _sAccessToken = localStorage.getItem("helpado_access_token"); } catch (e) { /* ignore */ }
     var _fnRefreshSession = function () { return Promise.resolve(null); };   // set once the fetch patch installs
 
     var StorageHelper = {
         set: function(k, v) {
-            if (k === "helpmate_token") { _sAccessToken = v; }
+            if (k === "helpado_access_token") { _sAccessToken = v; }
             if (window.NativeStorage) {
                 window.NativeStorage.setItem(k, v, function() {}, function() {});
             } else {
@@ -30,17 +34,27 @@ sap.ui.define([
         },
         get: function(k, cb) {
             function done(v) {
-                if (k === "helpmate_token") { _sAccessToken = v; }
+                if (k === "helpado_access_token") { _sAccessToken = v; }
                 cb(v);
             }
             if (window.NativeStorage) {
-                window.NativeStorage.getItem(k, done, function() { done(null); });
+                // NativeStorage is async, so the rename is migrated on first read:
+                // a missing new key falls back to its legacy name once, then moves.
+                var sLegacy = StorageKeys.LEGACY[k];
+                window.NativeStorage.getItem(k, done, function() {
+                    if (!sLegacy) { done(null); return; }
+                    window.NativeStorage.getItem(sLegacy, function (v) {
+                        window.NativeStorage.setItem(k, v, function() {}, function() {});
+                        window.NativeStorage.remove(sLegacy, function() {}, function() {});
+                        done(v);
+                    }, function () { done(null); });
+                });
             } else {
                 done(localStorage.getItem(k));
             }
         },
         remove: function(k) {
-            if (k === "helpmate_token") { _sAccessToken = null; }
+            if (k === "helpado_access_token") { _sAccessToken = null; }
             if (window.NativeStorage) {
                 window.NativeStorage.remove(k, function() {}, function() {});
             } else {
@@ -48,7 +62,7 @@ sap.ui.define([
             }
         },
         clear: function() {
-            ["helpmate_token", "helphub_refresh_token", "helpmate_user_id"].forEach(function(k) {
+            ["helpado_access_token", "helpado_refresh_token", "helpado_user_id"].forEach(function(k) {
                 StorageHelper.remove(k);
             });
         }
@@ -63,6 +77,13 @@ sap.ui.define([
         },
 
         init() {
+            // Also on every start (the module is loaded once per page): a legacy
+            // key written by an older build in another tab still gets moved.
+            try {
+                if (StorageKeys.migrate(window.localStorage) > 0) {
+                    _sAccessToken = localStorage.getItem("helpado_access_token");
+                }
+            } catch (e) { /* ignore */ }
             UIComponent.prototype.init.apply(this, arguments);
 
             // ── Authenticate every API call ────────────────────────────────────
@@ -105,7 +126,7 @@ sap.ui.define([
                 function refreshOnce() {
                     if (pRefresh) { return pRefresh; }
                     pRefresh = new Promise(function (resolve) {
-                        StorageHelper.get("helphub_refresh_token", function (sRefresh) {
+                        StorageHelper.get("helpado_refresh_token", function (sRefresh) {
                             if (!sRefresh) { return resolve(null); }
                             _fetch(API_BASE + "/api/auth/refresh", {
                                 method: "POST",
@@ -120,7 +141,7 @@ sap.ui.define([
                                 if (!r.ok) { return null; }         // 5xx: keep the session
                                 return r.json().then(function (d) {
                                     if (d && d.success && d.accessToken) {
-                                        StorageHelper.set("helpmate_token", d.accessToken);
+                                        StorageHelper.set("helpado_access_token", d.accessToken);
                                         return d.accessToken;
                                     }
                                     return null;
@@ -279,7 +300,7 @@ sap.ui.define([
             oAppData.setProperty("/services", aServices);
 
             // Expose StorageHelper globally so all controllers can use it
-            window.HelpHubStorage = StorageHelper;
+            window.HelpadoStorage = StorageHelper;
 
             // ── Session check + magic-link pick-up (BEFORE router.initialize) ──
             // Always set magicLinkProcessing=true so the Login view shows a
@@ -292,8 +313,8 @@ sap.ui.define([
             var sMagicAccess  = oUrlParams.get("accessToken");
             var sMagicRefresh = oUrlParams.get("refreshToken");
             if (sMagicAccess) {
-                StorageHelper.set("helpmate_token", sMagicAccess);
-                if (sMagicRefresh) StorageHelper.set("helphub_refresh_token", sMagicRefresh);
+                StorageHelper.set("helpado_access_token", sMagicAccess);
+                if (sMagicRefresh) StorageHelper.set("helpado_refresh_token", sMagicRefresh);
                 window.history.replaceState({}, "", window.location.pathname);
             }
 
@@ -408,7 +429,7 @@ sap.ui.define([
             }
             this._bootWithToken = bootWithToken;
 
-            StorageHelper.get("helpmate_token", function(sToken) {
+            StorageHelper.get("helpado_access_token", function(sToken) {
                 if (!sToken) {
                     settle();
                     return; // no session — stay on login

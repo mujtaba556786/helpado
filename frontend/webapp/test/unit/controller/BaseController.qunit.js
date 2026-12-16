@@ -7,10 +7,10 @@ sap.ui.define([
         beforeEach: function () {
             this._originalFetch = window.fetch;
             // Set up mock storage (name and key must match BaseController.js)
-            window.HelpHubStorage = {
+            window.HelpadoStorage = {
                 get: function (key, cb) {
-                    if (key === "helpmate_token")         { cb(MockData.ACCESS_TOKEN); }
-                    else if (key === "helphub_refresh_token") { cb(MockData.REFRESH_TOKEN); }
+                    if (key === "helpado_access_token")         { cb(MockData.ACCESS_TOKEN); }
+                    else if (key === "helpado_refresh_token") { cb(MockData.REFRESH_TOKEN); }
                     else                                   { cb(null); }
                 },
                 set: function () {},
