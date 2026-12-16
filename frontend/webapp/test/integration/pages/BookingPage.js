@@ -41,7 +41,7 @@ sap.ui.define([
                 },
 
                 /**
-                 * MockServer seeds hhOnboarded so the dialog never blocks the other
+                 * MockServer seeds helpado_onboarded so the dialog never blocks the other
                  * journeys; open it explicitly through the controller instead.
                  */
                 iOpenOnboarding: function () {
@@ -54,7 +54,7 @@ sap.ui.define([
                                 oView = oView.getParent();
                             }
                             var oController = oView.getController();
-                            localStorage.removeItem("hhOnboarded");
+                            localStorage.removeItem("helpado_onboarded");
                             oController._checkOnboarding();
                             Opa5.assert.ok(true, "Onboarding dialog requested");
                         },
@@ -87,7 +87,7 @@ sap.ui.define([
                         matchers: function (oDialog) { return oDialog.getId().indexOf("onboardingDialog") >= 0; },
                         success: function (aDialogs) {
                             aDialogs[0].close();
-                            localStorage.setItem("hhOnboarded", "1");
+                            localStorage.setItem("helpado_onboarded", "1");
                             Opa5.assert.ok(true, "Onboarding dialog dismissed");
                         },
                         errorMessage: "Onboarding dialog not open"

@@ -55,9 +55,22 @@ async function createMailTransporter() {
     return { transporter, isEthereal: host.includes('ethereal.email') };
 }
 
+// Admin user list. Explicit columns: SELECT * also sent the password column
+// (and every other internal field) to the browser.
+const ADMIN_LIST_COLUMNS = [
+    'id', 'name', 'email', 'role', 'status', 'avatar', 'onboarded', 'provider', 'bio',
+    'rating', 'rate', 'city', 'country', 'languages', 'service_categories', 'created_at',
+    'trust_level', 'trust_score', 'risk_score', 'subscription_plan', 'is_test'
+];
+
 async function getAll() {
-    const [rows] = await pool.query('SELECT * FROM users ORDER BY created_at DESC');
-    return rows;
+    const [rows] = await pool.query(`SELECT ${ADMIN_LIST_COLUMNS.join(', ')} FROM users ORDER BY created_at DESC`);
+    return rows.map(r => ({ ...r, isTest: !!r.is_test }));
+}
+
+async function setTestFlag(id, isTest) {
+    const [r] = await pool.execute('UPDATE users SET is_test = ? WHERE id = ?', [isTest ? 1 : 0, id]);
+    if (!r.affectedRows) throw Object.assign(new Error('user not found'), { status: 404 });
 }
 
 async function updateUser(id, b) {
@@ -351,5 +364,5 @@ async function updateProfile(id, { name, bio, avatar }) {
 module.exports = {
     getAll, updateUser, uploadAvatar, getProviders, getProviderRatings,
     createRating, updateStatus, approveUser, onboardUser, updateProfile,
-    HELPER_WHERE
+    setTestFlag, ADMIN_LIST_COLUMNS, HELPER_WHERE
 };

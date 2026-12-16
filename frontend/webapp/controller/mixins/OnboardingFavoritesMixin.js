@@ -9,7 +9,7 @@ sap.ui.define([
     return {
 
         _checkOnboarding: function() {
-            if (!localStorage.getItem("hhOnboarded")) {
+            if (!localStorage.getItem("helpado_onboarded")) {
                 var oModel = this.getModel("appData");
                 oModel.setProperty("/onboarding/step", 1);
                 oModel.setProperty("/onboarding/interests", []);
@@ -24,7 +24,7 @@ sap.ui.define([
          * Re-opens the first-login tour from Help & Info. Starts on step 2 ("How it
          * works") because that is the content people come back for; Welcome is one
          * Back-press away and Interests one Next-press away. Step 3 is pre-selected
-         * from hhInterests so it shows what is currently saved instead of a blank
+         * from helpado_interests so it shows what is currently saved instead of a blank
          * grid — the toggle buttons carry their state imperatively (setType), not
          * via binding, so the model alone would not light them up.
          */
@@ -32,7 +32,7 @@ sap.ui.define([
             var oModel = this.getModel("appData");
             var aSaved = [];
             try {
-                aSaved = JSON.parse(localStorage.getItem("hhInterests") || "[]") || [];
+                aSaved = JSON.parse(localStorage.getItem("helpado_interests") || "[]") || [];
             } catch (e) { aSaved = []; }
 
             oModel.setProperty("/onboarding/step", 2);
@@ -89,10 +89,10 @@ sap.ui.define([
         },
 
         _finishOnboarding: function() {
-            localStorage.setItem("hhOnboarded", "1");
+            localStorage.setItem("helpado_onboarded", "1");
             var aInterests = this.getModel("appData").getProperty("/onboarding/interests") || [];
             if (aInterests.length) {
-                localStorage.setItem("hhInterests", JSON.stringify(aInterests));
+                localStorage.setItem("helpado_interests", JSON.stringify(aInterests));
             }
             // Reorder the dashboard tiles straight away, otherwise picking
             // interests would have no visible effect until the next reload.
@@ -119,7 +119,7 @@ sap.ui.define([
         /**
          * Sorts appData>/services so the categories picked during onboarding come
          * first, keeping catalogue order within each group (stable sort). This is
-         * what gives onboarding step 3 a purpose — before this, hhInterests was
+         * what gives onboarding step 3 a purpose — before this, helpado_interests was
          * written on finish and never read anywhere in the app.
          */
         _applyInterestOrder: function() {
@@ -129,7 +129,7 @@ sap.ui.define([
 
             var aInterests;
             try {
-                aInterests = JSON.parse(localStorage.getItem("hhInterests") || "[]");
+                aInterests = JSON.parse(localStorage.getItem("helpado_interests") || "[]");
             } catch (e) {
                 return;
             }
@@ -150,12 +150,12 @@ sap.ui.define([
         _loadFavorites: function() {
             var oModel = this.getModel("appData");
             try {
-                var aFavIds = JSON.parse(localStorage.getItem("hhFavorites") || "[]");
+                var aFavIds = JSON.parse(localStorage.getItem("helpado_favorites") || "[]");
                 oModel.setProperty("/favorites", aFavIds);
                 this._syncFavoriteProviders();
             } catch(e) { /* ignore */ }
             try {
-                var aRecent = JSON.parse(localStorage.getItem("hhRecentlyViewed") || "[]");
+                var aRecent = JSON.parse(localStorage.getItem("helpado_recently_viewed") || "[]");
                 oModel.setProperty("/recentlyViewed", aRecent);
             } catch(e) { /* ignore */ }
         },
@@ -193,7 +193,7 @@ sap.ui.define([
                 MessageToast.show(oBundle.getText("favAdded"));
             }
             oModel.setProperty("/favorites", aFavs);
-            localStorage.setItem("hhFavorites", JSON.stringify(aFavs));
+            localStorage.setItem("helpado_favorites", JSON.stringify(aFavs));
             this._syncFavoriteProviders();
         },
 
@@ -254,7 +254,7 @@ sap.ui.define([
             });
             if (aRecent.length > 5) { aRecent = aRecent.slice(0, 5); }
             oModel.setProperty("/recentlyViewed", aRecent);
-            localStorage.setItem("hhRecentlyViewed", JSON.stringify(aRecent));
+            localStorage.setItem("helpado_recently_viewed", JSON.stringify(aRecent));
         }
 
     };

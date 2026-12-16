@@ -73,6 +73,9 @@ const updateProfile = z.object({
     avatar: z.string().url('Invalid avatar URL').optional().or(z.literal(''))
 });
 
+const setTestFlag = z.object({ isTest: z.boolean() });
+const adminEraseUser = z.object({ confirmEmail: z.string().trim().max(254) });
+
 const updateStatus = z.object({
     status: z.enum(['Active', 'Suspended', 'Blocked', 'Pending Approval'])
 });
@@ -182,7 +185,7 @@ module.exports = {
     // auth
     googleLogin, facebookLogin, passwordlessLogin, sendMagicLink, verifyOtp, adminLogin, refreshToken, logout,
     // users
-    updateUser, onboardUser, updateProfile, updateStatus,
+    updateUser, onboardUser, updateProfile, updateStatus, setTestFlag, adminEraseUser,
     // ratings
     createRating,
     // bookings

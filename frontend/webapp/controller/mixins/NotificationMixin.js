@@ -37,7 +37,7 @@ sap.ui.define([
 
         _loadNotificationCount: function () {
             var oModel  = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
             var iPrev = oModel.getProperty("/unreadCount") || 0;
 
@@ -51,7 +51,7 @@ sap.ui.define([
                             this._showInAppToast("sap-icon://bell", "New notification",
                                 "You have " + iNew + " unread notification" + (iNew > 1 ? "s" : ""));
                             // Refresh the list so it's up-to-date when the dialog opens
-                            var sUserId2 = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+                            var sUserId2 = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
                             if (sUserId2) {
                                 fetch(API_BASE + "/api/notifications/" + encodeURIComponent(sUserId2))
                                     .then(function(r) { return r.json(); })
@@ -74,7 +74,7 @@ sap.ui.define([
         ───────────────────────────────────────────── */
         onShowNotifications: function (oEvent) {
             var oModel  = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
 
             var oSource = oEvent.getSource(); // bell button — Popover anchors here
@@ -225,7 +225,7 @@ sap.ui.define([
         ───────────────────────────────────────────── */
         onMarkAllRead: function () {
             var oModel  = this.getModel("appData");
-            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpmate_user_id");
+            var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
 
             fetch(API_BASE + "/api/notifications/read-all/" + encodeURIComponent(sUserId), {

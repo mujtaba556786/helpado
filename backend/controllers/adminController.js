@@ -24,8 +24,13 @@ async function deleteReview(req, res) {
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
 async function getStats(req, res) {
-    const stats = await svc.getStats();
-    res.json(stats);
+    const includeTest = req.query.includeTest === '1' || req.query.includeTest === 'true';
+    const stats = await svc.getStats({ includeTest });
+    res.json({ ...stats, includeTest });
+}
+
+async function getAuditLog(req, res) {
+    res.json({ success: true, entries: await require('../services/AuditService').list({ limit: req.query.limit }) });
 }
 
 // ── Blocks (admin) ────────────────────────────────────────────────────────────
@@ -112,6 +117,7 @@ async function unfeatureProvider(req, res) {
 }
 
 module.exports = {
+    getAuditLog,
     getReviews, approveReview, rejectReview, deleteReview,
     getStats,
     getBlocks, deleteBlock,
