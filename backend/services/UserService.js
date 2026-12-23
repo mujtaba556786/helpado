@@ -4,7 +4,12 @@ const fs = require('fs');
 const MailService = require('./MailService');
 const { blockExclusion } = require('../middleware/auth');
 const { approxCoord } = require('./privacy');
+const { photoUrl } = require('./photoUrl');
 const https = require('https');
+
+// Nominatim asks callers to identify the application. The website does that;
+// a personal address must not be sent to a third party or sit in a public repo.
+const GEOCODE_USER_AGENT = 'Helpado/1.0 (+https://helpado.de)';
 
 /**
  * Geocode a human-readable address using OpenStreetMap Nominatim (no API key needed).
@@ -24,7 +29,7 @@ async function geocodeAddress({ street_name, street_number, city, state, country
     const url = `https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`;
 
     return new Promise((resolve) => {
-        const req = https.get(url, { headers: { 'User-Agent': 'Helpado/1.0 mujtabaahmed556@gmail.com' } }, (res) => {
+        const req = https.get(url, { headers: { 'User-Agent': GEOCODE_USER_AGENT } }, (res) => {
             let body = '';
             res.on('data', d => body += d);
             res.on('end', () => {
@@ -205,7 +210,7 @@ async function getProviders(category, viewerId) {
     return rows.map(u => ({
         id: u.id,
         name: u.name,
-        photo: u.avatar && u.avatar.startsWith('/uploads/') ? `${process.env.BACKEND_URL || process.env.API_BASE_URL || 'https://helphub-production.up.railway.app'}${u.avatar}` : (u.avatar || ''),
+        photo: photoUrl(u.avatar),
         bio: u.bio || '',
         // Was `|| 5.0`: a brand-new helper with no reviews showed five stars,
         // a stronger trust signal than anyone who had actually been reviewed.
@@ -336,7 +341,7 @@ async function updateProfile(id, { name, bio, avatar }) {
 }
 
 module.exports = {
-    getAll, updateUser, uploadAvatar, getProviders, getProviderRatings,
+    geocodeAddress, getAll, updateUser, uploadAvatar, getProviders, getProviderRatings,
     createRating, updateStatus, approveUser, onboardUser, updateProfile,
     setTestFlag, ADMIN_LIST_COLUMNS, HELPER_WHERE
 };

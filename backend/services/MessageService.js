@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { photoUrl } = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
 
 async function getConversations(userId) {
@@ -30,7 +31,7 @@ async function getConversations(userId) {
             id: c.id,
             other_id: isP1 ? c.participant_2 : c.participant_1,
             other_name: isP1 ? c.p2_name : c.p1_name,
-            other_avatar: otherAvatar && otherAvatar.startsWith('/uploads/') ? `http://localhost:3000${otherAvatar}` : (otherAvatar || ''),
+            other_avatar: photoUrl(otherAvatar),
             last_message: c.last_message,
             last_message_at: c.last_message_at,
             unread_count: c.unread_count
