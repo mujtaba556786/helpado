@@ -11,7 +11,22 @@
  */
 const nodemailer = require('nodemailer');
 
+// Names reserved for testing and documentation (RFC 2606 / 6761): no mailbox can
+// ever exist there. Sending to them only produces bounces, which arrive in the
+// sender's own inbox and damage the domain's reputation.
+const RESERVED_DOMAIN = /(^|\.)(invalid|test|example|localhost|example\.(com|net|org))$/;
+
+function isUndeliverable(to) {
+    const domain = String(to || '').trim().toLowerCase().replace(/>$/, '').split('@').pop();
+    return RESERVED_DOMAIN.test(domain);
+}
+
 async function sendEmail({ to, subject, html, text }) {
+    if (isUndeliverable(to)) {
+        console.log(`[MAIL] Skipped, reserved test address: ${to}`);
+        return;
+    }
+
     // ── Resend (HTTPS API — no port 587 needed, works on Railway) ────────────
     if (process.env.RESEND_API_KEY) {
         const from = process.env.SMTP_FROM || 'Helpado <onboarding@resend.dev>';
@@ -136,4 +151,4 @@ Helpado`
     };
 }
 
-module.exports = { sendEmail, providerApprovedEmail, helperRejectedEmail, escapeHtml };
+module.exports = { sendEmail, isUndeliverable, providerApprovedEmail, helperRejectedEmail, escapeHtml };

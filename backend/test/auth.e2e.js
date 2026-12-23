@@ -11,6 +11,7 @@
  *   MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_USER=root MYSQL_PASSWORD=root \   # MAMP: MYSQL_PORT=8889
  *   MYSQL_DATABASE=helpado_authtest \
  *   JWT_SECRET=test-jwt-secret-local REFRESH_SECRET=test-refresh-secret-local \
+ *   RESEND_API_KEY= SMTP_USER= SMTP_PASS= \   # email off: .env may hold a real mail account
  *   ADMIN_PASSWORD=test-admin-password PORT=3100 node server.js &
  *
  *   MYSQL_PORT=3306 node test/auth.e2e.js         # same port as above
