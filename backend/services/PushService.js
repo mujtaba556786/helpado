@@ -1,4 +1,6 @@
-const admin = require('firebase-admin');
+// Module objects, not destructured, so tests can stand in for Firebase.
+const firebase  = require('firebase-admin/app');
+const messaging = require('firebase-admin/messaging');
 const pool  = require('../db/pool');
 
 async function getTokensForUser(userId) {
@@ -13,7 +15,7 @@ async function sendToUser(userId, title, body, data = {}) {
     const tokens = await getTokensForUser(userId);
     if (!tokens.length) return;
 
-    if (!admin.apps.length) return;
+    if (!firebase.getApps().length) return;
 
     const message = {
         notification: { title, body },
@@ -29,7 +31,7 @@ async function sendToUser(userId, title, body, data = {}) {
     };
 
     try {
-        const res = await admin.messaging().sendEachForMulticast(message);
+        const res = await messaging.getMessaging().sendEachForMulticast(message);
         // Remove tokens that are no longer valid
         const invalid = [];
         res.responses.forEach((r, i) => {

@@ -1,5 +1,5 @@
 const cloudinary = require('cloudinary').v2;
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const { cloudinaryStorage } = require('./cloudinaryStorage');
 
 // Support both CLOUDINARY_URL (single var) and separate CLOUDINARY_* vars.
 // The SDK auto-parses CLOUDINARY_URL, so only call config() for the 3-var form.
@@ -11,7 +11,7 @@ if (!process.env.CLOUDINARY_URL) {
     });
 }
 
-const avatarStorage = new CloudinaryStorage({
+const avatarStorage = cloudinaryStorage({
     cloudinary,
     params: (req) => ({
         folder:          'helpmate/avatars',

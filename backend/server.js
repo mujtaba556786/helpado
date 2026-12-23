@@ -9,11 +9,11 @@ const fs      = require('fs');
 const Security = require('./middleware/security');
 
 // ── Firebase Admin init ───────────────────────────────────────────────────────
-const admin = require('firebase-admin');
-if (!admin.apps.length) {
+const firebase = require('firebase-admin/app');
+if (!firebase.getApps().length) {
     try {
-        admin.initializeApp({
-            credential: admin.credential.cert({
+        firebase.initializeApp({
+            credential: firebase.cert({
                 projectId:   process.env.FIREBASE_PROJECT_ID,
                 clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
                 privateKey:  (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
