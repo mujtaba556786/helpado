@@ -1,9 +1,31 @@
 sap.ui.define([
-    "helphub/config"
-], function (Config) {
+    "helphub/config",
+    "sap/ui/core/format/NumberFormat"
+], function (Config, NumberFormat) {
     "use strict";
 
     return {
+
+        _mapText: function (sKey, aArgs) {
+            return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey, aArgs);
+        },
+
+        /**
+         * Popup content as a DOM node. Leaflet renders a popup STRING as HTML,
+         * and names and task titles are typed by users: a name could carry an
+         * <iframe srcdoc> whose script runs as whoever taps the pin (the page's
+         * security policy allows inline scripts, UI5 needs them). textContent
+         * never parses markup. First line bold, empty lines skipped.
+         */
+        _popupContent: function (aLines) {
+            var oBox = document.createElement("div");
+            aLines.filter(Boolean).forEach(function (sLine, i) {
+                var oLine = document.createElement(i === 0 ? "strong" : "div");
+                oLine.textContent = String(sLine);
+                oBox.appendChild(oLine);
+            });
+            return oBox;
+        },
 
         /** Tile layer from config — see Config.MAP_TILES for why not OSM directly. */
         _createTileLayer: function () {
@@ -40,7 +62,7 @@ sap.ui.define([
 
             this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng])
                 .addTo(this._oMap)
-                .bindPopup("<b>You are here</b>")
+                .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]))
                 .openPopup();
 
             this._oRadiusCircle = L.circle([oUserLoc.lat, oUserLoc.lng], {
@@ -105,13 +127,15 @@ sap.ui.define([
             }
 
             (aProviders || []).forEach(function (p) {
+                // Ad slots and helpers without coordinates have no place on the map.
+                if (p.lat == null || p.lng == null) { return; }
                 var oMarker = L.marker([p.lat, p.lng])
                     .addTo(this._oMap)
-                    .bindPopup(
-                        "<b>" + p.name + "</b><br>" +
-                        (p.serviceType || "") + "<br>" +
-                        this.formatCurrency(p.rate, p.currency) + "/hr • ⭐ " + (p.rating || "")
-                    );
+                    .bindPopup(this._popupContent([
+                        p.name,
+                        this.formatServiceList(p.serviceType),
+                        this.formatPriceDisplay(p) + (p.review_count > 0 ? " • ⭐ " + p.rating : "")
+                    ]));
                 this._aProviderMarkers.push(oMarker);
             }.bind(this));
         },
@@ -129,7 +153,7 @@ sap.ui.define([
 
             L.marker([oUserLoc.lat, oUserLoc.lng])
                 .addTo(this._oTaskMap)
-                .bindPopup("<b>You are here</b>");
+                .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]));
 
             this._aTaskMarkers = [];
 
@@ -158,12 +182,12 @@ sap.ui.define([
                 if (!t.lat || !t.lng) return;
                 var oMarker = L.marker([t.lat, t.lng])
                     .addTo(this._oTaskMap)
-                    .bindPopup(
-                        "<b>" + (t.title || "Task") + "</b><br>" +
-                        (t.category || "") + "<br>" +
-                        (t.budget ? "€" + t.budget : "Open budget") +
-                        (t.location ? "<br>" + t.location : "")
-                    );
+                    .bindPopup(this._popupContent([
+                        t.title,
+                        this.formatServiceList(t.category),
+                        t.budget ? "€" + t.budget : this._mapText("openBudget"),
+                        t.location
+                    ]));
                 this._aTaskMarkers.push(oMarker);
             }.bind(this));
         },
@@ -199,10 +223,10 @@ sap.ui.define([
         },
 
         formatDistance: function (oProvider) {
-            if (!oProvider || !oProvider.lat) return "Distance unknown";
+            if (!oProvider || !oProvider.lat) return this._mapText("distanceUnknown");
             var oModel = this.getModel("appData");
             var userLoc = oModel ? oModel.getProperty("/user/location") : null;
-            if (!userLoc) return "Calculating...";
+            if (!userLoc) return this._mapText("distanceCalculating");
 
             var R = 6371;
             var dLat = (oProvider.lat - userLoc.lat) * Math.PI / 180;
@@ -211,7 +235,8 @@ sap.ui.define([
                 Math.cos(userLoc.lat * Math.PI / 180) * Math.cos(oProvider.lat * Math.PI / 180) *
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
             var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            return (R * c).toFixed(1) + " km away";
+            var sKm = NumberFormat.getFloatInstance({ minFractionDigits: 1, maxFractionDigits: 1 }).format(R * c);
+            return this._mapText("distanceKmAway", [sKm]);
         },
 
         // Single source of truth for money. Providers store an ISO code
@@ -227,12 +252,12 @@ sap.ui.define([
         formatPriceDisplay: function (oProvider) {
             if (!oProvider) return "";                    // nothing selected yet
             if (!oProvider.rate) return "\u2014";          // known helper, no rate set
-            return this.formatCurrency(oProvider.rate, oProvider.currency) + "/hr";
+            return this._mapText("pricePerHour", [this.formatCurrency(oProvider.rate, oProvider.currency)]);
         },
 
         formatAvailabilityStatus: function (oProvider) {
             if (!oProvider) return "";
-            return this._isAvailableNow(oProvider.availability) ? "Available" : "Unavailable";
+            return this._isAvailableNow(oProvider.availability) ? this._mapText("helperAvailable") : this._mapText("helperUnavailable");
         },
 
         formatAvailabilityState: function (oProvider) {

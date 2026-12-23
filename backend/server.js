@@ -86,7 +86,7 @@ async function initDb() {
                 onboarded TINYINT(1) DEFAULT 0,
                 provider VARCHAR(20) DEFAULT 'Email',
                 bio TEXT,
-                rating FLOAT DEFAULT 5.0,
+                rating FLOAT DEFAULT NULL,
                 rate FLOAT DEFAULT 0.0,
                 street_name VARCHAR(100),
                 street_number VARCHAR(20),
@@ -463,6 +463,8 @@ async function initDb() {
             SET u.rating = r.avg
             WHERE u.rating = 0 OR u.rating IS NULL
         `);
+
+        await require('./services/UserService').clearUnearnedRatings(connection);
 
         connection.release();
         return true;

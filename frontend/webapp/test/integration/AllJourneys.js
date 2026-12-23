@@ -25,6 +25,7 @@
  *  PopoverJourney       — popover arrows centred on their opener (theme param), rating dialog initial focus
  *  SessionJourney       — saved session survives network errors and 5xx; only a 401/403 logs out
  *  CategoryIconJourney  — SVG and glyph category icons: one size and colour in every picker
+ *  LiveSiteJourney      — helper count wording, no stars without reviews, GPS never sent, own initials
  */
 sap.ui.define([
     "sap/ui/test/Opa5",
@@ -51,7 +52,8 @@ sap.ui.define([
     "helphub/test/integration/journeys/FeedbackJourney",
     "helphub/test/integration/journeys/ModerationJourney",
     "helphub/test/integration/journeys/ChatEditJourney",
-    "helphub/test/integration/journeys/BlockJourney"
+    "helphub/test/integration/journeys/BlockJourney",
+    "helphub/test/integration/journeys/LiveSiteJourney"
 ], function (Opa5) {
     "use strict";
 

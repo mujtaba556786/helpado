@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 const { photoUrl } = require('./photoUrl');
-const { taskForViewer } = require('./privacy');
+const { taskForViewer, approxCoord } = require('./privacy');
 const { isBlocked, blockExclusion } = require('../middleware/auth');
 
 async function createTask({ poster_id, title, description, category, budget, task_date, location, lat, lng }) {
@@ -34,7 +34,7 @@ async function createTask({ poster_id, title, description, category, budget, tas
     const id = 'T' + Date.now();
     await pool.execute(
         'INSERT INTO tasks (id, poster_id, title, description, category, budget, task_date, location, lat, lng) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, poster_id, title, description || null, category, budget || null, task_date || null, location || null, lat || null, lng || null]
+        [id, poster_id, title, description || null, category, budget || null, task_date || null, location || null, approxCoord(lat || null), approxCoord(lng || null)]
     );
     return { taskId: id };
 }

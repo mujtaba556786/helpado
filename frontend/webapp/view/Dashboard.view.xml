@@ -47,13 +47,13 @@ xmlns:l="sap.ui.layout"
                             visible="{= ${appData>/homeActivity/helpers} > 0}">
                             <HBox alignItems="Center" class="fiActivityItem">
                                 <core:Icon src="sap-icon://employee" class="fiActivityIcon"/>
-                                <Text text="{appData>/homeActivity/helpers} helpers nearby" class="fiActivityText"/>
+                                <Text text="{appData>/homeActivity/helpersLabel}" class="fiActivityText"/>
                             </HBox>
                             <!-- Hidden at zero: "0 open tasks today" advertises the quiet, not the pulse. -->
                             <HBox alignItems="Center" class="fiActivityItem"
                                 visible="{= ${appData>/homeActivity/requests} > 0}">
                                 <core:Icon src="sap-icon://task" class="fiActivityIcon"/>
-                                <Text text="{appData>/homeActivity/requests} open tasks today" class="fiActivityText"/>
+                                <Text text="{appData>/homeActivity/requestsLabel}" class="fiActivityText"/>
                             </HBox>
                             <HBox alignItems="Center" class="fiActivityItem"
                                 visible="{= !!${appData>/homeActivity/recent/0/city}}">
@@ -454,7 +454,7 @@ xmlns:l="sap.ui.layout"
                                         <CustomListItem class="fiPersonCard">
                                             <HBox class="fiPersonCardInner" justifyContent="SpaceBetween" alignItems="Center">
                                                 <HBox alignItems="Center">
-                                                    <Avatar displaySize="S" src="{appData>photo}" initials="P" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
+                                                    <Avatar displaySize="S" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
                                                     <VBox>
                                                         <Title text="{appData>name}" level="H5"/>
                                                         <Text text="{path:'appData>serviceType', formatter:'.formatServiceList'}" class="grayText smallText"/>
@@ -486,7 +486,7 @@ xmlns:l="sap.ui.layout"
                                         <CustomListItem class="fiPersonCard">
                                             <HBox class="fiPersonCardInner" justifyContent="SpaceBetween" alignItems="Center">
                                                 <HBox alignItems="Center">
-                                                    <Avatar displaySize="S" src="{appData>photo}" initials="P" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
+                                                    <Avatar displaySize="S" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
                                                     <VBox>
                                                         <Title text="{appData>name}" level="H5"/>
                                                         <Text text="{path:'appData>serviceType', formatter:'.formatServiceList'}" class="grayText smallText"/>
@@ -613,7 +613,7 @@ xmlns:l="sap.ui.layout"
                             <core:HTML content='&lt;div id="googleMap" class="mapDiv"&gt;&lt;/div&gt;'/>
                         </VBox>
                         <Button id="mapToggleBtn"
-                            text="{= ${appData>/mapExpanded} ? '▲  Hide Map' : '▼  Show Map'}"
+                            text="{= ${appData>/mapExpanded} ? '▲  ' + ${i18n>mapHide} : '▼  ' + ${i18n>mapShow}}"
                             type="Transparent"
                             press="onToggleMap"
                             class="hhMapToggleBtn"/>
@@ -688,7 +688,7 @@ xmlns:l="sap.ui.layout"
                     </VBox>
 
                     <!-- ── Helper cards ── -->
-                    <List items="{appData>/filteredProviders}" noDataText="" showSeparators="None" class="hhExpertList">
+                    <List items="{appData>/filteredProviders}" showNoData="false" showSeparators="None" class="hhExpertList">
                         <CustomListItem class="hhExpertCardItem" type="Inactive">
                             <!-- Ad slot — rendered when FilterMixin injects {isAd:true} every 6th item -->
                             <core:HTML
@@ -739,7 +739,9 @@ xmlns:l="sap.ui.layout"
                                     <Text text="{path:'appData>created_at', formatter:'.formatMemberSince'}"
                                         visible="{= !!${appData>created_at} }"
                                         class="hhExpertTag hhExpertTagPlain"/>
-                                    <Text text="{appData>years} yrs exp" class="hhExpertTag hhExpertTagPlain"/>
+                                    <Text text="{path:'appData>years', formatter:'.formatYearsExperience'}"
+                                        visible="{= ${appData>years} > 0 }"
+                                        class="hhExpertTag hhExpertTagPlain"/>
                                     <Text text="{appData>languages}"     class="hhExpertTag hhExpertTagPlain"/>
                                 </HBox>
 

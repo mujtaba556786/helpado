@@ -21,7 +21,7 @@
 
                 <!-- Status + budget row -->
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                    <ObjectStatus text="{appData>/selectedTask/category}" state="Information" class="sapUiTinyMarginEnd"/>
+                    <ObjectStatus text="{path:'appData>/selectedTask/category', formatter:'.formatServiceList'}" state="Information" class="sapUiTinyMarginEnd"/>
                     <ObjectStatus text="{path:'appData>/selectedTask/status', formatter:'.formatTaskStatusLabel'}" state="{path:'appData>/selectedTask/status', formatter:'.formatTaskState'}" class="sapUiTinyMarginEnd"/>
                     <Text text="{path:'appData>/selectedTask/budget', formatter:'.formatTaskBudget'}" class="fontBold"/>
                 </HBox>
@@ -43,7 +43,7 @@
 
                 <!-- Posted by -->
                 <HBox alignItems="Center" class="sapUiSmallMarginBottom">
-                    <Avatar displaySize="XS" src="{appData>/selectedTask/poster_avatar}" initials="P" backgroundColor="Accent3" class="sapUiTinyMarginEnd"/>
+                    <Avatar displaySize="XS" src="{appData>/selectedTask/poster_avatar}" initials="{path:'appData>/selectedTask/poster_name', formatter:'.formatInitials'}" backgroundColor="Accent3" class="sapUiTinyMarginEnd"/>
                     <Text text="{path:'appData>/selectedTask/poster_name', formatter:'.formatPostedBy'}" class="smallText grayText"/>
                 </HBox>
 
@@ -61,11 +61,11 @@
                         <CustomListItem>
                             <HBox class="sapUiSmallMargin" justifyContent="SpaceBetween" alignItems="Center">
                                 <HBox alignItems="Center">
-                                    <Avatar displaySize="S" src="{appData>provider_avatar}" initials="P" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
+                                    <Avatar displaySize="S" src="{appData>provider_avatar}" initials="{path:'appData>provider_name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
                                     <VBox>
                                         <Title text="{appData>provider_name}" level="H5"/>
                                         <HBox alignItems="Center">
-                                            <RatingIndicator value="{appData>provider_rating}" displayOnly="true" iconSize="12px" class="sapUiTinyMarginEnd"/>
+                                            <RatingIndicator value="{appData>provider_rating}" visible="{= ${appData>provider_rating} > 0 }" displayOnly="true" iconSize="12px" class="sapUiTinyMarginEnd"/>
                                         </HBox>
                                         <Text text="{appData>message}" class="smallText grayText" visible="{= !!${appData>message}}"/>
                                     </VBox>

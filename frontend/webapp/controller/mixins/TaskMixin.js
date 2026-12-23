@@ -10,9 +10,10 @@ sap.ui.define([
     "sap/m/Image",
     "sap/ui/core/Icon",
     "helphub/config",
-    "sap/ui/core/format/DateFormat"
+    "sap/ui/core/format/DateFormat",
+    "helphub/model/RelativeTime"
 ], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Image, Icon, Config, DateFormat) {
+            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -232,7 +233,10 @@ sap.ui.define([
             if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
 
             var that     = this;
-            var oUserLoc = oModel.getProperty("/user/location");
+            // The app promises that a GPS position never leaves the device, so
+            // only the place of the saved address goes with a task.
+            var oTaskLoc = oModel.getProperty("/user/locationSource") === "profile"
+                ? oModel.getProperty("/user/location") : null;
             fetch(API_BASE + "/api/tasks", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -244,8 +248,8 @@ sap.ui.define([
                     budget:      oForm.budget ? parseFloat(oForm.budget) : null,
                     task_date:   oForm.task_date || null,
                     location:    oForm.location,
-                    lat:         oUserLoc ? oUserLoc.lat : null,
-                    lng:         oUserLoc ? oUserLoc.lng : null
+                    lat:         oTaskLoc ? oTaskLoc.lat : null,
+                    lng:         oTaskLoc ? oTaskLoc.lng : null
                 })
             })
             .then(function(r) { return r.json(); })
@@ -490,16 +494,8 @@ sap.ui.define([
         },
 
         formatPostedTime: function(sCreatedAt) {
-            if (!sCreatedAt) return "";
-            var oNow  = new Date();
-            var oDate = new Date(sCreatedAt);
-            var iDiff = Math.floor((oNow - oDate) / 1000); // seconds
-            if (iDiff < 60)   return "Just now";
-            if (iDiff < 3600) return Math.floor(iDiff / 60) + " min ago";
-            if (iDiff < 86400) return Math.floor(iDiff / 3600) + " hr ago";
-            if (iDiff < 172800) return "Yesterday";
-            if (iDiff < 604800) return Math.floor(iDiff / 86400) + " days ago";
-            return oDate.toLocaleDateString([], { month: "short", day: "numeric" });
+            if (!sCreatedAt) { return ""; }
+            return RelativeTime.format(this.getOwnerComponent().getModel("i18n").getResourceBundle(), sCreatedAt);
         },
 
         formatTaskDue: function(sDate) {

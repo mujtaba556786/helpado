@@ -1,8 +1,13 @@
 sap.ui.define([
     "helphub/controller/mixins/MapMixin",
-    "helphub/config"
-], function (MapMixin, Config) {
+    "helphub/config",
+    "helphub/controller/mixins/ProfileMixin",
+    "helphub/test/unit/helpers/withTexts"
+], function (MapMixin, Config, ProfileMixin, withTexts) {
     "use strict";
+
+    var oEn = withTexts("en", MapMixin, ProfileMixin);
+    var oDe = withTexts("de", MapMixin, ProfileMixin);
 
     // Shared user location (Berlin centre)
     var USER_LOC = { lat: 52.520, lng: 13.405 };
@@ -124,26 +129,26 @@ sap.ui.define([
     // symbol map in MapMixin — the app has shown symbols and defaulted to EUR
     // since then, so the tests were stale, not the code.
     QUnit.test("formats rate with the currency symbol", function (assert) {
-        var result = MapMixin.formatPriceDisplay({ currency: "EUR", rate: 25 });
+        var result = oEn.formatPriceDisplay({ currency: "EUR", rate: 25 });
         assert.strictEqual(result, "\u20ac25/hr", "EUR renders as \u20ac25/hr");
     });
 
     QUnit.test("USD renders with its own symbol", function (assert) {
-        var result = MapMixin.formatPriceDisplay({ currency: "USD", rate: 40 });
+        var result = oEn.formatPriceDisplay({ currency: "USD", rate: 40 });
         assert.strictEqual(result, "$40/hr", "USD renders as $40/hr");
     });
 
     QUnit.test("defaults to EUR when currency missing", function (assert) {
-        var result = MapMixin.formatPriceDisplay({ rate: 30 });
+        var result = oEn.formatPriceDisplay({ rate: 30 });
         assert.strictEqual(result, "\u20ac30/hr", "defaults to \u20ac30/hr");
     });
 
     QUnit.test("returns empty string for null provider", function (assert) {
-        assert.strictEqual(MapMixin.formatPriceDisplay(null), "", "null \u2192 empty string");
+        assert.strictEqual(oEn.formatPriceDisplay(null), "", "null \u2192 empty string");
     });
 
     QUnit.test("shows a dash for a provider with no rate set", function (assert) {
-        assert.strictEqual(MapMixin.formatPriceDisplay({ rate: 0 }), "\u2014",
+        assert.strictEqual(oEn.formatPriceDisplay({ rate: 0 }), "\u2014",
             "no rate \u2192 em dash, not \u20ac0/hr");
     });
 
@@ -152,8 +157,7 @@ sap.ui.define([
     QUnit.module("MapMixin — formatAvailabilityStatus / formatAvailabilityState");
 
     QUnit.test("formatAvailabilityStatus returns 'Available' for all_day", function (assert) {
-        var oCtx = Object.assign({}, MapMixin);
-        var result = MapMixin.formatAvailabilityStatus.call(oCtx, { availability: "all_day" });
+        var result = oEn.formatAvailabilityStatus.call(oEn, { availability: "all_day" });
         assert.strictEqual(result, "Available", "all_day → Available");
     });
 
@@ -210,5 +214,84 @@ sap.ui.define([
         assert.ok(/openstreetmap\.org\/copyright/.test(Config.MAP_TILES.attribution),
             "attribution credits OpenStreetMap contributors (part of the data is theirs)");
         assert.ok(/Esri/.test(Config.MAP_TILES.attribution), "attribution credits the tile provider");
+    });
+
+    // ── popups never treat user text as HTML ──────────────────────────────
+    // A name like the one below ran as script for whoever tapped the pin.
+
+    var EVIL = '<iframe srcdoc="<script>parent.__popupXss=1</scr' + 'ipt>"></iframe><b>Bob</b>';
+
+    QUnit.module("MapMixin — map popups", {
+        beforeEach: function () {
+            var that = this;
+            this.origL = window.L;
+            this.popups = [];
+            window.L = { marker: function () {
+                return {
+                    addTo: function () { return this; },
+                    bindPopup: function (v) { that.popups.push(v); return this; }
+                };
+            } };
+            this.on = function (oCtrl) {
+                return Object.assign({}, oCtrl, {
+                    _oMap: {}, _oTaskMap: {},
+                    getModel: function () { return { getProperty: function () { return null; } }; }
+                });
+            };
+        },
+        afterEach: function () { window.L = this.origL; }
+    });
+
+    QUnit.test("a helper's name is shown as text and cannot create elements", function (assert) {
+        this.on(oDe)._updateProviderMarkers([
+            { name: EVIL, serviceType: "Cleaning", rate: 18, rating: 5, review_count: 0, lat: 52.5, lng: 13.4 }
+        ]);
+        var oNode = this.popups[0];
+        assert.ok(oNode instanceof window.HTMLElement, "Leaflet gets a DOM node, not an HTML string");
+        assert.strictEqual(oNode.querySelectorAll("iframe, script, b").length, 0, "no element from the name");
+        assert.strictEqual(oNode.children[0].textContent, EVIL, "the name is printed literally");
+        assert.strictEqual(oNode.children[1].textContent, "Reinigung", "category in the app's language");
+        assert.strictEqual(oNode.children[2].textContent, "\u20ac18/Std.", "no star without a review");
+    });
+
+    QUnit.test("the rating appears once there is a review", function (assert) {
+        this.on(oEn)._updateProviderMarkers([
+            { name: "Ada", serviceType: "Cleaning", rate: 18, rating: 4.5, review_count: 2, lat: 52.5, lng: 13.4 }
+        ]);
+        assert.ok(/4\.5$/.test(this.popups[0].textContent), this.popups[0].textContent);
+    });
+
+    QUnit.test("a task's title and place are shown as text too", function (assert) {
+        this.on(oEn)._updateTaskMarkers([{ title: EVIL, category: "Cleaning", location: EVIL, lat: 52.5, lng: 13.4 }]);
+        assert.strictEqual(this.popups[0].querySelectorAll("iframe, script, b").length, 0);
+        assert.ok(this.popups[0].textContent.indexOf("Open budget") > 0, "no budget is said in words");
+    });
+
+    QUnit.test("ad slots and helpers without a position are skipped", function (assert) {
+        this.on(oEn)._updateProviderMarkers([{ isAd: true }, { name: "No place", lat: null, lng: null }]);
+        assert.strictEqual(this.popups.length, 0);
+    });
+
+    // ── German texts on the helper card ───────────────────────────────────
+
+    QUnit.module("MapMixin — helper card in German");
+
+    QUnit.test("price, availability and distance", function (assert) {
+        assert.strictEqual(oDe.formatPriceDisplay({ rate: 18 }), "\u20ac18/Std.");
+        assert.strictEqual(oDe.formatAvailabilityStatus({ availability: "all_day" }), "Verf\u00fcgbar");
+        assert.strictEqual(oDe.formatDistance(null), "Entfernung unbekannt");
+        var oCtx = Object.assign({}, oDe, {
+            getModel: function () { return { getProperty: function () { return USER_LOC; } }; }
+        });
+        assert.ok(/^0[.,]0 km entfernt$/.test(oCtx.formatDistance(USER_LOC)), oCtx.formatDistance(USER_LOC));
+    });
+
+    QUnit.test("experience and initials", function (assert) {
+        assert.strictEqual(oDe.formatYearsExperience(3), "3 Jahre Erfahrung");
+        assert.strictEqual(oDe.formatYearsExperience(1), "1 Jahr Erfahrung");
+        assert.strictEqual(oDe.formatYearsExperience(0), "", "zero years says nothing");
+        assert.strictEqual(oDe.formatInitials("Test Tom"), "TT");
+        assert.strictEqual(oDe.formatInitials("  ada "), "A");
+        assert.strictEqual(oDe.formatInitials(null), "");
     });
 });

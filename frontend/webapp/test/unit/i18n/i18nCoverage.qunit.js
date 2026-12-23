@@ -134,4 +134,23 @@ sap.ui.define([], function () {
                 done();
             });
     });
+
+    /** "{count} helpers nearby" passes the checks above: it names no key at all. */
+    QUnit.test("no view glues English words onto a value", function (assert) {
+        var done = assert.async();
+        Promise.all(VIEWS.map(fetchText)).then(function (aTexts) {
+            var aBad = [];
+            VIEWS.forEach(function (sView, i) {
+                var re = /\stext="([^"]*)"/g, m;
+                while ((m = re.exec(aTexts[i] || "")) !== null) {
+                    // a word after a binding, or a quoted word added inside an expression
+                    if (/^\{[^}=]*\}\s*[A-Za-z]{2,}/.test(m[1]) || /\+\s*'\s*[A-Za-z]{2,}/.test(m[1])) {
+                        aBad.push(m[1] + " (" + sView + ")");
+                    }
+                }
+            });
+            assert.deepEqual(aBad, [], "words belong in the language files");
+            done();
+        });
+    });
 });

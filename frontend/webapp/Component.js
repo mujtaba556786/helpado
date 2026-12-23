@@ -323,7 +323,7 @@ sap.ui.define([
                         if (navigator.app && navigator.app.exitApp) { navigator.app.exitApp(); }
                     } else {
                         iLastBack = iNow;
-                        MessageToast.show("Press back again to exit");
+                        MessageToast.show(that.getModel("i18n").getResourceBundle().getText("pressBackAgain"));
                     }
                 }, false);
             });

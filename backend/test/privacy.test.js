@@ -90,3 +90,29 @@ test('tasks: exact location for the poster only', async () => {
     assert.equal((await Tasks.getTask('T1', 'U1')).task.lng, 13.41234);
     assert.equal((await Tasks.getTask('T1', 'U2')).task.lng, 13.41);
 });
+
+test('a new task is stored with a position rounded to about 1 km, and no position stays empty', async () => {
+    const realExec = pool.execute;
+    const stored = [];
+    pool.query = async s => (/recentCount/.test(s) ? [[{ recentCount: 0 }]] : [[]]);
+    pool.execute = async (s, p) => { stored.push(p.slice(-2)); return [{}]; };
+    try {
+        const base = { poster_id: 'U1', title: 'Help', category: 'Cleaning' };
+        await Tasks.createTask({ ...base, lat: 52.52345, lng: 13.41734 });
+        await Tasks.createTask(base);
+        await Tasks.createTask({ ...base, lat: 0, lng: 0 }); // JSON null reaches here as 0
+        assert.deepEqual(stored, [[52.52, 13.42], [null, null], [null, null]]);
+    } finally { pool.execute = realExec; }
+});
+
+test('a helper nobody has reviewed has no rating, even if the database says 5', async () => {
+    pool.query = async () => [[{ ...ROW, rating: 5, review_count: 0 }, { ...ROW, rating: 4.5, review_count: 2 }]];
+    assert.deepEqual((await Users.getProviders()).map(p => p.rating), [0, 4.5]);
+});
+
+test('no table definition gives new accounts a rating', () => {
+    const fs = require('fs'), path = require('path');
+    for (const f of ['../server.js', '../database.sql']) {
+        assert.doesNotMatch(fs.readFileSync(path.join(__dirname, f), 'utf8'), /rating\s+FLOAT\s+DEFAULT\s+[1-9]/i, f);
+    }
+});

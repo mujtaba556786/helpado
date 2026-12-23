@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/m/MessageToast",
     "helphub/config",
     "sap/ui/core/format/DateFormat",
-    "helphub/model/ServiceConstants"
-], function(MessageToast, Config, DateFormat, ServiceConstants) {
+    "helphub/model/ServiceConstants",
+    "helphub/model/RelativeTime"
+], function(MessageToast, Config, DateFormat, ServiceConstants, RelativeTime) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -45,9 +46,9 @@ sap.ui.define([
                     if (!oData.success) return;
                     var aReviews = oData.ratings || [];
                     var fAvg = this._computeAvgRating(aReviews);
-                    if (fAvg !== null) {
-                        oModel.setProperty("/selectedProfile/rating", fAvg);
-                    }
+                    // No reviews means no rating, whatever the stored number says.
+                    oModel.setProperty("/selectedProfile/rating", fAvg);
+                    this._refreshRateDisplay();
                     oModel.setProperty("/selectedProfile/reviews", this._formatReviews(aReviews));
                 }.bind(this))
                 .catch(function() {});
@@ -55,7 +56,7 @@ sap.ui.define([
 
         // Shared helper — exposed as this.this._formatReviews() so other mixins can use it
         _formatReviews: function(aRatings) {
-            var now = new Date();
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             return (aRatings || []).map(function(r) {
                 var sName     = r.reviewer_name || "Anonymous";
                 var sInitials = r.reviewer_name
@@ -63,21 +64,9 @@ sap.ui.define([
                         .join("").substring(0, 2).toUpperCase() || "?")
                     : "AN";
 
-                var d = r.created_at ? new Date(r.created_at) : null;
-                var sRelative = "";
-                if (d && !isNaN(d.getTime())) {
-                    var iDiff = Math.floor((now - d) / 1000);
-                    if (iDiff < 60)           { sRelative = "just now"; }
-                    else if (iDiff < 3600)    { sRelative = Math.floor(iDiff / 60) + " min ago"; }
-                    else if (iDiff < 86400)   { sRelative = Math.floor(iDiff / 3600) + " hr ago"; }
-                    else if (iDiff < 2592000) { sRelative = Math.floor(iDiff / 86400) + " days ago"; }
-                    else {
-                        sRelative = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                    }
-                }
                 return Object.assign({}, r, {
                     reviewer_initials:  sInitials,
-                    created_at_relative: sRelative
+                    created_at_relative: RelativeTime.format(oBundle, r.created_at, 30)
                 });
             });
         },
@@ -180,7 +169,7 @@ sap.ui.define([
                     var sId = oModel.getProperty("/selectedProfile/id");
                     this._loadProfileRatings(sId);
                 } else {
-                    MessageToast.show(oData.error || "Could not submit rating.");
+                    MessageToast.show(oData.error || this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("ratingSubmitFailed"));
                 }
             }.bind(this))
             .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
@@ -287,11 +276,24 @@ sap.ui.define([
             return oBundle.getText("profileMemberSince", [sWhen]);
         },
 
+        formatYearsExperience: function (vYears) {
+            var iYears = parseInt(vYears, 10);
+            if (!iYears || iYears < 1) { return ""; }
+            return this.getOwnerComponent().getModel("i18n").getResourceBundle()
+                .getText(iYears === 1 ? "yearExperienceOne" : "yearsExperience", [iYears]);
+        },
+
         formatJobsCompleted: function (vCount) {
             var iCount = parseInt(vCount, 10);
             if (!iCount || iCount < 1) { return ""; }
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             return oBundle.getText("profileJobsCompleted", [iCount]);
+        },
+
+        formatInitials: function (sName) {
+            return String(sName || "").trim().split(/\s+/)
+                .map(function (p) { return p.charAt(0); })
+                .join("").substring(0, 2).toUpperCase();
         },
 
         formatBio: function (sBio) {
