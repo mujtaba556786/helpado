@@ -21,3 +21,10 @@ Thumbs.db
 *.log
 npm-debug.log*
 .claude/worktrees/
+
+# Database dumps — NEVER commit these (they contain user data)
+*.sql
+*.sql.gz
+*.dump
+# Schema + made-up seed data, used to set up a new database
+!backend/database.sql
