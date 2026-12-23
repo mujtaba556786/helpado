@@ -4,7 +4,8 @@
 
     <Dialog id="postTaskDialog" title="{i18n>postTaskTitle}"
         verticalScrolling="true"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">

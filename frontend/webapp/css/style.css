@@ -4,6 +4,87 @@
          This file owns only: layout, spacing, shape, elevation.
    ══════════════════════════════════════════════════════════════ */
 
+/* ══════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   The theme reads its colours from --sap* variables, so the look is set
+   here once instead of on each control. "html:root" outranks the theme's
+   ":root", which loads after this file. Contrast on white: #1C7449 5.8:1,
+   #A31515 7.9:1, #8A968E 3.1:1 (field outlines need 3:1).
+   ══════════════════════════════════════════════════════════════ */
+html:root {
+    --hhBrand: #1c7449;
+    --hhBrandDark: #155c39;
+    --hhBrandTint: #e3f3ea;
+    --hhLine: #e1e8df;          /* hairline around cards and between sections */
+    --hhMuted: #556b82;
+
+    --sapBrandColor: #1c7449;
+    --sapHighlightColor: #1c7449;
+    --sapSelectedColor: #1c7449;
+    --sapLinkColor: #1c7449;
+    --sapPositiveTextColor: #1c7449;
+    --sapContent_FocusColor: #1c7449;
+
+    --sapButton_TextColor: #1c7449;
+    --sapButton_IconColor: #1c7449;
+    --sapButton_BorderColor: #cfdcd2;
+    --sapButton_BorderCornerRadius: 0.625rem;
+    --sapButton_Hover_Background: #f0f7f2;
+    --sapButton_Hover_BorderColor: #1c7449;
+    --sapButton_Hover_TextColor: #155c39;
+    --sapButton_Active_BorderColor: #155c39;
+    --sapButton_Active_TextColor: #155c39;
+
+    --sapButton_Lite_TextColor: #1c7449;
+    --sapButton_Lite_Hover_Background: #f0f7f2;
+    --sapButton_Lite_Hover_BorderColor: #f0f7f2;
+    --sapButton_Lite_Hover_TextColor: #155c39;
+    --sapButton_Lite_Active_BorderColor: #1c7449;
+
+    --sapButton_Emphasized_Background: #1c7449;
+    --sapButton_Emphasized_BorderColor: #1c7449;
+    --sapButton_Emphasized_TextColor: #fff;
+    --sapButton_Emphasized_Hover_Background: #155c39;
+    --sapButton_Emphasized_Hover_BorderColor: #155c39;
+    --sapButton_Emphasized_Hover_TextColor: #fff;
+    --sapButton_Emphasized_Active_BorderColor: #1c7449;
+    --sapButton_Emphasized_Active_TextColor: #1c7449;
+
+    --sapButton_Selected_Background: #e3f3ea;
+    --sapButton_Selected_BorderColor: #1c7449;
+    --sapButton_Selected_TextColor: #1c7449;
+    --sapButton_Selected_Hover_Background: #d5ecdf;
+    --sapButton_Selected_Hover_BorderColor: #1c7449;
+
+    --sapButton_Accept_Background: #e3f3ea;
+    --sapButton_Accept_BorderColor: #e3f3ea;
+    --sapButton_Accept_TextColor: #1c7449;
+    --sapButton_Accept_Hover_Background: #d5ecdf;
+    --sapButton_Accept_Hover_BorderColor: #d5ecdf;
+    --sapButton_Accept_Hover_TextColor: #155c39;
+    --sapButton_Accept_Active_TextColor: #1c7449;
+
+    /* Danger reads from the red text; the pink fill shouted on every booking. */
+    --sapButton_Reject_Background: #fff;
+    --sapButton_Reject_BorderColor: #e3c4c4;
+    --sapButton_Reject_TextColor: #a31515;
+    --sapButton_Reject_Hover_Background: #fdf1f1;
+    --sapButton_Reject_Hover_BorderColor: #a31515;
+    --sapButton_Reject_Hover_TextColor: #a31515;
+
+    --sapField_BorderColor: #8a968e;
+    --sapField_BorderCornerRadius: 0.625rem;
+    --sapField_BackgroundStyle: none;
+    --sapField_Shadow: inset 0 0 0 0.0625rem #8a968e;
+    --sapField_Hover_BackgroundStyle: none;
+    --sapField_Hover_Shadow: inset 0 0 0 0.0625rem #1c7449;
+}
+/* The theme hard-codes its light green on these instead of using a variable. */
+.sapMSegBBtn.sapMSegBBtnSel .sapMSegBBtnInner { color: var(--hhBrand); }
+/* Hints in upright type: italics made empty fields look filled in. */
+.sapMInputBase .sapMInputBaseInner::placeholder,
+.sapMSF .sapMSFI::placeholder { font-style: normal; }
+
 /* ── Utility ──────────────────────────────────────────────────── */
 .textCenter { text-align: center; }
 .fontBold   { font-weight: 700; }
@@ -79,16 +160,16 @@ header .sapMBar .sapMFlexItem {
     height: auto !important;
     min-height: 64px !important;
     padding: 0 0 env(safe-area-inset-bottom) 0 !important;
-    border-top: 1px solid var(--sapContent_ForegroundBorderColor) !important;
-    box-shadow: 0 -2px 12px rgba(15,23,42,0.08) !important;
+    border-top: 1px solid var(--hhLine) !important;
+    box-shadow: none !important;
     display: flex !important;
     align-items: stretch !important;
     z-index: 0 !important;
 }
 /* Hide the bottom nav while any dialog is open (class toggled in Component.js) so it
    cannot show through or under a full-screen dialog. */
-body.hhDialogOpen .hhBottomNav.sapMBar {
-    display: none !important;
+@media (max-width: 1023px) {
+    body.hhDialogOpen .hhBottomNav.sapMBar { display: none !important; }
 }
 /* A stretched dialog left a strip of background uncovered along the bottom.
    Measured on a Galaxy S21 FE (SM-G990B, innerHeight 805): the dialog rendered
@@ -106,6 +187,12 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
    overlapped and hid the first field/label. Offset the content so it clears the title. */
 .sapMDialog .sapMDialogSection {
     padding-top: 2.75rem !important;
+}
+/* That padding makes the white section reach up behind the rounded title bar,
+   where its own square corners showed. */
+.sapMDialog:not(.sapMDialogStretched):not(.hhSheet) > .sapMDialogSection {
+    border-start-start-radius: 0.75rem;
+    border-start-end-radius: 0.75rem;
 }
 /* Dialogs that ALSO have a subHeader need to clear both bars. Measured: the
    title group occupies 0-44px and the subHeader 44-92px, while the section only
@@ -198,23 +285,19 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
     color: #4A5568 !important;
     transition: color 0.15s ease;
 }
-/* The glyph sits in the same 40px mint square as a service tile's icon
-   (.fiSvcIconWrap / .fiSvcIcon: same radius, tint and green), so the bar and
-   the grid read as one set. Before, the bar had dark-grey glyphs a size larger
-   than the tiles' and a pale pill for selection, and looked like a different
-   app's footer. Selection is the tiles' hover state: solid green, white glyph. */
+/* Quiet by default: grey glyph, no box. Only the current tab carries colour —
+   five filled squares competed with the page's one green action. */
 .hhBottomNav .hhNavBtn .sapMBtnIcon.sapUiIcon {
-    color: #10b981 !important;
-    background: rgba(16,185,129,0.12) !important;
-    width: 40px !important;
-    height: 40px !important;
+    color: #4A5568 !important;
+    background: transparent !important;
+    width: 52px !important;
+    height: 30px !important;
     /* sapMBtnIconLeft adds padding-right:6px (gap to a label beside it) and
-       the theme caps the glyph at max-height:38px; both would squash the square
-       to 46x38. */
+       the theme caps the glyph at max-height:38px. */
     max-height: none !important;
     padding: 0 !important;
     box-sizing: border-box !important;
-    border-radius: 12px !important;
+    border-radius: 15px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -225,11 +308,11 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
     border-color: transparent !important;
 }
 .hhBottomNav .hhNavBtn[data-hhsel="true"] .sapMBtnIcon.sapUiIcon {
-    background: #10b981 !important;
-    color: #fff !important;
+    background: var(--hhBrandTint) !important;
+    color: var(--hhBrand) !important;
 }
 .hhBottomNav .hhNavBtn[data-hhsel="true"] .sapMBtnContent {
-    color: #1C7449 !important;   /* 6.9:1 on white */
+    color: var(--hhBrand) !important;   /* 5.8:1 on white */
     font-weight: 600 !important;
 }
 /* Nav button outer — fills cell, no side effects */
@@ -296,9 +379,9 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
        the badge at the far edge of a wide desktop tab, on the border to the
        next one, so the Tasks count read as the Messages count. */
     top: 0; left: calc(50% + 6px); right: auto;
-    background: #ef4444; color: #fff;
-    font-size: 0.58rem; font-weight: 700;
-    min-width: 16px; height: 16px;
+    background: #c62828; color: #fff;
+    font-size: 0.6875rem; font-weight: 700;
+    box-sizing: border-box; min-width: 18px; height: 18px;
     border-radius: 10px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
     line-height: 1; pointer-events: none;
@@ -318,11 +401,11 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 
 /* ── Brand wordmark ───────────────────────────────────────────
    The header showed "Helpado" as plain bold text, indistinguishable from a
-   page title. Tie it to the mark: brand green (#2F855A, the AA-safe shade
+   page title. Tie it to the mark: brand green (--hhBrand, the AA-safe shade
    used for nav labels) with slightly tightened tracking so it reads as a
    wordmark rather than a heading. */
 .hhWordmark.sapMTitle {
-    color: #2F855A !important;
+    color: var(--hhBrand) !important;
     font-weight: 700 !important;
     font-size: 1.15rem !important;
     letter-spacing: -0.015em !important;
@@ -385,6 +468,8 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
    i18n placeholder in a secondary colour. On the own (green) bubble grey was
    unreadable, so it is translucent white there. */
 .hhBubble .sapMText[data-hhremoved="true"] { color: #556b82; font-style: italic; }
+/* sap.m.Text sets its own dark colour, so the bubble's colour never reached it. */
+.hhBubble[data-hhown="true"] .sapMText { color: var(--sapButton_Emphasized_TextColor, #fff); }
 .hhBubble[data-hhown="true"] .sapMText[data-hhremoved="true"] { color: rgba(255,255,255,.85); }
 
 /* ── Bottom sheet (SheetMixin) ───────────────────────────────────────────────
@@ -457,7 +542,7 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 
 .hhBubbleMeta {
     font-size: 0.6875rem;
-    opacity: 0.75;
+    opacity: 0.85;
 }
 
 /* ── Booking list ─────────────────────────────────────────────── */
@@ -472,8 +557,8 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 .hhNotifBtnWrap { position: relative; display: inline-flex !important; align-items: center; }
 .hhNotifBadge {
     position: absolute;
-    top: -4px; right: -4px;
-    background: #ef4444; color: #fff;
+    top: -4px; inset-inline-end: -4px;
+    background: #c62828; color: #fff;
     font-size: 0.65rem; font-weight: 700;
     min-width: 16px; height: 16px;
     border-radius: 10px; padding: 0 4px;
@@ -542,7 +627,7 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 .hhMsgPreview.sapMText { font-size: 13px !important; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; line-height: 1.4; }
 
 .hhUnreadBadge.sapMText {
-    background: #ef4444 !important; color: #fff !important;
+    background: #c62828 !important; color: #fff !important;
     border-radius: 10px !important; font-size: 11px !important;
     font-weight: 700 !important; padding: 2px 7px !important;
     min-width: 20px; text-align: center; flex-shrink: 0; line-height: 1.6;
@@ -558,31 +643,32 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 
 /* ── Tasks tab ────────────────────────────────────────────────── */
 .hhTasksTab     { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-.hhTasksTopBar  { padding: 10px 16px 0; flex-shrink: 0; border-bottom: 1.5px solid; }
+.hhTasksTopBar  { padding: 10px 16px 0; flex-shrink: 0; border-bottom: 1px solid var(--hhLine); }
 .hhUnderlineTabs { gap: 0; }
 
 .hhUTab.sapMBtn {
-    height: 40px !important; min-width: 0 !important;
-    padding: 0 16px !important; font-size: 0.9rem !important; font-weight: 600 !important;
+    height: 44px !important; min-width: 0 !important;
+    padding: 0 !important; font-size: 0.9rem !important; font-weight: 600 !important;
     border: none !important; border-radius: 0 !important; box-shadow: none !important;
     background: transparent !important; position: relative;
 }
-.hhUTab.sapMBtn.sapMBtnEmphasized {
-    background: transparent !important; box-shadow: none !important;
-}
+/* Tabs, not buttons: the current one is underlined. (UI5 puts the type class on
+   .sapMBtnInner, so the old rule on the root never matched and the tab stayed a
+   solid green button beside the real action.) */
+.hhUTab .sapMBtnInner { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+.hhUTab .sapMBtnInner .sapMBtnContent { color: #4A5568 !important; }
+.hhUTab .sapMBtnInner.sapMBtnEmphasized { box-shadow: inset 0 -3px 0 var(--hhBrand) !important; }
+.hhUTab .sapMBtnInner.sapMBtnEmphasized .sapMBtnContent { color: var(--hhBrand) !important; text-shadow: none; }
 
 .hhPostTaskBtn.sapMBtn {
-    border-radius: 10px !important; font-weight: 700 !important;
-    font-size: 0.85rem !important; height: 36px !important; padding: 0 14px !important;
+    padding: 0 !important; flex-shrink: 0;
 }
 
-.hhTasksSearchWrap { padding: 0 16px 10px; flex-shrink: 0; }
-.hhTasksSearchField.sapMSF { border-radius: 12px !important; box-shadow: none !important; height: 42px !important; }
+.hhTasksSearchWrap { padding: 12px 16px 4px; flex-shrink: 0; }
 
 .hhCatDropWrap  { padding: 8px 16px 10px; flex-shrink: 0; }
 .hhCatDropBtn.sapMBtn {
-    border-radius: 10px !important; height: 36px !important;
-    padding: 0 14px !important; font-size: 0.85rem !important; font-weight: 500 !important;
+    padding: 0 !important;
 }
 
 .hhTaskListScroll { flex: 1; }
@@ -600,21 +686,20 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 
 .hhTaskCard {
     border-radius: 14px;
-    box-shadow: 0 2px 10px rgba(15,23,42,0.07);
-    border: 1px solid;
+    border: 1px solid var(--hhLine);
+    background: var(--sapTile_Background, #fff);
     padding: 14px 16px;
     transition: box-shadow 0.2s ease, transform 0.18s ease;
     cursor: pointer; margin-bottom: 4px;
 }
 .hhTaskCardItem:hover .hhTaskCard {
-    box-shadow: 0 8px 28px rgba(15,23,42,0.13);
-    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(15,23,42,0.08);
 }
 
 .hhTaskCardTop  { margin-bottom: 8px; gap: 8px; align-items: flex-start; }
 .hhTaskTitle .sapMTitle { font-size: 0.97rem !important; font-weight: 700 !important; line-height: 1.35 !important; }
 .hhTaskStatusBadge { flex-shrink: 0; }
-.hhTaskStatusBadge .sapMObjStatusText { font-size: 0.68rem !important; font-weight: 700 !important; letter-spacing: 0.5px; text-transform: uppercase; }
+.hhTaskStatusBadge .sapMObjStatusText { font-size: 0.8125rem !important; font-weight: 600 !important; }
 
 .hhTaskBudgetRow { gap: 5px; margin-bottom: 6px; align-items: center; flex-wrap: nowrap; }
 .hhBudgetIcon.sapUiIcon { font-size: 0.8rem !important; flex-shrink: 0; }
@@ -644,7 +729,7 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 /* ── Find Help tab ────────────────────────────────────────────── */
 .fiTabContent   { padding: 24px 16px 0; }
 .fiPageTitle    { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 6px; line-height: 1.2; }
-.fiPageSubtitle { font-size: 14px; margin: 0 0 24px; line-height: 1.5; }
+.fiPageSubtitle { font-size: 14px; margin: 0 0 12px; line-height: 1.5; }
 
 .fiServicesGrid {
     display: grid !important;
@@ -656,15 +741,13 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 @media (max-width: 480px) { .fiServicesGrid { grid-template-columns: repeat(2, 1fr) !important; } }
 
 .fiSvcCard {
-    border-radius: 16px !important;
-    box-shadow: 0 2px 10px rgba(15,23,42,0.07) !important;
-    border: 1px solid !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--hhLine) !important;
     transition: box-shadow 0.2s, transform 0.18s !important;
     cursor: pointer !important;
 }
 .fiSvcCard:hover {
-    box-shadow: 0 6px 24px rgba(15,23,42,0.13) !important;
-    transform: translateY(-3px) !important;
+    border-color: var(--hhBrand) !important;
 }
 .fiSvcCard:hover .fiSvcIconWrap {
     background: #10b981 !important;
@@ -749,7 +832,7 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
     margin: 0 12px 8px !important;
     border-radius: 12px !important;
     background: var(--sapTile_Background, #fff) !important;
-    box-shadow: 0 1px 6px rgba(0,0,0,0.07) !important;
+    border: 1px solid var(--hhLine) !important;
     overflow: hidden;
 }
 .fiBookingCardInner { padding: 14px 16px; gap: 8px; display: flex; flex-direction: column; }
@@ -769,12 +852,12 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 .hhMapToggleBtn.sapMBtn {
     width: 100% !important; border-radius: 0 !important;
     height: 32px !important; font-size: 0.78rem !important;
-    border-top: 1px solid !important; border-bottom: 1px solid !important;
+
 }
 
 /* Filter bar */
 .hhExpertFilters  { padding: 12px 14px 4px; gap: 8px; }
-.hhExpertSearch.sapMSF { border-radius: 10px !important; }
+.hhExpertFilters .hhCatDropWrap { padding: 0; }
 .hhExpertPills    { gap: 6px; flex-wrap: wrap; padding-bottom: 4px; }
 .hhFilterPill.sapMBtn { border-radius: 20px !important; height: 30px !important; padding: 0 12px !important; font-size: 0.8rem !important; }
 
@@ -810,43 +893,46 @@ body.hhDialogOpen .hhBottomNav.sapMBar {
 /* Card */
 .hhExpertCard {
     border-radius: 14px;
-    border: 1px solid;
-    box-shadow: 0 2px 10px rgba(15,23,42,0.07);
+    border: 1px solid var(--hhLine);
+    background: var(--sapTile_Background, #fff);
     padding: 14px;
     gap: 10px;
     transition: box-shadow 0.18s, transform 0.15s;
 }
 .hhExpertCard:hover {
-    box-shadow: 0 6px 20px rgba(15,23,42,0.12);
-    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(15,23,42,0.08);
 }
 
 /* Card top row */
 .hhExpertCardTop  { gap: 10px; }
 .hhExpertCardLeft { gap: 10px; flex: 1; min-width: 0; }
 .hhExpertAvatar   { flex-shrink: 0; }
+.hhExpertAvatar.sapFAvatar { background: var(--hhBrandTint); color: var(--hhBrand); }
 .hhExpertNameBox  { flex: 1; min-width: 0; gap: 2px; }
 .hhExpertName     { font-size: 1rem !important; }
 .hhExpertMeta     { gap: 6px; margin-top: 2px; }
-.hhExpertDist     { font-weight: 600 !important; }
+.hhExpertDist.sapMText { color: var(--hhMuted); }
 .hhExpertPriceBox { flex-shrink: 0; align-items: flex-end; gap: 2px; }
-.hhExpertPrice    { font-size: 0.9rem !important; }
+.hhExpertPrice    { font-size: 1rem !important; }
 
 /* Tags row */
-.hhExpertTags     { gap: 6px; flex-wrap: wrap; }
-.hhExpertTag      { font-size: 0.75rem !important; }
-.hhExpertTagPlain { opacity: 0.65; }
+.hhExpertTags     { gap: 4px 12px; flex-wrap: wrap; }
+.hhExpertTag      { font-size: 0.8125rem !important; }
+.hhExpertTagPlain.sapMText { color: var(--hhMuted); }
 
 /* Actions row */
 /* Action row. Message used to wrap onto a line of its own — odd, since on a
    marketplace it is at least as important as Book. Keep the row on one line:
    the favourite star stays icon-sized, Profile shrinks to its icon-plus-label
    minimum, and Book/Message share the remaining width. */
-.hhExpertActions  { gap: 6px; align-items: center; flex-wrap: nowrap; padding-top: 4px; border-top: 1px solid; }
-.hhExpertIconBtn.sapMBtn   { width: 34px !important; height: 34px !important; min-width: 34px !important; flex: 0 0 auto; padding: 0 !important; border-radius: 50% !important; }
-.hhExpertProfileBtn.sapMBtn { font-size: 0.78rem !important; padding: 0 4px !important; flex: 0 0 auto; }
-.hhExpertBookBtn.sapMBtn    { border-radius: 8px !important; height: 34px !important; font-size: 0.78rem !important; font-weight: 600 !important; flex: 1 1 0; min-width: 0 !important; }
-.hhExpertMsgBtn.sapMBtn     { border-radius: 8px !important; height: 34px !important; font-size: 0.78rem !important; flex: 1 1 0; min-width: 0 !important; }
+.hhExpertActions  { gap: 6px; align-items: center; flex-wrap: nowrap; padding-top: 10px; border-top: 1px solid var(--hhLine); }
+/* All four are plain UI5 buttons at the cozy 44px touch size, so they share one
+   baseline. The old fixed 34px heights plus padding on the button ROOT pushed
+   each label to a different height. */
+.hhExpertIconBtn.sapMBtn   { flex: 0 0 auto; }
+.hhExpertProfileBtn.sapMBtn { flex: 0 0 auto; }
+.hhExpertBookBtn.sapMBtn    { flex: 1 1 0; min-width: 0 !important; }
+.hhExpertMsgBtn.sapMBtn     { flex: 1 1 0; min-width: 0 !important; }
 
 /* Availability/price column: "Unavailable" is wider than "Available" and was
    squeezing the left column until "1.5 km away" wrapped, so cards had uneven
@@ -913,14 +999,10 @@ section { -webkit-overflow-scrolling: touch; }
 
 /* ── Activity strip ──────────────────────────────────────────────────────── */
 .fiActivityStrip {
-    background: var(--sapList_HeaderBackground, #f5f5f5);
-    border-radius: 10px;
-    padding: 8px 12px;
-    margin-bottom: 10px;
+    margin-bottom: 16px;
     /* Three nowrap items exceeded 375px and the third was clipped off-screen.
        Wrapping keeps every stat visible. */
     gap: 4px 14px;
-    gap: 4px;
 }
 
 .fiActivityItem {
@@ -944,10 +1026,7 @@ section { -webkit-overflow-scrolling: touch; }
 }
 
 .fiCtaBtn.sapMBtn {
-    border-radius: 10px !important;
     height: 44px !important;
-    font-size: 0.95rem !important;
-    font-weight: 600 !important;
 }
 
 /* ── Hero badge on service tile ──────────────────────────────────────────── */
@@ -1021,16 +1100,16 @@ section { -webkit-overflow-scrolling: touch; }
 
 /* Every item in the sheet, cancel included, drew its text in the theme's light
  * green #4bb87d on white — 2.48:1, well under the 4.5:1 WCAG AA needs at this
- * 14px weight. #2F855A measures 4.54:1 and is the same green already used for
+ * 14px weight. --hhBrand measures 5.8:1 and is the same green already used for
  * the bottom navigation, so the sheet stays on palette while being readable. */
 .sapMActionSheet .sapMBtnInner,
 .sapMActionSheet .sapMBtnInner .sapMBtnContent,
 .sapMActionSheetCancelButton .sapMBtnInner.sapMBtnReject {
-    color: #2F855A;
+    color: var(--hhBrand);
 }
 
 .sapMActionSheet .sapMBtnInner .sapUiIcon {
-    color: #2F855A;
+    color: var(--hhBrand);
 }
 
 .sapMActionSheetCancelButton .sapMBtnInner.sapMBtnReject:hover {
@@ -1042,5 +1121,96 @@ section { -webkit-overflow-scrolling: touch; }
 .sapMActionSheetCancelButton .sapMBtnInner.sapMBtnReject.sapMBtnActive {
     background-color: var(--sapButton_Active_Background);
     border-color: var(--sapButton_BorderColor);
-    color: #2F855A;
+    color: var(--hhBrand);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PHONE — category tiles as short rows, so all of them fit one screen
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 599px) {
+    .fiTabContent { padding-top: 16px; }
+    .fiServicesGrid { gap: 8px; }
+    .fiSvcCardInner {
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        min-height: 60px;
+        padding: 8px 10px !important;
+        gap: 10px !important;
+    }
+    .fiSvcIconWrap { margin-bottom: 0 !important; }
+    .fiSvcName { text-align: start !important; }
+    .hhUTab .sapMBtnInner { padding: 0 10px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DESKTOP (1024px and up) — side menu, content column, list beside map.
+   Logical properties (inset-inline, border-inline) mirror it for Arabic.
+   ══════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+    /* The same nav bar, stood up along the start edge. */
+    .hhBottomNav.sapMBar {
+        position: fixed !important;
+        top: 2.75rem !important;                 /* header height */
+        bottom: 0 !important;
+        inset-inline-start: 0 !important;
+        inset-inline-end: auto !important;
+        width: 232px !important;
+        height: auto !important;
+        padding: 0 !important;
+        border-top: 0 !important;
+        border-inline-end: 1px solid var(--hhLine) !important;
+        align-items: flex-start !important;
+    }
+    .hhBottomNav .sapMBarMiddle,
+    .hhBottomNav .sapMBarPH { position: static !important; padding: 0 !important; align-items: flex-start !important; }
+    .hhBottomNavRow { flex-direction: column !important; align-items: stretch !important; gap: 4px; padding: 16px 12px !important; }
+    .hhBottomNavRow > .sapMFlexItem { flex: 0 0 44px !important; justify-content: flex-start !important; }
+    .hhBottomNav .hhNavBtn.sapMBtn { height: 44px !important; padding: 0 !important; }
+    .hhBottomNav .hhNavBtn .sapMBtnInner {
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        height: 44px !important;
+        gap: 4px !important;
+        border-radius: 10px !important;
+    }
+    .hhBottomNav .hhNavBtn .sapMBtnIcon.sapUiIcon,
+    .hhBottomNav .hhNavBtn[data-hhsel="true"] .sapMBtnIcon.sapUiIcon { width: 44px !important; height: 44px !important; background: transparent !important; }
+    .hhBottomNav .hhNavBtn .sapMBtnContent { font-size: 0.9375rem !important; }
+    .hhBottomNav .hhNavBtn[data-hhsel="true"] .sapMBtnInner { background: var(--hhBrandTint) !important; }
+    .hhBottomNav .hhNavBadge { top: 13px; left: auto; right: auto; inset-inline-end: 12px; height: 18px; min-width: 18px; box-shadow: none; }
+
+    .sapMPage > section[id$="dashboardPage-cont"] { inset-inline-start: 232px; inset-inline-end: 0; width: auto; bottom: 0 !important; }
+    .fiTabContent, .hhTasksTab, .hhMsgTab, .fiScheduleTab, .fiSavedTab {
+        max-width: 960px;
+        margin-inline: auto !important;
+        padding-top: 24px;
+    }
+
+    .fiPageTitle.sapMTitle { font-size: 26px; }
+    .fiServicesGrid { grid-template-columns: repeat(4, 1fr) !important; }
+    .fiSvcCardInner { align-items: flex-start !important; padding: 18px !important; min-height: 92px; }
+    .fiSvcName { text-align: start !important; font-size: 14px !important; }
+    .fiPrimaryCta { align-items: flex-start !important; margin-bottom: 24px; }
+    .fiCtaBtn.sapMBtn { width: auto !important; }
+
+    /* Search: filters and helpers in the first column, the map stays beside them. */
+    .hhSearchLayout {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 42%;
+        /* the last row takes the map's spare height, so the filters don't spread */
+        grid-template-rows: auto auto auto auto 1fr;
+        column-gap: 24px;
+        max-width: 1360px;
+        margin-inline: auto;
+        padding: 16px 24px;
+    }
+    .hhSearchLayout > * { grid-column: 1; min-width: 0; }
+    .hhSearchLayout > .hhMapWrap { grid-column: 2; grid-row: 1 / span 5; position: sticky; top: 16px; align-self: start; }
+    .hhSearchLayout .mapDiv { height: calc(100vh - 190px); }
+    .hhSearchLayout .hhMapBox { border-radius: 14px; }
+    .hhSearchLayout .hhExpertFilters { padding: 0; }
+    .hhSearchLayout .hhExpertHeading { padding: 12px 0 4px; }
+    .hhSearchLayout .hhExpertCardItem.sapMLIB { padding: 6px 0 !important; }
+
+    .hhFormColumn { max-width: 720px; margin-inline: auto !important; }
 }

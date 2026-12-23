@@ -96,7 +96,11 @@ sap.ui.define([
             this._getTermsDialog(); // pre-warm so it shows instantly if needed
             // Terms checked first — onboarding only runs after terms are confirmed
             // (see TrustSafetyMixin._checkTermsAccepted and onAcceptTerms)
-            setTimeout(this._checkTermsAccepted.bind(this), 350);
+            // Not after the view is gone: the dialog then opened over whatever came next.
+            var oView = this.getView();
+            setTimeout(function () {
+                if (!oView.bIsDestroyed) { this._checkTermsAccepted(); }
+            }.bind(this), 350);
         },
 
         /**

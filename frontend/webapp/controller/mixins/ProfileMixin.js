@@ -287,7 +287,7 @@ sap.ui.define([
             var iCount = parseInt(vCount, 10);
             if (!iCount || iCount < 1) { return ""; }
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
-            return oBundle.getText("profileJobsCompleted", [iCount]);
+            return iCount === 1 ? oBundle.getText("profileJobsCompletedOne") : oBundle.getText("profileJobsCompleted", [iCount]);
         },
 
         formatInitials: function (sName) {

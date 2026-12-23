@@ -5,7 +5,8 @@
     <Dialog id="taskDetailDialog" title="{i18n>taskDetails}"
         class="hhDialogWithSubHeader"
         verticalScrolling="true"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <!-- Task title pinned below header — never hidden -->
         <subHeader>

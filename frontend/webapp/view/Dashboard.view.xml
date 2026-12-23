@@ -116,7 +116,12 @@ xmlns:l="sap.ui.layout"
                                             <customData><core:CustomData key="mode" value="mine"/></customData>
                                         </Button>
                                     </HBox>
-                                    <Button text="{i18n>postTaskBtn}" icon="sap-icon://add" type="Emphasized" press="onOpenPostTask" class="hhPostTaskBtn"/>
+                                    <!-- The full label does not fit beside the two tabs on a phone
+                                         (it was cut off at the screen edge), so phones get the short one. -->
+                                    <Button id="tasksPostBtn"
+                                        text="{= ${device>/system/phone} ? ${i18n>newTaskShort} : ${i18n>postTaskBtn} }"
+                                        tooltip="{i18n>postTaskBtn}"
+                                        icon="sap-icon://add" type="Emphasized" press="onOpenPostTask" class="hhPostTaskBtn"/>
                                 </HBox>
 
                                 <!-- ══ BROWSE VIEW ══════════════════════════════════ -->
@@ -593,7 +598,7 @@ xmlns:l="sap.ui.layout"
         <!-- PAGE 2: Search & Results -->
         <Page id="searchPage" title="{i18n>localHelpers}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
             <content>
-                <VBox>
+                <VBox class="hhSearchLayout">
 
                     <!-- ── Collapsible map ── -->
                     <VBox class="hhMapWrap">
@@ -790,7 +795,7 @@ xmlns:l="sap.ui.layout"
                     visible="{= ${appData>/user/role} === 'admin'}"/>
             </headerContent>
             <content>
-                <VBox class="sapUiSmallMargin">
+                <VBox class="sapUiSmallMargin hhFormColumn">
 
                     <!-- PROFILE PHOTO -->
                     <VBox alignItems="Center" class="sapUiMediumMarginBottom">

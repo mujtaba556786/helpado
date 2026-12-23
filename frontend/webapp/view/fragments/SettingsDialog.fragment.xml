@@ -6,7 +6,8 @@
     <Dialog id="settingsDialog"
         title="{i18n>settingsTab}"
         verticalScrolling="true"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <content>
             <VBox>

@@ -6,7 +6,8 @@
             title="{= ${appData>/user/termsUpdateRequired} ? ${i18n>termsUpdatedTitle} : ${i18n>termsWelcome}}"
             verticalScrolling="true"
             escapeHandler=".onTermsEscapeHandler"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <beginButton>
             <Button text="{i18n>termsAgree}"

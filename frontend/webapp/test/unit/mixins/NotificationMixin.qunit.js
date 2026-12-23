@@ -109,4 +109,36 @@ sap.ui.define([
         var result = NotificationMixin.formatNotifIconColor("xyz_unknown");
         assert.strictEqual(result, "#94a3b8", "unknown → default grey #94a3b8");
     });
+
+    // ── new-notification toast ────────────────────────────────────────────────
+
+    QUnit.module("NotificationMixin — toast for new notifications", {
+        beforeEach: function () { this.fetch = window.fetch; },
+        afterEach: function () { window.fetch = this.fetch; }
+    });
+
+    // It was hardcoded English, so a German user read "New notification".
+    [["de", 1, "Neue Benachrichtigung", "Du hast 1 ungelesene Benachrichtigung"],
+     ["de", 4, "Neue Benachrichtigung", "Du hast 4 ungelesene Benachrichtigungen"],
+     ["en", 1, "New notification", "You have 1 unread notification"],
+     ["en", 4, "New notification", "You have 4 unread notifications"]].forEach(function (a) {
+        QUnit.test(a[0] + ", " + a[1] + " unread", function (assert) {
+            var done = assert.async(), bShown = false;
+            var oModel = { getProperty: function (s) { return s === "/user/id" ? "U1" : 0; }, setProperty: function () {} };
+            window.fetch = function () {
+                return Promise.resolve({ json: function () { return Promise.resolve({ success: true, count: a[1], notifications: [] }); } });
+            };
+            var oCtl = Object.assign(withTexts(a[0], NotificationMixin), {
+                getModel: function () { return oModel; },
+                _showInAppToast: function (sIcon, sTitle, sText) {
+                    if (bShown) { return; }
+                    bShown = true;
+                    assert.strictEqual(sTitle, a[2]);
+                    assert.strictEqual(sText, a[3]);
+                    done();
+                }
+            });
+            oCtl._loadNotificationCount();
+        });
+    });
 });

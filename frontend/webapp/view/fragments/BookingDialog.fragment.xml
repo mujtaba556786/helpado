@@ -4,7 +4,8 @@
 
     <Dialog id="bookingDialog"
         class="hhDialogWithSubHeader" title="{i18n>bookAHelper}"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <!-- Helper name pinned below header, never hidden -->
         <subHeader>
