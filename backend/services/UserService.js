@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const MailService = require('./MailService');
 const { blockExclusion } = require('../middleware/auth');
+const { approxCoord } = require('./privacy');
 const https = require('https');
 
 /**
@@ -164,9 +165,11 @@ async function getProviders(category, viewerId) {
     // NB: trust_level is deliberately NOT selected. It is an internal moderation
     // score (account age + activity + absence of reports), not a verification,
     // and must not be surfaced to users as one.
+    // This list is PUBLIC (no login needed). Phone, booking value and exact
+    // coordinates used to be in it, so anyone could collect them; keep them out.
     let sql = `SELECT id, name, avatar, bio, rating, rate, city, state, country,
-                      lat, lng, languages, years, availability, service_categories, phone,
-                      subscription_plan, featured_until, featured_category, monthly_booking_value,
+                      lat, lng, languages, years, availability, service_categories,
+                      subscription_plan, featured_until, featured_category,
                       created_at,
                       (SELECT COUNT(*) FROM bookings b
                         WHERE b.provider_id = users.id
@@ -211,18 +214,16 @@ async function getProviders(category, viewerId) {
         rate: u.rate || 0,
         currency: 'EUR',
         city: u.city || '',
-        lat: u.lat,
-        lng: u.lng,
+        lat: approxCoord(u.lat),
+        lng: approxCoord(u.lng),
         languages: u.languages || '',
         years: u.years || 0,
         availability: u.availability || 'Available Now',
         serviceType: u.service_categories || '',
         service_categories: u.service_categories || '',
-        phone: u.phone || '',
         subscription_plan: u.subscription_plan || 'free',
         featured_until: u.featured_until || null,
         featured_category: u.featured_category || null,
-        monthly_booking_value: parseFloat(u.monthly_booking_value) || 0,
         // This map is an allowlist, not a passthrough — selecting a column is
         // not enough, it has to be copied here too. Adding created_at and
         // completed_jobs to the SELECT alone left both undefined on the client,
