@@ -6,6 +6,7 @@ const AuthService  = require('../services/AuthService');
 const pool         = require('../db/pool');
 const Security     = require('../middleware/security');
 const { sendEmail } = require('../services/MailService');
+const { ownUser } = require('../services/privacy');
 
 // ── Handing out a session ─────────────────────────────────────────────────────
 // Mobile app: tokens in the JSON body, stored in the device's NativeStorage and
@@ -13,7 +14,9 @@ const { sendEmail } = require('../services/MailService');
 // cookies and never appear in the body, so page scripts cannot read them.
 const REFRESH_MAX_AGE_S = AuthService.SESSION_DAYS * 24 * 60 * 60;
 
-function sendSession(req, res, result, extra = {}) {
+function sendSession(req, res, session, extra = {}) {
+    // Allowlisted fields only: the row also holds internal scores and a password column.
+    const result = { ...session, user: ownUser(session.user) };
     if (!Security.wantsCookieAuth(req)) return res.json({ success: true, ...extra, ...result });
     const { accessToken, refreshToken, ...rest } = result;
     Security.setUserSessionCookies(res, {
@@ -265,7 +268,7 @@ async function getMe(req, res) {
     if (!token) return res.status(401).json({ success: false, error: 'No token provided' });
     const user = await AuthService.getMe(token);
     res.set('Cache-Control', 'no-store');
-    res.json({ success: true, user });
+    res.json({ success: true, user: ownUser(user) });
 }
 
 /**

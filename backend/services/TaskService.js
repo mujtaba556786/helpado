@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { taskForViewer } = require('./privacy');
 const { isBlocked, blockExclusion } = require('../middleware/auth');
 
 async function createTask({ poster_id, title, description, category, budget, task_date, location, lat, lng }) {
@@ -55,12 +56,12 @@ async function listTasks({ category, status, poster_id, search }, viewerId) {
 
     const [rows] = await pool.query(sql, params);
     return rows.map(t => ({
-        ...t,
+        ...taskForViewer(t, viewerId),
         poster_avatar: t.poster_avatar && t.poster_avatar.startsWith('/uploads/') ? `http://localhost:3000${t.poster_avatar}` : (t.poster_avatar || '')
     }));
 }
 
-async function getTask(taskId) {
+async function getTask(taskId, viewerId) {
     const [[task]] = await pool.query(
         `SELECT t.*, u.name AS poster_name, u.avatar AS poster_avatar
          FROM tasks t LEFT JOIN users u ON u.id = t.poster_id WHERE t.id = ?`,
@@ -83,7 +84,7 @@ async function getTask(taskId) {
     applications.forEach(a => {
         a.provider_avatar = a.provider_avatar && a.provider_avatar.startsWith('/uploads/') ? `http://localhost:3000${a.provider_avatar}` : (a.provider_avatar || '');
     });
-    return { task, applications };
+    return { task: taskForViewer(task, viewerId), applications };
 }
 
 async function applyToTask(taskId, provider_id, message) {

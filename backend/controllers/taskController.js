@@ -11,7 +11,7 @@ async function listTasks(req, res) {
 }
 
 async function getTask(req, res) {
-    const { task, applications } = await TaskService.getTask(req.params.id);
+    const { task, applications } = await TaskService.getTask(req.params.id, req.userId);
     res.json({ success: true, task, applications });
 }
 
