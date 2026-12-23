@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { photoUrl } = require('./photoUrl');
 const { taskForViewer } = require('./privacy');
 const { isBlocked, blockExclusion } = require('../middleware/auth');
 
@@ -57,7 +58,7 @@ async function listTasks({ category, status, poster_id, search }, viewerId) {
     const [rows] = await pool.query(sql, params);
     return rows.map(t => ({
         ...taskForViewer(t, viewerId),
-        poster_avatar: t.poster_avatar && t.poster_avatar.startsWith('/uploads/') ? `http://localhost:3000${t.poster_avatar}` : (t.poster_avatar || '')
+        poster_avatar: photoUrl(t.poster_avatar)
     }));
 }
 
@@ -80,9 +81,9 @@ async function getTask(taskId, viewerId) {
         [taskId]
     );
 
-    task.poster_avatar = task.poster_avatar && task.poster_avatar.startsWith('/uploads/') ? `http://localhost:3000${task.poster_avatar}` : (task.poster_avatar || '');
+    task.poster_avatar = photoUrl(task.poster_avatar);
     applications.forEach(a => {
-        a.provider_avatar = a.provider_avatar && a.provider_avatar.startsWith('/uploads/') ? `http://localhost:3000${a.provider_avatar}` : (a.provider_avatar || '');
+        a.provider_avatar = photoUrl(a.provider_avatar);
     });
     return { task: taskForViewer(task, viewerId), applications };
 }

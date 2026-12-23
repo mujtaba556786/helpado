@@ -1,0 +1,68 @@
+/**
+ * Profile photos in tasks and chats must load for real users, and address
+ * lookups must not send anyone's personal email to a third party.
+ *   node --test backend/test/photo-url.test.js
+ */
+for (const k of ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME']) process.env[k] = process.env[k] || 'unused';
+
+const { test, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs     = require('fs');
+const path   = require('path');
+const https  = require('https');
+const { EventEmitter } = require('events');
+const pool   = require('../db/pool');
+const { photoUrl } = require('../services/photoUrl');
+const Users    = require('../services/UserService');
+const Tasks    = require('../services/TaskService');
+const Messages = require('../services/MessageService');
+
+const saved = { query: pool.query, get: https.get, b: process.env.BACKEND_URL, a: process.env.API_BASE_URL };
+const setEnv = (k, v) => { if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+beforeEach(() => { setEnv('BACKEND_URL', 'https://api.example.org/'); setEnv('API_BASE_URL', undefined); });
+afterEach(() => { pool.query = saved.query; https.get = saved.get; setEnv('BACKEND_URL', saved.b); setEnv('API_BASE_URL', saved.a); });
+
+test('photoUrl: stored uploads get the public host, full URLs pass through, missing is empty', () => {
+    assert.equal(photoUrl('/uploads/a.png'), 'https://api.example.org/uploads/a.png');
+    assert.equal(photoUrl('https://res.cloudinary.com/x/a.png'), 'https://res.cloudinary.com/x/a.png');
+    for (const v of [null, undefined, '']) assert.equal(photoUrl(v), '');
+    setEnv('BACKEND_URL', undefined);
+    assert.match(photoUrl('/uploads/a.png'), /^https:\/\/[^/]+\/uploads\/a\.png$/, 'never localhost by default');
+});
+
+test('task list and task detail return loadable photos for poster and applicants', async () => {
+    const task = { id: 'T1', poster_id: 'U1', poster_avatar: '/uploads/p.png', lat: null, lng: null };
+    pool.query = async s => (/task_applications ta LEFT/.test(s) ? [[{ id: 1, provider_avatar: '/uploads/h.png' }]] : [[{ ...task }]]);
+    assert.equal((await Tasks.listTasks({}, 'U2'))[0].poster_avatar, 'https://api.example.org/uploads/p.png');
+    const d = await Tasks.getTask('T1', 'U2');
+    assert.equal(d.task.poster_avatar, 'https://api.example.org/uploads/p.png');
+    assert.equal(d.applications[0].provider_avatar, 'https://api.example.org/uploads/h.png');
+});
+
+test('chat list returns a loadable photo of the other person', async () => {
+    pool.query = async () => [[{ id: 'C1', participant_1: 'U1', participant_2: 'U2', p1_avatar: '/uploads/1.png', p2_avatar: '/uploads/2.png' }]];
+    const r = await Messages.getConversations('U1');
+    const list = Array.isArray(r) ? r : r.conversations;
+    assert.equal(list[0].other_avatar, 'https://api.example.org/uploads/2.png');
+});
+
+test('no service builds localhost links', () => {
+    const dir = path.join(__dirname, '../services');
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
+        const code = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        assert.doesNotMatch(code, /localhost:3000/, f);
+    }
+});
+
+test('address lookup identifies the app by its website, with no email address', async () => {
+    let opts;
+    https.get = (url, o, cb) => {
+        opts = o;
+        const res = new EventEmitter();
+        setImmediate(() => { cb(res); res.emit('data', '[{"lat":"52.5","lon":"13.4"}]'); res.emit('end'); });
+        return Object.assign(new EventEmitter(), { setTimeout() {}, destroy() {} });
+    };
+    assert.deepEqual(await Users.geocodeAddress({ city: 'Berlin' }), { lat: 52.5, lng: 13.4 });
+    assert.match(opts.headers['User-Agent'], /^Helpado\/.*helpado\.de/);
+    assert.ok(!opts.headers['User-Agent'].includes('@'));
+});
