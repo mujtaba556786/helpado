@@ -4,7 +4,9 @@
 
     <Dialog id="dmChatDialog" title="{appData>/currentDmOtherName}"
         verticalScrolling="false"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem"
+        contentHeight="40rem">
 
         <customHeader>
             <Bar>

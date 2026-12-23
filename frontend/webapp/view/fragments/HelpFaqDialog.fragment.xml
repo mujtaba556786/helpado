@@ -8,7 +8,8 @@
     <Dialog id="helpFaqDialog"
         title="{i18n>settingsHelpFaq}"
         verticalScrolling="true"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <content>
             <VBox class="sapUiSmallMargin">

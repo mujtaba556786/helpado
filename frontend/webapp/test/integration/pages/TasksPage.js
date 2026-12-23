@@ -48,7 +48,7 @@ sap.ui.define([
                         controlType: "sap.m.Button",
                         viewName: DASHBOARD_VIEW,
                         matchers: function (oBtn) {
-                            return (oBtn.getText() || "").indexOf("Post Task") >= 0;
+                            return ((oBtn.getText() || "") + (oBtn.getTooltip() || "")).indexOf("Post Task") >= 0;
                         },
                         actions: new Press(),
                         errorMessage: "Post Task button not found on Tasks tab"
@@ -167,7 +167,7 @@ sap.ui.define([
                         controlType: "sap.m.Button",
                         viewName: DASHBOARD_VIEW,
                         matchers: function (oBtn) {
-                            return (oBtn.getText() || "").indexOf("Post Task") >= 0;
+                            return ((oBtn.getText() || "") + (oBtn.getTooltip() || "")).indexOf("Post Task") >= 0;
                         },
                         success: function () {
                             Opa5.assert.ok(true, "Post Task button exists on Tasks tab");

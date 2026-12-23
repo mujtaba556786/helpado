@@ -6,7 +6,8 @@
     <Dialog id="profileDialog"
         title="{appData>/selectedProfile/name}"
         verticalScrolling="true"
-        stretch="true">
+        stretch="{device>/system/phone}"
+        contentWidth="38rem">
 
         <customHeader>
             <Bar>

@@ -342,8 +342,13 @@ sap.ui.define([
                 oDeviceModel.setProperty("/system/desktop", false);
             };
             document.addEventListener("deviceready", forcePhone, false);
+            // Dialogs fill the screen on a phone and are a normal window otherwise, so
+            // a browser window that was narrow once must get its real type back.
+            const oRealSystem = { phone: !!oDeviceModel.getProperty("/system/phone"), desktop: !!oDeviceModel.getProperty("/system/desktop") };
             const applyNarrow = function () {
-                if (window.cordova || (window.innerWidth && window.innerWidth <= 820)) forcePhone();
+                if (window.cordova || (window.innerWidth && window.innerWidth <= 820)) { forcePhone(); return; }
+                oDeviceModel.setProperty("/system/phone", oRealSystem.phone);
+                oDeviceModel.setProperty("/system/desktop", oRealSystem.desktop);
             };
             applyNarrow();
             window.addEventListener("resize", applyNarrow);

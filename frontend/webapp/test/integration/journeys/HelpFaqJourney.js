@@ -32,7 +32,7 @@ sap.ui.define([
             id: "helpFaqDialog", viewName: VIEW,
             success: function (oDialog) {
                 Opa5.assert.ok(oDialog.isOpen(), "FAQ dialog is open");
-                Opa5.assert.strictEqual(oDialog.getStretch(), true, "FAQ dialog is full-screen like every other dialog");
+                Opa5.assert.strictEqual(oDialog.getStretch(), window.innerWidth <= 820, "FAQ dialog is full-screen on a phone, a window otherwise");
 
                 var aPanels = oDialog.findAggregatedObjects(true, function (c) {
                     return c.isA("sap.m.Panel");

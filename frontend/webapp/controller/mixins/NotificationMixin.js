@@ -49,8 +49,9 @@ sap.ui.define([
                         var iNew = oData.count || 0;
                         oModel.setProperty("/unreadCount", iNew);
                         if (iNew > iPrev) {
-                            this._showInAppToast("sap-icon://bell", "New notification",
-                                "You have " + iNew + " unread notification" + (iNew > 1 ? "s" : ""));
+                            var oTexts = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                            this._showInAppToast("sap-icon://bell", oTexts.getText("notifToastTitle"),
+                                iNew === 1 ? oTexts.getText("notifToastOne") : oTexts.getText("notifToastMany", [iNew]));
                             // Refresh the list so it's up-to-date when the dialog opens
                             var sUserId2 = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
                             if (sUserId2) {

@@ -124,11 +124,17 @@ sap.ui.define([
                 var oIcon  = aBtns[0].getDomRef().querySelector(".sapUiIcon").getBoundingClientRect();
                 var oBadge = aBtns[0].getParent().getDomRef().querySelector(".hhNavBadge").getBoundingClientRect();
                 var fBadgeX = (oBadge.left + oBadge.right) / 2;
-                Opa5.assert.ok(fBadgeX > oBtn.left && fBadgeX < oBtn.right - 12,
-                    "Badge centre (" + Math.round(fBadgeX) + "px) is inside the Tasks button (" +
+                Opa5.assert.ok(oBadge.left > oBtn.left && oBadge.right < oBtn.right,
+                    "Badge (" + Math.round(oBadge.left) + "–" + Math.round(oBadge.right) + "px) is inside the Tasks button (" +
                     Math.round(oBtn.left) + "–" + Math.round(oBtn.right) + "px), clear of its right edge");
-                Opa5.assert.ok(Math.abs(fBadgeX - (oIcon.left + oIcon.right) / 2) <= 24,
-                    "Badge is within 24px of the Tasks icon centre (" + Math.round((oIcon.left + oIcon.right) / 2) + "px)");
+                // Phone: on the icon. Desktop side menu: at the end of the Tasks row.
+                if (window.innerWidth < 1024) {
+                    Opa5.assert.ok(Math.abs(fBadgeX - (oIcon.left + oIcon.right) / 2) <= 24,
+                        "Badge is within 24px of the Tasks icon centre (" + Math.round((oIcon.left + oIcon.right) / 2) + "px)");
+                } else {
+                    Opa5.assert.ok(oBadge.top >= oBtn.top && oBadge.bottom <= oBtn.bottom,
+                        "Badge lies inside the Tasks row of the side menu");
+                }
                 // Vertically it has to overlap the icon and stay inside the bar —
                 // the bar's sapMBarPH clips overflow, so a badge floated above the
                 // bar passes the horizontal checks while being invisible.
@@ -144,12 +150,9 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
-    // The bar's glyphs are styled as the service tiles' icons: same 40px mint
-    // square (.fiSvcIconWrap), same green, same 1.25rem glyph; the selected tab
-    // is the tiles' hover state (solid green, white glyph). Before this the bar
-    // had dark-grey glyphs a size larger than the tiles' and one filled heart
-    // among four outlined icons, and looked like another app's footer.
-    opaTest("Nav icons match the service tile icons; the selected one is the tile hover state", function (Given, When, Then) {
+    // Only the current tab carries colour. Five filled green squares competed
+    // with the page's one green action, so the others are plain grey glyphs.
+    opaTest("Only the selected nav item is coloured; the icons are the tile glyph size", function (Given, When, Then) {
         Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
 
         Then.waitFor({
@@ -158,11 +161,9 @@ sap.ui.define([
                 var oView = oPage.getParent();
                 while (!oView.isA("sap.ui.core.mvc.View")) { oView = oView.getParent(); }
                 var oWin = Opa5.getWindow();
-
-                var oTileWrap = oWin.document.querySelector(".fiSvcIconWrap");
                 var oTileIcon = oWin.document.querySelector(".fiSvcIcon.sapUiIcon");
-                Opa5.assert.ok(oTileWrap && oTileIcon, "a service tile icon is on screen to compare against");
-                var tw = oWin.getComputedStyle(oTileWrap), ti = oWin.getComputedStyle(oTileIcon);
+                Opa5.assert.ok(oTileIcon, "a service tile icon is on screen to compare against");
+                var sGlyph = oWin.getComputedStyle(oTileIcon).fontSize;
 
                 navButtons(oView).forEach(function (b) {
                     var oDom = b.getDomRef();
@@ -170,28 +171,13 @@ sap.ui.define([
                     var st = oWin.getComputedStyle(oIcon);
                     var sTab = b.getCustomData().filter(function (d) { return d.getKey() === "tab"; })[0].getValue();
                     var bSel = oDom.getAttribute("data-hhsel") === "true";
-                    var oRect = oIcon.getBoundingClientRect();
-
-                    Opa5.assert.ok(Math.abs(oRect.width - parseFloat(tw.width)) <= 1 &&
-                                   Math.abs(oRect.height - parseFloat(tw.height)) <= 1,
-                        sTab + " icon box is the tile's " + tw.width + " square (got " +
-                        Math.round(oRect.width) + "x" + Math.round(oRect.height) + ")");
-                    Opa5.assert.strictEqual(st.borderTopLeftRadius, tw.borderTopLeftRadius,
-                        sTab + " icon box has the tile's corner radius");
-                    Opa5.assert.strictEqual(st.fontSize, ti.fontSize,
-                        sTab + " glyph is the tile glyph size (" + ti.fontSize + ")");
-
-                    if (bSel) {
-                        Opa5.assert.strictEqual(st.backgroundColor, ti.color,
-                            sTab + " (selected) box is solid tile green");
-                        Opa5.assert.strictEqual(st.color, "rgb(255, 255, 255)",
-                            sTab + " (selected) glyph is white");
-                    } else {
-                        Opa5.assert.strictEqual(st.color, ti.color,
-                            sTab + " glyph is the tile green (" + ti.color + ")");
-                        Opa5.assert.strictEqual(st.backgroundColor, tw.backgroundColor,
-                            sTab + " box is the tile tint (" + tw.backgroundColor + ")");
-                    }
+                    Opa5.assert.strictEqual(st.fontSize, sGlyph, sTab + " glyph is the tile glyph size (" + sGlyph + ")");
+                    Opa5.assert.strictEqual(st.color, bSel ? "rgb(28, 116, 73)" : "rgb(74, 85, 104)",
+                        sTab + (bSel ? " (selected) glyph is brand green" : " glyph is grey"));
+                    // Phone tints the pill behind the icon, the side menu the whole row.
+                    var aBg = [oIcon, oDom.querySelector(".sapMBtnInner")].map(function (el) { return oWin.getComputedStyle(el).backgroundColor; });
+                    Opa5.assert.strictEqual(aBg.indexOf("rgb(227, 243, 234)") >= 0, bSel,
+                        sTab + (bSel ? " has" : " has no") + " tint (" + aBg.join(" / ") + ")");
                 });
 
                 // Saved uses the outline heart: the filled one was the only solid
@@ -258,6 +244,12 @@ sap.ui.define([
                 success: function () {
                     var oNav = document.querySelector(".hhBottomNav");
                     Opa5.assert.ok(oNav, "Bottom nav is present");
+                    // As a side menu (desktop) it covers no content, so nothing has to clear it.
+                    if (window.innerWidth >= 1024) {
+                        var oPanel = document.querySelector("section[id$='dashboardPage-cont']").getBoundingClientRect();
+                        Opa5.assert.ok(oPanel.left >= oNav.getBoundingClientRect().right - 1, sTab + ": content starts beside the side menu");
+                        return;
+                    }
                     var fNavH = oNav.getBoundingClientRect().height;
 
                     // The visible tab panel's scroll content.

@@ -71,6 +71,22 @@ sap.ui.define([], function () {
         });
     });
 
+    // The German app switched between "du" and "Sie" from line to line. It says "du".
+    // "Sie" is still right for "she/it" and "they", hence the two exceptions.
+    QUnit.test("German addresses the user as du, never Sie", function (assert) {
+        var done = assert.async();
+        fetchText("i18n/i18n_de.properties").then(function (sText) {
+            var OK = ["profileBlockedNote", "dmUnsendConfirmText"];
+            var aFormal = sText.split("\n").filter(function (s) {
+                return s.charAt(0) !== "#" && /(^|[^A-Za-zÄÖÜäöüß])(Sie|Ihnen|Ihr|Ihre[nmrs]?)(?![A-Za-zÄÖÜäöüß])/.test(s.slice(s.indexOf("=") + 1)) &&
+                    OK.indexOf(s.split("=")[0]) < 0;
+            });
+            assert.ok(sText.length > 1000, "the German file was read");
+            assert.deepEqual(aFormal, [], "no formal address left");
+            done();
+        });
+    });
+
     /**
      * Controllers speak to the user through MessageToast and MessageBox, and every
      * one of those strings was hardcoded English until 2026-09-08 — 53 of them, so

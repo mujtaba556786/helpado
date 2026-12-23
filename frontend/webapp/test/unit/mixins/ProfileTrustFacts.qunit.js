@@ -1,6 +1,7 @@
 sap.ui.define([
-    "helphub/controller/mixins/ProfileMixin"
-], function (ProfileMixin) {
+    "helphub/controller/mixins/ProfileMixin",
+    "helphub/test/unit/helpers/withTexts"
+], function (ProfileMixin, withTexts) {
     "use strict";
 
     // The profile used to show "Verified User" for anyone whose internal
@@ -56,6 +57,8 @@ sap.ui.define([
     QUnit.test("completed jobs are shown only when there are any", function (assert) {
         var oCtl = withBundle(TEXTS);
         assert.strictEqual(oCtl.formatJobsCompleted(12), "12 jobs completed");
+        assert.strictEqual(withTexts("de", ProfileMixin).formatJobsCompleted(1), "1 Auftrag abgeschlossen", "one job is singular, not '1 Aufträge'");
+        assert.strictEqual(withTexts("de", ProfileMixin).formatJobsCompleted(2), "2 Aufträge abgeschlossen");
         assert.strictEqual(oCtl.formatJobsCompleted("7"), "7 jobs completed", "string count from JSON");
         // A brand-new helper must not be dressed up — no badge, no "0 jobs".
         assert.strictEqual(oCtl.formatJobsCompleted(0), "", "zero renders nothing");
