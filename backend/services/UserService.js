@@ -215,7 +215,7 @@ async function getProviders(category, viewerId) {
         // Was `|| 5.0`: a brand-new helper with no reviews showed five stars,
         // a stronger trust signal than anyone who had actually been reviewed.
         // 0 with review_count 0 lets the client show "New" instead of stars.
-        rating: u.rating || 0,
+        rating: Number(u.review_count) > 0 ? (u.rating || 0) : 0,
         rate: u.rate || 0,
         currency: 'EUR',
         city: u.city || '',
@@ -252,6 +252,20 @@ async function getProviderRatings(providerId) {
         [providerId]
     );
     return rows;
+}
+
+/**
+ * New accounts used to start at 5.0 (the column default), so people nobody had
+ * reviewed showed "5 / 5". Runs at every start and only touches rows whose
+ * rating no review backs up; the default is now "no rating".
+ */
+async function clearUnearnedRatings(conn = pool) {
+    await conn.query('ALTER TABLE users ALTER COLUMN rating SET DEFAULT NULL');
+    const [r] = await conn.query(
+        `UPDATE users u SET u.rating = NULL
+         WHERE u.rating IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.provider_id = u.id AND r.status != 'rejected')`);
+    return r.affectedRows;
 }
 
 async function createRating({ provider_id, user_id, reviewer_name, stars, comment }) {
@@ -343,5 +357,5 @@ async function updateProfile(id, { name, bio, avatar }) {
 module.exports = {
     geocodeAddress, getAll, updateUser, uploadAvatar, getProviders, getProviderRatings,
     createRating, updateStatus, approveUser, onboardUser, updateProfile,
-    setTestFlag, ADMIN_LIST_COLUMNS, HELPER_WHERE
+    setTestFlag, clearUnearnedRatings, ADMIN_LIST_COLUMNS, HELPER_WHERE
 };

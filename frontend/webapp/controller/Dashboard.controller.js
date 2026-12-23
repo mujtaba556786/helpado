@@ -373,6 +373,12 @@ sap.ui.define([
                             helpers: oData.helpers || 0,
                             requests: oData.requests || 0,
                             recent: aRecent,
+                            // Every helper on the platform is counted, so this says
+                            // "on Helpado". It used to claim they were "nearby".
+                            helpersLabel: oBundle.getText(
+                                oData.helpers === 1 ? "activityHelpersOne" : "activityHelpers", [oData.helpers || 0]),
+                            requestsLabel: oBundle.getText(
+                                oData.requests === 1 ? "activityTasksOne" : "activityTasks", [oData.requests || 0]),
                             // Built here rather than concatenated in the view: an i18n
                             // string cannot wrap a binding inside an XML attribute, and
                             // word order differs by language.

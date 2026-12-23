@@ -32,7 +32,7 @@ CREATE TABLE users (
     onboarded TINYINT(1) DEFAULT 0,
     provider VARCHAR(20) DEFAULT 'Email',
     bio TEXT,
-    rating FLOAT DEFAULT 5.0,
+    rating FLOAT DEFAULT NULL,
     rate FLOAT DEFAULT 0.0,
     street_name VARCHAR(100),
     street_number VARCHAR(20),

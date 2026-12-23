@@ -57,6 +57,11 @@ async function api(method, path, token, body) {
                 && !JSON.stringify(r.json).includes('9876543'), Object.keys(p || {}));
         }
         r = await api('GET', '/providers?category=Cleaning');
+        check('a new helper has no rating', r.json.providers.find(x => x.id === id)?.rating === 0, r.json.providers.find(x => x.id === id));
+        const [[stored]] = await db.query('SELECT rating FROM users WHERE id = ?', [id]);
+        check('...and none is stored either (the column no longer starts at 5)', stored.rating === null, stored);
+        const [[wrong]] = await db.query("SELECT COUNT(*) AS n FROM users u WHERE u.rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ratings x WHERE x.provider_id = u.id AND x.status != 'rejected')");
+        check('starting the server cleared ratings without a review', Number(wrong.n) === 0, wrong);
         check('category filter still finds the helper', r.json.providers.some(x => x.id === id), r.json.providers.length);
 
         r = await api('POST', '/tasks', A, { title: 'Privacy e2e task', description: 'Test task', category: 'Cleaning', location: 'Berlin', lat: 52.51234, lng: 13.38765 });
@@ -64,7 +69,9 @@ async function api(method, path, token, body) {
         const T = r.json.taskId;
         const find = async t => [(await api('GET', '/tasks', t)).json.tasks.find(x => x.id === T), (await api('GET', '/tasks/' + T, t)).json.task];
         const mine = await find(A), theirs = await find(B);
-        check('poster sees the exact task location (list and detail)', mine.every(t => t && t.lat !== 52.51 && Math.abs(t.lat - 52.51234) < 0.001), mine);
+        const [[row]] = await db.query('SELECT ROUND(lat, 4) AS lat, ROUND(lng, 4) AS lng FROM tasks WHERE id = ?', [T]);
+        check('the stored task position is already rounded to about 1 km', Number(row.lat) === 52.51 && Number(row.lng) === 13.39, row);
+        check('the poster sees that same place (list and detail)', mine.every(t => t && Math.abs(t.lat - 52.51) < 0.0001), mine);
         check('everyone else sees it rounded (list and detail)', theirs.every(t => t && t.lat === 52.51 && t.lng === 13.39), theirs);
     } finally { await clean(); await db.end(); }
     console.log(`\n${pass} passed, ${fail} failed`);

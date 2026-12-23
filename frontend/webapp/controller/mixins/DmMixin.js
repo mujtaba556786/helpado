@@ -1,7 +1,8 @@
 sap.ui.define([
     "sap/m/MessageToast",
-    "helphub/config"
-], function (MessageToast, Config) {
+    "helphub/config",
+    "helphub/model/RelativeTime"
+], function (MessageToast, Config, RelativeTime) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -372,12 +373,7 @@ sap.ui.define([
             if (d.toDateString() === oYest.toDateString()) {
                 return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("yesterday");
             }
-            // Within this year: "Apr 9"
-            if (d.getFullYear() === now.getFullYear()) {
-                return d.toLocaleDateString([], { month: "short", day: "numeric" });
-            }
-            // Older: "Apr 9, 2024"
-            return d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+            return RelativeTime.shortDate(d);
         },
 
         _getPinnedIds: function () {

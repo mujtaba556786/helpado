@@ -36,7 +36,7 @@ async function streamChat(res, { provider_id, messages, user_id }) {
 
 Here is ${p.name}'s profile:
 - Service: ${p.service_categories || 'General'}
-- Rating: ${p.rating || 5}/5
+- Rating: ${p.rating ? p.rating + '/5' : 'no reviews yet'}
 - Rate: €${p.rate || 0}/hr
 - Experience: ${p.years || 0} years
 - Location: ${[p.city, p.country].filter(Boolean).join(', ') || 'Not specified'}

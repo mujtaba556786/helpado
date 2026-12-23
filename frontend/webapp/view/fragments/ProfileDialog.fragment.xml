@@ -56,7 +56,8 @@
                                  The icon font has favorite and unfavorite but no half star, so the
                                  thresholds below round to the nearest whole one. The exact value is
                                  never lost — it is printed next to the stars. -->
-                            <HBox alignItems="Center" class="sapUiTinyMarginEnd">
+                            <HBox alignItems="Center" class="sapUiTinyMarginEnd"
+                                  visible="{= ${appData>/selectedProfile/rating} > 0 }">
                                 <core:Icon src="{= ${appData>/selectedProfile/rating} >= 0.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
                                            size="0.875rem" color="#D27700" decorative="true"/>
                                 <core:Icon src="{= ${appData>/selectedProfile/rating} >= 1.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
@@ -142,7 +143,7 @@
                                            color="#2E8B57" class="sapUiTinyMarginEnd"/>
                                 <Text text="{i18n>profileExperience}"/>
                             </HBox>
-                            <Text text="{= ${appData>/selectedProfile/years} ? ${appData>/selectedProfile/years} + ' years' : '—'}"/>
+                            <Text text="{= ${appData>/selectedProfile/years} > 0 ? ${path:'appData>/selectedProfile/years', formatter:'.formatYearsExperience'} : '—'}"/>
                         </HBox>
                     </CustomListItem>
                     <CustomListItem type="Inactive">

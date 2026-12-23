@@ -1,54 +1,57 @@
 sap.ui.define([
-    "helphub/controller/mixins/NotificationMixin"
-], function (NotificationMixin) {
+    "helphub/controller/mixins/NotificationMixin",
+    "helphub/test/unit/helpers/withTexts"
+], function (NotificationMixin, withTexts) {
     "use strict";
+
+    var oEn = withTexts("en", NotificationMixin);
 
     // ── formatNotifTime ───────────────────────────────────────────────────────
 
     QUnit.module("NotificationMixin — formatNotifTime");
 
     QUnit.test("returns empty string for null", function (assert) {
-        assert.strictEqual(NotificationMixin.formatNotifTime(null), "", "null → empty string");
+        assert.strictEqual(oEn.formatNotifTime(null), "", "null → empty string");
     });
 
     QUnit.test("returns empty string for undefined", function (assert) {
-        assert.strictEqual(NotificationMixin.formatNotifTime(undefined), "", "undefined → empty string");
+        assert.strictEqual(oEn.formatNotifTime(undefined), "", "undefined → empty string");
     });
 
     QUnit.test("returns 'Just now' for timestamp < 60 seconds ago", function (assert) {
         var sNow = new Date(Date.now() - 20000).toISOString(); // 20 seconds ago
-        assert.strictEqual(NotificationMixin.formatNotifTime(sNow), "Just now");
+        assert.strictEqual(oEn.formatNotifTime(sNow), "Just now");
     });
 
     QUnit.test("returns 'X min ago' for timestamp < 1 hour ago", function (assert) {
         var s30min = new Date(Date.now() - 1800000).toISOString(); // 30 minutes ago
-        var result = NotificationMixin.formatNotifTime(s30min);
+        var result = oEn.formatNotifTime(s30min);
         assert.ok(result.indexOf("min ago") >= 0, "shows minutes (got: " + result + ")");
         assert.ok(result.indexOf("30") >= 0, "shows 30 minutes");
     });
 
     QUnit.test("returns 'X hr ago' for timestamp < 24 hours ago", function (assert) {
         var s3hr = new Date(Date.now() - 10800000).toISOString(); // 3 hours ago
-        var result = NotificationMixin.formatNotifTime(s3hr);
+        var result = oEn.formatNotifTime(s3hr);
         assert.ok(result.indexOf("hr ago") >= 0, "shows hours (got: " + result + ")");
         assert.ok(result.indexOf("3") >= 0, "shows 3 hours");
     });
 
     QUnit.test("returns 'Yesterday' for timestamp 25–47 hours ago", function (assert) {
         var sYesterday = new Date(Date.now() - 90000000).toISOString(); // ~25 hours ago
-        var result = NotificationMixin.formatNotifTime(sYesterday);
+        var result = oEn.formatNotifTime(sYesterday);
         assert.strictEqual(result, "Yesterday", "shows Yesterday");
     });
 
     QUnit.test("returns 'X days ago' for timestamp 2–6 days ago", function (assert) {
         var s3days = new Date(Date.now() - 259200000).toISOString(); // 3 days ago
-        var result = NotificationMixin.formatNotifTime(s3days);
+        var result = oEn.formatNotifTime(s3days);
         assert.ok(result.indexOf("days ago") >= 0, "shows days ago (got: " + result + ")");
     });
 
     QUnit.test("returns formatted date for timestamp > 7 days ago", function (assert) {
         var sOld = new Date(Date.now() - 864000000).toISOString(); // 10 days ago
-        var result = NotificationMixin.formatNotifTime(sOld);
+        var result = oEn.formatNotifTime(sOld);
         assert.ok(result.length > 0, "returns non-empty string for old date");
         // Should be a localeDateString like "Dec 5" not "X days ago"
         assert.notOk(result.indexOf("days ago") >= 0, "does NOT show days ago for very old date");

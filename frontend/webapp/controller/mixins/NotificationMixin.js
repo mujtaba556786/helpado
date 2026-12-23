@@ -1,7 +1,8 @@
 sap.ui.define([
     "sap/m/MessageToast",
-    "helphub/config"
-], function (MessageToast, Config) {
+    "helphub/config",
+    "helphub/model/RelativeTime"
+], function (MessageToast, Config, RelativeTime) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -251,16 +252,8 @@ sap.ui.define([
            Formatters
         ───────────────────────────────────────────── */
         formatNotifTime: function (sCreatedAt) {
-            if (!sCreatedAt) return "";
-            var oNow  = new Date();
-            var oDate = new Date(sCreatedAt);
-            var iDiff = Math.floor((oNow - oDate) / 1000);
-            if (iDiff < 60)    return "Just now";
-            if (iDiff < 3600)  return Math.floor(iDiff / 60) + " min ago";
-            if (iDiff < 86400) return Math.floor(iDiff / 3600) + " hr ago";
-            if (iDiff < 172800) return "Yesterday";
-            if (iDiff < 604800) return Math.floor(iDiff / 86400) + " days ago";
-            return oDate.toLocaleDateString([], { month: "short", day: "numeric" });
+            if (!sCreatedAt) { return ""; }
+            return RelativeTime.format(this.getOwnerComponent().getModel("i18n").getResourceBundle(), sCreatedAt);
         },
 
         formatNotifIconSrc: function (sType) {
