@@ -58,3 +58,47 @@ test('audit log refuses unknown actions', async () => {
     await assert.rejects(() => Audit.log({}, 'user.teleported', 'U1'), /unknown audit action/);
     assert.ok(Audit.ACTIONS.has('user.erased'));
 });
+
+// ── The stored map position follows the address ─────────────────────────────
+
+const Users = require('../services/UserService');
+const pool  = require('../db/pool');
+
+async function saveProfile(row, body) {
+    const real = { query: pool.query, execute: pool.execute, geo: Users.geocodeAddress };
+    const seen = { sql: '', params: [], geocoded: [] };
+    const db = { ...row };
+    pool.query = async () => [[{ ...db }]];
+    pool.execute = async (sql, params) => {
+        if (!seen.sql) { seen.sql = sql; seen.params = params; }
+        [...sql.matchAll(/(\w+) = \?/g)].forEach((m, i) => { db[m[1]] = params[i]; });
+        return [{}];
+    };
+    Users.geocodeAddress = async (a) => { seen.geocoded.push(a.city); return null; };
+    try { await Users.updateUser('U1', body); }
+    finally { pool.query = real.query; pool.execute = real.execute; Users.geocodeAddress = real.geo; }
+    return { ...seen, db };
+}
+const HOME = { street_name: 'Weg', street_number: '1', city: 'Berlin', state: 'BE', country: 'DE', pincode: '10115', lat: 52.5, lng: 13.4 };
+
+test('moving house drops the old map position and looks up the new one', async () => {
+    const r = await saveProfile(HOME, { ...HOME, lat: undefined, lng: undefined, city: 'Bonn', pincode: '53111' });
+    assert.equal(r.db.lat, null);
+    assert.equal(r.db.lng, null);
+    assert.deepEqual(r.geocoded, ['Bonn']);
+});
+
+test('removing the address removes the position too, and a country alone is not looked up', async () => {
+    const r = await saveProfile(HOME, { street_name: '', street_number: '', city: '', state: '', country: 'DE', pincode: '' });
+    assert.equal(r.db.city, null);
+    assert.equal(r.db.lat, null);
+    assert.deepEqual(r.geocoded, []);
+});
+
+test('saving an unchanged address, or no address, keeps the position', async () => {
+    for (const body of [{ name: 'Ada', ...HOME, lat: undefined, lng: undefined }, { name: 'Ada' }]) {
+        const r = await saveProfile(HOME, body);
+        assert.equal(r.db.lat, 52.5);
+        assert.deepEqual(r.geocoded, []);
+    }
+});

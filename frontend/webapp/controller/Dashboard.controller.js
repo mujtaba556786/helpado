@@ -481,7 +481,6 @@ sap.ui.define([
 
         onHeaderAvatarMenu: function() {
             // Tap avatar → go straight to Edit Profile.
-            // Sign Out lives in the editPage header (always visible, no i18n timing issues).
             this.onEditProfile();
         },
 
@@ -785,7 +784,7 @@ sap.ui.define([
                         .getText("avatarUploadFailed", [oData.error || ""]));
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+            .catch(function() { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
         },
 
         onTabToTasks: function() {
@@ -857,12 +856,13 @@ sap.ui.define([
                     rate:              oUser.rate,
                     availability:      oUser.availability,
                     serviceCategories: oUser.serviceCategories,
-                    street_name:       oAddr.street      || undefined,
-                    street_number:     oAddr.houseNumber  || undefined,
-                    city:              oAddr.city         || undefined,
-                    state:             oAddr.state        || undefined,
-                    country:           oAddr.country      || undefined,
-                    pincode:           oAddr.postalCode   || undefined
+                    // An emptied field is sent as "" and clears the stored value.
+                    street_name:       oAddr.street,
+                    street_number:     oAddr.houseNumber,
+                    city:              oAddr.city,
+                    state:             oAddr.state,
+                    country:           oAddr.country,
+                    pincode:           oAddr.postalCode
                 })
             })
             .then(function(oData) {
@@ -897,7 +897,7 @@ sap.ui.define([
                         .getText("profileSaveFailed", [oData.error || ""]));
                 }
             }.bind(this))
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); }.bind(this));
         }
 
     });

@@ -330,4 +330,75 @@ sap.ui.define([
         });
         Then.iTeardownMyUIComponent();
     });
+
+    opaTest("My profile: three cards, address optional, save button in line with the form", function (Given, When, Then) {
+        start(Given);
+        When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
+        Then.waitFor({
+            id: ["profileBasics", "profileHelping", "profileAddress", "saveProfileBtn", "stateSelect", "editPage"], viewName: VIEW,
+            check: function (a) { return a.length === 6 && a.every(function (c) { return !!c.getDomRef(); }) && rect(a[0].getDomRef()).width > 0; },
+            success: function (a) {
+                var c = rect(a[0].getDomRef()), b = rect(a[3].getDomRef());
+                Opa5.assert.ok(Math.abs(b.right - c.right) <= 1, "Save ends where the cards end (" + Math.round(b.right) + " / " + Math.round(c.right) + ")");
+                Opa5.assert.strictEqual(a[2].getDomRef().querySelectorAll(".sapMLabelRequired").length, 0, "No address field claims to be required");
+                Opa5.assert.ok(a[5].getHeaderContent().every(function (o) { return !/log$/.test(o.getIcon()); }), "Sign out is no longer beside the settings");
+                a.slice(0, 3).forEach(function (card) {
+                    var box = rect(card.getDomRef());
+                    card.getDomRef().querySelectorAll(".hhFormItem").forEach(function (el) {
+                        Opa5.assert.ok(rect(el).left >= box.left && rect(el).right <= box.right, el.textContent.slice(0, 20) + " stays inside its card");
+                    });
+                });
+            },
+            errorMessage: "The three profile cards did not appear"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("My profile: an emptied address is sent as empty, and no state is made up", function (Given, When, Then) {
+        var aSaved = [];
+        MockServer.override("/api/users/U_TEST_001", function (url, options) {
+            if (options && options.method === "PUT") { aSaved.push(JSON.parse(options.body)); }
+            return MockServer.respond({ success: true });
+        });
+        start(Given);
+        When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
+        When.waitFor({ id: "stateSelect", viewName: VIEW, success: function (o) {
+            var m = o.getModel("appData");
+            m.setProperty("/user/address/state", "");
+            ["street", "houseNumber", "city", "postalCode"].forEach(function (k) { m.setProperty("/user/address/" + k, ""); });
+        } });
+        When.waitFor({ id: "saveProfileBtn", viewName: VIEW, actions: new Press() });
+        Then.waitFor({
+            check: function () { return aSaved.length === 1; },
+            success: function () {
+                var o = aSaved[0];
+                Opa5.assert.deepEqual([o.street_name, o.street_number, o.city, o.pincode, o.state], ["", "", "", "", ""], "Empty fields are sent, so the server clears them");
+                MockServer.clearOverrides();
+            },
+            errorMessage: "The profile was not saved"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Settings: account comes first, and signing out leads to the login page", function (Given, When, Then) {
+        start(Given);
+        When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
+        When.waitFor({ id: "editPage", viewName: VIEW, success: function (p) {
+            p.getHeaderContent().filter(function (b) { return b.getIcon() === "sap-icon://action-settings"; })[0].firePress();
+        } });
+        Then.waitFor({ id: "settingsDialog", viewName: VIEW, check: function (d) { return d.isOpen(); }, success: function (d) {
+            var aRows = d.findAggregatedObjects(true, function (o) { return o.isA("sap.m.CustomListItem"); }).map(function (o) { return o.getId().split("--").pop(); });
+            Opa5.assert.deepEqual(aRows.slice(0, 2), ["blockedUsersRow", "signOutRow"], "Account is on top");
+            Opa5.assert.strictEqual(aRows[aRows.length - 1], "deleteAccountRow", "Deleting the account stays last");
+        } });
+        Then.waitFor({ id: "signOutRow", viewName: VIEW, success: function (o) {
+            Opa5.assert.ok(/@/.test(o.getDomRef().textContent), "It says who is signed in: " + o.getDomRef().textContent);
+        }, actions: new Press() });
+        Then.waitFor({
+            controlType: "sap.m.Input", viewName: "helphub.view.Login",
+            success: function () { Opa5.assert.ok(!document.querySelector(".sapMDialogOpen"), "The login page is shown with no dialog over it"); },
+            errorMessage: "Signing out did not lead to the login page"
+        });
+        Then.iTeardownMyUIComponent();
+    });
 });
