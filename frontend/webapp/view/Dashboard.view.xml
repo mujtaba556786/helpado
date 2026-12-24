@@ -635,7 +635,7 @@ xmlns:l="sap.ui.layout"
                                 <!-- Row 1: Avatar + Name + Price/Status -->
                                 <HBox justifyContent="SpaceBetween" alignItems="Center" class="hhExpertCardTop">
                                     <HBox alignItems="Center" class="hhExpertCardLeft">
-                                        <Avatar displaySize="M" src="{appData>photo}" initials="{appData>initials}" backgroundColor="Accent1" class="hhExpertAvatar"/>
+                                        <Avatar displaySize="M" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="hhExpertAvatar"/>
                                         <VBox class="hhExpertNameBox">
                                             <Title text="{appData>name}" level="H4" class="hhExpertName"/>
                                             <HBox alignItems="Center" class="hhExpertMeta">

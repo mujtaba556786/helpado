@@ -234,7 +234,7 @@ sap.ui.define([
             } };
             this.on = function (oCtrl) {
                 return Object.assign({}, oCtrl, {
-                    _oMap: {}, _oTaskMap: {},
+                    _oMap: { getContainer: function () { return { offsetWidth: 0 }; } }, _oTaskMap: {},
                     getModel: function () { return { getProperty: function () { return null; } }; }
                 });
             };
@@ -270,6 +270,91 @@ sap.ui.define([
     QUnit.test("ad slots and helpers without a position are skipped", function (assert) {
         this.on(oEn)._updateProviderMarkers([{ isAd: true }, { name: "No place", lat: null, lng: null }]);
         assert.strictEqual(this.popups.length, 0);
+    });
+
+    // ── What the map shows ────────────────────────────────────────────────
+    // It used to stay at street level around the person, so helpers in the list
+    // were outside it, and the person's own pin looked like one of them.
+
+    QUnit.module("MapMixin — the map shows everyone in the list", {
+        beforeEach: function () {
+            var that = this;
+            this.origL = window.L;
+            this.fits = []; this.markers = []; this.width = 400; this.loc = USER_LOC;
+            function layer() {
+                var o = { opened: false, at: null };
+                ["addTo", "bindPopup", "remove", "setRadius"].forEach(function (k) { o[k] = function () { return o; }; });
+                o.openPopup = function () { o.opened = true; return o; };
+                o.setLatLng = function (a) { o.at = a; return o; };
+                return o;
+            }
+            var oMap = {
+                setView: function () { return oMap; },
+                getContainer: function () { return { offsetWidth: that.width }; },
+                fitBounds: function (aPoints, oOpts) { that.fits.push({ points: aPoints, opts: oOpts }); }
+            };
+            window.L = {
+                map: function () { return oMap; }, tileLayer: layer, circle: layer,
+                icon: function (o) { return o; },
+                marker: function (a, oOpts) { var o = layer(); o.opts = oOpts; that.markers.push(o); return o; }
+            };
+            this.ctx = Object.assign({}, oEn, {
+                getModel: function () {
+                    return { getProperty: function (s) { return s === "/user/location" ? that.loc : null; } };
+                }
+            });
+            this.ctx._initMap();
+        },
+        afterEach: function () { window.L = this.origL; }
+    });
+
+    var NEAR = { name: "Lena", serviceType: "Cleaning", rate: 18, lat: 52.53, lng: 13.41 };
+    var FAR  = { name: "Tom",  serviceType: "Cleaning", rate: 18, lat: 52.76, lng: 13.03 };
+
+    QUnit.test("it fits the person and every helper, however far away", function (assert) {
+        this.ctx._updateProviderMarkers([NEAR, { isAd: true }, FAR]);
+        assert.deepEqual(this.fits[0].points, [[52.52, 13.405], [52.53, 13.41], [52.76, 13.03]]);
+        assert.strictEqual(this.fits[0].opts.maxZoom, 14, "one helper next door does not zoom in to the house");
+    });
+
+    QUnit.test("nobody found: it goes back to the person", function (assert) {
+        this.ctx._updateProviderMarkers([FAR]);
+        this.ctx._updateProviderMarkers([]);
+        assert.deepEqual(this.fits[1].points, [[52.52, 13.405]]);
+    });
+
+    QUnit.test("the same list again leaves a map the person moved alone", function (assert) {
+        this.ctx._updateProviderMarkers([NEAR]);
+        this.ctx._updateProviderMarkers([NEAR]);
+        assert.strictEqual(this.fits.length, 1);
+        this.ctx._updateProviderMarkers([NEAR, FAR]);
+        assert.strictEqual(this.fits.length, 2, "a new list fits again");
+    });
+
+    QUnit.test("a new position moves the own pin and the map", function (assert) {
+        this.ctx._updateProviderMarkers([NEAR]);
+        this.loc = { lat: 52.7, lng: 13.1 };
+        this.ctx._updateProviderMarkers([NEAR]);
+        assert.deepEqual(this.markers[0].at, [52.7, 13.1]);
+        assert.deepEqual(this.fits[1].points[0], [52.7, 13.1]);
+    });
+
+    QUnit.test("a closed map is fitted once it opens", function (assert) {
+        this.width = 0;
+        this.ctx._updateProviderMarkers([NEAR]);
+        assert.strictEqual(this.fits.length, 0);
+        this.width = 400;
+        this.ctx._updateProviderMarkers([NEAR]);
+        assert.strictEqual(this.fits.length, 1);
+    });
+
+    QUnit.test("the own pin looks different, says what it is and covers nobody", function (assert) {
+        this.ctx._updateProviderMarkers([NEAR]);
+        var oOwn = this.markers[0], oHelper = this.markers[1];
+        assert.ok(/^data:image\/svg/.test(oOwn.opts.icon.iconUrl), "its own picture");
+        assert.strictEqual(oOwn.opts.alt, "You are here");
+        assert.notOk(oOwn.opened, "the label stays closed until it is tapped");
+        assert.notOk(oHelper.opts, "helpers keep the normal pin");
     });
 
     // ── German texts on the helper card ───────────────────────────────────

@@ -159,4 +159,28 @@ sap.ui.define([
         });
         Then.iTeardownMyUIComponent();
     });
+
+    function cards(oPage) {
+        return oPage.findAggregatedObjects(true, function (c) {
+            return c.isA("sap.m.Avatar") && c.hasStyleClass("hhExpertAvatar") && !c.getBindingContext("appData").getProperty("isAd");
+        });
+    }
+
+    opaTest("Helpers without a photo show their initials in the search results", function (Given, When, Then) {
+        start(Given);
+        When.onTheDashboard.iPressServiceTile("Cleaning");
+        Then.waitFor({
+            id: "searchPage", viewName: VIEW,
+            check: function (oPage) { return cards(oPage).length > 0; },
+            success: function (oPage) {
+                cards(oPage).forEach(function (oAvatar) {
+                    var sName = oAvatar.getBindingContext("appData").getProperty("name");
+                    var sWant = sName.split(" ").map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase();
+                    Opa5.assert.strictEqual(oAvatar.getInitials(), sWant, sName);
+                });
+            },
+            errorMessage: "No helper card"
+        });
+        Then.iTeardownMyUIComponent();
+    });
 });
