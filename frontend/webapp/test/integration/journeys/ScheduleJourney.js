@@ -334,6 +334,10 @@ sap.ui.define([
                 Opa5.assert.ok(/^Fri, (20 Jun|Jun 20,) 2025, 10:00$/.test(when("B1")), "Weekday, date, year, time: " + when("B1"));
                 var chip = function (sId) { return getComputedStyle(card(sId).getDomRef().querySelector(".hhStatusChip")).backgroundColor; };
                 Opa5.assert.strictEqual(chip("B7"), "rgb(227, 243, 234)", "Confirmed and ahead is green");
+                var status = function (sId) { return card(sId).getDomRef().querySelector(".hhStatusChip .sapMObjStatusText").textContent; };
+                Opa5.assert.strictEqual(status("B2"), "Expired - no reply", "A request nobody answered in time");
+                Opa5.assert.strictEqual(status("B8"), "Pending", "One that can still be answered");
+                Opa5.assert.strictEqual(chip("B2"), "rgb(238, 241, 240)", "Expired is grey, not a warning");
                 Opa5.assert.strictEqual(chip("B1"), "rgb(238, 241, 240)", "Confirmed but over is grey");
             },
             errorMessage: "Bookings were not rendered"
@@ -354,7 +358,7 @@ sap.ui.define([
                 };
                 var texts = function (sId) { return buttons(sId).map(function (b) { return b.textContent; }); };
                 Opa5.assert.deepEqual(texts("B8"), ["Accept", "Decline"], "A request I received: accept or decline, no Profile");
-                Opa5.assert.deepEqual(texts("B2"), ["Profile", "Cancel Booking"], "A request I made");
+                Opa5.assert.deepEqual(texts("B2"), ["Find other helpers", "Profile"], "A request I made that nobody answered in time");
                 Opa5.assert.deepEqual(texts("B1"), ["Mark as completed", "Profile"], "A confirmed one that is over");
                 // The test runner draws the app at half the width of a phone window,
                 // narrower than any phone; there the buttons may wrap.

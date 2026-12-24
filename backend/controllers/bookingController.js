@@ -18,7 +18,7 @@ async function markSeen(req, res) {
 
 async function updateStatus(req, res) {
     const { status } = req.body;
-    await BookingService.updateStatus(req.params.id, status);
+    await BookingService.updateStatus(req.params.id, status, req.userId);
     res.json({ success: true });
 }
 

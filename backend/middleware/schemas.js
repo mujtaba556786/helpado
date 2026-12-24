@@ -51,6 +51,7 @@ const updateUser = z.object({
     phone:              z.string().trim().max(50).optional(),
     rate:               z.coerce.number().min(0).max(10000).optional(),
     availability:       z.union([z.array(z.string()), z.string()]).optional(),
+    accepts_bookings:   z.boolean().optional(),
     serviceCategories:  z.union([z.array(z.string()), z.string()]).optional(),
     street_name:        z.string().trim().max(100).optional(),
     street_number:      z.string().trim().max(20).optional(),
@@ -103,7 +104,7 @@ const createBooking = z.object({
     provider_id:     userId,
     service:         z.string().trim().max(100).optional(),
     scheduled_date:  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').optional(),
-    scheduled_time:  z.string().trim().max(20).optional(),
+    scheduled_time:  z.string().trim().regex(/^(([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?)?$/, 'Time must be HH:MM').optional(),
     message:         z.string().trim().max(2000).optional()
 });
 

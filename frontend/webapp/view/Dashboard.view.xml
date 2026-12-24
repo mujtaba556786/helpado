@@ -173,12 +173,20 @@ xmlns:l="sap.ui.layout"
                                     </VBox>
 
                                     <!-- Category dropdown button -->
-                                    <HBox class="hhCatDropWrap">
+                                    <HBox class="hhCatDropWrap" wrap="Wrap">
                                         <Button
                                             id="taskCatBtn"
                                             text="{path:'appData>/taskCategoryFilter', formatter:'.formatTaskCategoryFilter'}"
                                             type="{= ${appData>/taskCategoryFilter} === '' ? 'Default' : 'Emphasized'}"
                                             press="onTaskCategoryMore"
+                                            class="hhCatDropBtn sapUiTinyMarginEnd"/>
+                                        <!-- Only with a position; without one there is no distance -->
+                                        <Button
+                                            id="taskDistBtn"
+                                            text="{path:'appData>/taskDistance', formatter:'.formatTaskDistance'}"
+                                            type="Default"
+                                            press="onTaskDistanceMenu"
+                                            visible="{= !!${appData>/user/location} }"
                                             class="hhCatDropBtn"/>
                                     </HBox>
 
@@ -188,8 +196,9 @@ xmlns:l="sap.ui.layout"
                                             <noData>
                                                 <VBox renderType="Bare" class="hhEmpty">
                                                     <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
-                                                    <Title text="{= (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H4" wrapping="true" textAlign="Center"/>
-                                                    <Text text="{= (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchText} : ${i18n>emptyTasksText} }" textAlign="Center"/>
+                                                    <Title text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarTitle} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H4" wrapping="true" textAlign="Center"/>
+                                                    <Text text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarText} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchText} : ${i18n>emptyTasksText} }" textAlign="Center"/>
+                                                    <Button id="farTasksBtn" text="{i18n>taskAnyDistance}" press="onShowFarTasks" visible="{appData>/tasksOnlyFar}"/>
                                                     <Button id="clearTaskSearchBtn" text="{i18n>emptyTaskSearchClear}" press="onClearTaskSearch" visible="{= !!(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
                                                     <Button text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask" visible="{= !(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
                                                 </VBox>
@@ -439,7 +448,7 @@ xmlns:l="sap.ui.layout"
                                                         <Title text="{path:'appData>service', formatter:'.formatServiceList'}" level="H5" wrapping="true"/>
                                                         <Text text="{appData>counterpartName}" class="grayText smallText"/>
                                                     </VBox>
-                                                    <ObjectStatus text="{path:'appData>status', formatter:'.formatStatusLabel'}" state="{appData>statusState}" class="hhStatusChip"/>
+                                                    <ObjectStatus text="{appData>statusText}" state="{appData>statusState}" class="hhStatusChip"/>
                                                 </HBox>
                                                 <HBox class="hhBookingWhen" alignItems="Center" renderType="Bare">
                                                     <core:Icon src="sap-icon://appointment-2"/>
@@ -451,9 +460,11 @@ xmlns:l="sap.ui.layout"
                                                        canRespond        the helper of a pending booking
                                                        canMarkCompleted  the customer, once the day has come. Reviews
                                                                          need a completed booking.
-                                                       canCancel         the customer of a pending booking -->
+                                                       canCancel         the customer of a pending booking
+                                                       canFindOthers     the customer of a request nobody answered in time -->
                                                 <HBox class="fiBookingActions" renderType="Bare" wrap="Wrap"
-                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canViewProfile} }">
+                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canViewProfile} || ${appData>canFindOthers} }">
+                                                    <Button text="{i18n>bookingFindOthers}" icon="sap-icon://search" type="Emphasized" press="onFindOtherHelpers" visible="{appData>canFindOthers}"/>
                                                     <Button text="{i18n>accept}" icon="sap-icon://accept" type="Emphasized" press="onAcceptBooking" visible="{appData>canRespond}"/>
                                                     <Button text="{i18n>decline}" icon="sap-icon://decline" type="Reject" press="onDeclineBooking" visible="{appData>canRespond}"/>
                                                     <Button text="{i18n>markCompleted}" icon="sap-icon://complete" type="Accept" press="onMarkBookingCompleted" visible="{appData>canMarkCompleted}"/>
@@ -671,6 +682,9 @@ xmlns:l="sap.ui.layout"
                                          endpoint returns — so it never rendered, and would have
                                          claimed an identity check that does not exist. Replaced
                                          with two facts the database can prove. -->
+                                    <Text text="{path:'appData>availability', formatter:'.formatHours'}"
+                                        visible="{= ${appData>accepts_bookings} !== false &amp;&amp; !!${path:'appData>availability', formatter:'.formatHours'} }"
+                                        class="hhExpertTag hhExpertTagPlain hhExpertHours"/>
                                     <Text text="{path:'appData>completed_jobs', formatter:'.formatJobsCompleted'}"
                                         visible="{= ${appData>completed_jobs} > 0 }"
                                         class="hhExpertTag hhExpertTagPlain"/>
@@ -683,8 +697,12 @@ xmlns:l="sap.ui.layout"
                                 <!-- Row 3: Actions -->
                                 <HBox alignItems="Center" class="hhExpertActions"
                                     visible="{= ${appData>id} !== ${appData>/user/id}}">
-                                    <Button text="{i18n>book}" type="Emphasized" icon="sap-icon://appointment-2" press="onQuickBook" class="hhExpertBookBtn"/>
-                                    <Button icon="sap-icon://discussion" type="Default" press="onQuickMessage" tooltip="{i18n>messageHelper}" class="hhExpertIconBtn hhExpertMsgBtn"/>
+                                    <!-- For a helper who takes no bookings the main action is writing -->
+                                    <Button text="{= ${appData>accepts_bookings} === false ? ${i18n>messageAction} : ${i18n>book} }" type="Emphasized"
+                                        icon="{= ${appData>accepts_bookings} === false ? 'sap-icon://discussion' : 'sap-icon://appointment-2' }"
+                                        press="onQuickBook" class="hhExpertBookBtn"/>
+                                    <Button icon="sap-icon://discussion" type="Default" press="onQuickMessage" tooltip="{i18n>messageHelper}" class="hhExpertIconBtn hhExpertMsgBtn"
+                                        visible="{= ${appData>accepts_bookings} !== false }"/>
                                     <Button
                                         icon="{= ${appData>/favorites}.indexOf(${appData>id}) >= 0 ? 'sap-icon://heart' : 'sap-icon://heart-2'}"
                                         type="Default"
@@ -768,6 +786,13 @@ xmlns:l="sap.ui.layout"
                             <VBox renderType="Bare" class="hhFormItem hhFormHalf">
                                 <Label text="{i18n>yearsOfExperience}" labelFor="yearsInput"/>
                                 <Input id="yearsInput" value="{appData>/user/years}" type="Number"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormWide">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center">
+                                    <Label id="acceptsBookingsLabel" text="{i18n>acceptsBookings}" labelFor="acceptsBookingsSwitch" wrapping="true"/>
+                                    <Switch id="acceptsBookingsSwitch" state="{appData>/user/acceptsBookings}" ariaLabelledBy="acceptsBookingsLabel"/>
+                                </HBox>
+                                <Text text="{i18n>acceptsBookingsHint}" class="hhFormHint"/>
                             </VBox>
                             <VBox renderType="Bare" class="hhFormItem hhFormWide">
                                 <Label text="{i18n>availability}"/>

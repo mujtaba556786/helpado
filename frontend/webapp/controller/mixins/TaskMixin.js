@@ -40,7 +40,7 @@ sap.ui.define([
                         this._applyTaskFilters();
                         if (!sSearch && !sCategory) {
                             // Not while searching: the number in the menu counts all open tasks.
-                            oModel.setProperty("/openTaskCount", oData.tasks.length || 0);
+                            oModel.setProperty("/openTaskCount", this._tasksToBrowse(oData.tasks).length);
                             this._refreshHomeTasks(oData.tasks);
                         }
                     }
@@ -115,6 +115,44 @@ sap.ui.define([
             clearTimeout(this._taskSearchTimer);
             var that = this;
             this._taskSearchTimer = setTimeout(function() { that._loadTasksFeed(); }, 300);
+        },
+
+        /**
+         * What Browse may show: nothing whose day is over, and nothing further away
+         * than the chosen distance. The distance is worked out here and not on the
+         * server, because a GPS position never leaves the device. Without a position,
+         * or for a task without one, there is nothing to compare, so it stays.
+         */
+        _tasksToBrowse: function(aTasks, iKm) {
+            var oModel = this.getModel("appData"), oLoc = oModel.getProperty("/user/location");
+            if (iKm === undefined) { iKm = oModel.getProperty("/taskDistance"); }
+            return (aTasks || []).filter(function(t) {
+                if (this._isTaskOverdue(t.task_date, t.status)) { return false; }
+                return !iKm || !oLoc || t.lat == null || t.lng == null ||
+                    this._calculateDistanceKm(oLoc, { lat: t.lat, lng: t.lng }) <= iKm;
+            }, this);
+        },
+
+        formatTaskDistance: function(iKm) {
+            return (iKm ? this._taskText("taskWithinKm", [iKm]) : this._taskText("taskAnyDistance")) + " \u25be";
+        },
+
+        onTaskDistanceMenu: function(oEvent) {
+            this._openMenu(oEvent.getSource(), { id: "taskDistance", actions: [10, 25, 50, 100, 0].map(function(iKm) {
+                return {
+                    id: "km" + iKm,
+                    text: iKm ? this._taskText("taskWithinKm", [iKm]) : this._taskText("taskAnyDistance"),
+                    icon: iKm === this.getModel("appData").getProperty("/taskDistance") ? "sap-icon://accept" : "sap-icon://map",
+                    press: this._setTaskDistance.bind(this, iKm)
+                };
+            }, this) });
+        },
+
+        onShowFarTasks: function() { this._setTaskDistance(0); },
+
+        _setTaskDistance: function(iKm) {
+            this.getModel("appData").setProperty("/taskDistance", iKm);
+            this._applyTaskFilters();
         },
 
         onClearTaskSearch: function() {
@@ -710,7 +748,10 @@ sap.ui.define([
             var oModel  = this.getModel("appData");
             var sBudget = oModel.getProperty("/taskBudgetFilter") || "";
             var sSort   = oModel.getProperty("/taskSort") || "newest";
-            var aAll    = (oModel.getProperty("/_allTasksFeed") || []).slice();
+            var aFeed   = oModel.getProperty("/_allTasksFeed") || [];
+            var aAll    = this._tasksToBrowse(aFeed);
+            // Nothing here, but something further away: the empty screen offers to look there.
+            oModel.setProperty("/tasksOnlyFar", !aAll.length && this._tasksToBrowse(aFeed, 0).length > 0);
 
             // Budget filter
             if (sBudget === "<€50") {

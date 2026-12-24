@@ -59,6 +59,12 @@ sap.ui.define([
             oModel.setProperty("/user/serviceCategories",(oUser.service_categories || "").split(",").filter(Boolean));
 
             oModel.setProperty("/user/availabilityFlags", models.availabilityFlags(aAvail));
+            oModel.setProperty("/user/acceptsBookings", models.acceptsBookings(oUser.accepts_bookings));
+            // As in Component.applyUser: without it a fresh sign-in knew no distances until a reload.
+            if (oUser.lat != null && oUser.lng != null && oModel.getProperty("/user/locationSource") !== "gps") {
+                oModel.setProperty("/user/location", { lat: parseFloat(oUser.lat), lng: parseFloat(oUser.lng) });
+                oModel.setProperty("/user/locationSource", "profile");
+            }
 
             oModel.setProperty("/user/address/street",      oUser.street_name   || "");
             oModel.setProperty("/user/address/houseNumber", oUser.street_number || "");
@@ -67,6 +73,8 @@ sap.ui.define([
             oModel.setProperty("/user/address/country",     oUser.country       || "");
             oModel.setProperty("/user/address/postalCode",  oUser.pincode       || "");
             oModel.setProperty("/user/terms_accepted_at",  oUser.terms_accepted_at || null);
+            // Without the version the dashboard says "Terms Updated" at every sign-in.
+            oModel.setProperty("/user/terms_version",      oUser.terms_version || "");
             oModel.setProperty("/user/trust_level",        oUser.trust_level   || "new_user");
             oModel.setProperty("/user/trust_score",        oUser.trust_score   || 0);
 

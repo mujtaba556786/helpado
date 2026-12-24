@@ -2,6 +2,10 @@ const pool = require('../db/pool');
 const { photoUrl } = require('./photoUrl');
 const { taskForViewer, approxCoord } = require('./privacy');
 const { isBlocked, blockExclusion } = require('../middleware/auth');
+const { berlinNow } = require('./bookingRules');
+
+/** The day of the task has gone by (German time) and it is still not done. */
+const OVERDUE = alias => `(${alias}.status IN ('open', 'assigned') AND ${alias}.task_date IS NOT NULL AND ${alias}.task_date < ?)`;
 
 async function createTask({ poster_id, title, description, category, budget, task_date, location, lat, lng }) {
     if (!poster_id || !title || !category) {
@@ -50,13 +54,19 @@ async function listTasks({ category, status, poster_id, search }, viewerId) {
     if (status)   { sql += ' AND t.status = ?';   params.push(status); }
     if (poster_id){ sql += ' AND t.poster_id = ?'; params.push(poster_id); }
     if (search)   { sql += ' AND (t.title LIKE ? OR t.description LIKE ? OR t.location LIKE ?)'; params.push(`%${search}%`, `%${search}%`, `%${search}%`); }
+    // Nobody can help with a task whose day is over. Its owner still gets it in
+    // "My tasks" (poster_id is themselves), and so does the helper it was given to.
+    if (!viewerId || String(poster_id) !== String(viewerId)) {
+        sql += ` AND (NOT ${OVERDUE('t')} OR t.assigned_provider_id = ?)`;
+        params.push(berlinNow().day, viewerId || '');
+    }
     // Tasks from people blocked either way do not appear in the feed.
     const excl = blockExclusion('t.poster_id', viewerId);
     sql += excl.sql; params.push(...excl.params);
     // Nor do tasks from test/dummy accounts while the admin switch is off.
     const hidden = await require('./SettingsService').hiddenTestFilter('t.poster_id', viewerId);
     sql += hidden.sql; params.push(...hidden.params);
-    sql += ' ORDER BY t.created_at DESC LIMIT 50';
+    sql += ' ORDER BY t.created_at DESC LIMIT 200';
 
     const [rows] = await pool.query(sql, params);
     return rows.map(t => ({
@@ -173,4 +183,4 @@ async function deleteTask(taskId, user_id) {
     await pool.execute('DELETE FROM tasks WHERE id = ?', [taskId]);
 }
 
-module.exports = { createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, deleteTask };
+module.exports = { OVERDUE, createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, deleteTask };

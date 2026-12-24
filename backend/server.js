@@ -106,6 +106,7 @@ async function initDb() {
         const requiredCols = [
             { name: 'rate',               type: 'FLOAT DEFAULT 0.0' },
             { name: 'availability',       type: 'TEXT' },
+            { name: 'accepts_bookings',   type: 'TINYINT(1) NOT NULL DEFAULT 1' },
             { name: 'service_categories', type: 'TEXT' },
             { name: 'password',           type: 'VARCHAR(255)' },
             { name: 'state',              type: 'VARCHAR(100)' },

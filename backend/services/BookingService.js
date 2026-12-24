@@ -3,6 +3,12 @@ const { photoUrl }            = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
 const { calculateTrustScore } = require('./TrustService');
 const { createAndPush }       = require('./NotificationService');
+const { hasStarted, fitsHours } = require('./bookingRules');
+
+/** An error the app can translate: `code` travels with the message. */
+function refuse(statusCode, code, message) {
+    return Object.assign(new Error(message), { statusCode, code });
+}
 
 // A booking's service is the helper's category list as stored — the raw API
 // keys joined by commas ("Transport,Gardening"). Notification texts are
@@ -27,6 +33,20 @@ async function createBooking({ customer_id, provider_id, service, scheduled_date
         throw err;
     }
 
+    // The form may have been open for a while: ask again what the helper offers now.
+    const [[helper]] = await pool.query(
+        'SELECT name, status, availability, accepts_bookings FROM users WHERE id = ?', [provider_id]);
+    if (!helper) throw refuse(404, 'helper_missing', 'This helper no longer exists.');
+    if (!helper.accepts_bookings || (helper.status && helper.status !== 'Active')) {
+        throw refuse(409, 'helper_paused', 'This helper is not taking bookings at the moment.');
+    }
+    if (hasStarted(scheduled_date, scheduled_time)) {
+        throw refuse(409, 'in_past', 'This date and time has already passed.');
+    }
+    if (!fitsHours(helper.availability, scheduled_date, scheduled_time)) {
+        throw refuse(409, 'outside_hours', 'The helper is not available on this day or at this time.');
+    }
+
     const id = 'B' + Date.now();
     await pool.execute(
         'INSERT INTO bookings (id, customer_id, provider_id, service, scheduled_date, scheduled_time, message) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -34,7 +54,6 @@ async function createBooking({ customer_id, provider_id, service, scheduled_date
     );
 
     const [[customer]] = await pool.query('SELECT name FROM users WHERE id = ?', [customer_id]);
-    const [[provider]] = await pool.query('SELECT name FROM users WHERE id = ?', [provider_id]);
     const customerName = customer?.name || 'Someone';
 
     await createAndPush(
@@ -76,11 +95,28 @@ async function markSeen(userId) {
 
 const VALID_STATUSES = ['confirmed', 'declined', 'completed', 'cancelled'];
 
-async function updateStatus(bookingId, status) {
+async function updateStatus(bookingId, status, actorId) {
     if (!VALID_STATUSES.includes(status)) {
         const err = new Error('Invalid status');
         err.statusCode = 400;
         throw err;
+    }
+
+    // Only the helper answers a request. Either side could, so a customer was able
+    // to confirm, complete and review a helper who had never agreed to anything.
+    if (status === 'confirmed' || status === 'declined') {
+        const [[current]] = await pool.query(
+            'SELECT status, provider_id, scheduled_date, scheduled_time FROM bookings WHERE id = ?', [bookingId]);
+        if (!current) throw refuse(404, 'booking_missing', 'Booking not found');
+        if (String(current.provider_id) !== String(actorId)) {
+            throw refuse(403, 'helper_only', 'Only the helper can accept or decline a booking.');
+        }
+        if (current.status !== 'pending') {
+            throw refuse(409, 'not_pending', 'This booking has already been answered.');
+        }
+        if (status === 'confirmed' && hasStarted(current.scheduled_date, current.scheduled_time)) {
+            throw refuse(409, 'booking_expired', 'The time of this booking has already passed.');
+        }
     }
 
     // Reviews are gated on a booking being 'completed', so completion cannot be a

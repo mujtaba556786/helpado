@@ -309,7 +309,9 @@ sap.ui.define([
             if (oNav && oHome && oNav.getCurrentPage() !== oHome) { oNav.backToPage(oHome.getId()); }
             if (sKey === "findHelp") {
                 this._refreshHomeTasks();   // the position may be known by now
+                this._refreshBookingTimes();
             } else if (sKey === "mySchedule") {
+                this._refreshBookingTimes();
                 this._markBookingsSeen();
             } else if (sKey === "messages") {
                 this._loadConversations();
@@ -710,7 +712,7 @@ sap.ui.define([
             this.byId("navContainer").to(this.byId("editPage"));
         },
 
-        _aProfileKeys: ["name", "phone", "languages", "bio", "serviceCategories", "rate", "years", "availability", "availabilityFlags", "address"],
+        _aProfileKeys: ["name", "phone", "languages", "bio", "serviceCategories", "rate", "years", "availability", "availabilityFlags", "acceptsBookings", "address"],
 
         /** A copy of what the form edits. The fields write straight into /user. */
         _profileForm: function() {
@@ -902,6 +904,7 @@ sap.ui.define([
                     phone:             oUser.phone,
                     rate:              oUser.rate,
                     availability:      oUser.availability,
+                    accepts_bookings:  oUser.acceptsBookings !== false,
                     serviceCategories: oUser.serviceCategories,
                     // An emptied field is sent as "" and clears the stored value.
                     street_name:       oAddr.street,
@@ -931,6 +934,7 @@ sap.ui.define([
                             availability: Array.isArray(oUser.availability)
                                 ? oUser.availability.join(",")
                                 : (oUser.availability || ""),
+                            accepts_bookings: oUser.acceptsBookings !== false,
                             address: [oAddr.street, oAddr.houseNumber, oAddr.city]
                                 .filter(Boolean).join(", ")
                         });

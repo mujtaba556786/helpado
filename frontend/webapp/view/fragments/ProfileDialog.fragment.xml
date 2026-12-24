@@ -106,6 +106,10 @@
                     showIcon="true" class="sapUiMediumMarginBeginEnd sapUiSmallMarginBottom"
                     visible="{appData>/isBlockedProfile}"/>
 
+                <MessageStrip id="profilePausedStrip" text="{i18n>helperPausedNote}" type="Information"
+                    showIcon="true" class="sapUiMediumMarginBeginEnd sapUiSmallMarginBottom"
+                    visible="{= !!${appData>/isOtherUnblockedProfile} &amp;&amp; ${appData>/selectedProfile/accepts_bookings} === false }"/>
+
                 <!-- ── Info rows ──────────────────────────────────────────────────
                      Rebuilt off StandardListItem. It gave the icon a fixed 44px box but
                      let the glyph inherit the app's line-height, which scales with the
@@ -122,6 +126,22 @@
                      the dialog edge (measured on device: row 32..443 in a 411px dialog). -->
                 <List width="auto" showSeparators="Inner"
                       class="sapUiSmallMarginBottom sapUiMediumMarginBeginEnd">
+                    <CustomListItem type="Inactive" visible="{= !!${appData>/selectedProfile/availability} }">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" width="100%"
+                              class="sapUiTinyMarginTopBottom">
+                            <HBox alignItems="Center">
+                                <core:Icon src="sap-icon://date-time" size="1.25rem" width="1.75rem"
+                                           color="#2E8B57" class="sapUiTinyMarginEnd"/>
+                                <Text text="{i18n>availability}"/>
+                            </HBox>
+                            <VBox alignItems="End">
+                                <ObjectStatus id="profileStatus" text="{path:'appData>/selectedProfile', formatter:'.formatAvailabilityStatus'}"
+                                    state="{path:'appData>/selectedProfile', formatter:'.formatAvailabilityState'}"/>
+                                <Text id="profileHours" text="{path:'appData>/selectedProfile/availability', formatter:'.formatHours'}" textAlign="End" class="smallText"
+                                    visible="{= ${appData>/selectedProfile/accepts_bookings} !== false }"/>
+                            </VBox>
+                        </HBox>
+                    </CustomListItem>
                     <CustomListItem type="Inactive">
                         <HBox alignItems="Center" justifyContent="SpaceBetween" width="100%"
                               class="sapUiTinyMarginTopBottom">
@@ -247,8 +267,10 @@
         <footer>
             <Toolbar class="hhActionFooter">
                 <HBox renderType="Bare" visible="{appData>/isOtherUnblockedProfile}">
-                    <Button text="{i18n>messageAction}" icon="sap-icon://discussion" type="Default" press="onStartDm"/>
-                    <Button text="{i18n>book}" icon="sap-icon://appointment-2" type="Emphasized" press="onOpenBooking"/>
+                    <Button text="{i18n>messageAction}" icon="sap-icon://discussion" press="onStartDm"
+                        type="{= ${appData>/selectedProfile/accepts_bookings} === false ? 'Emphasized' : 'Default' }"/>
+                    <Button text="{i18n>book}" icon="sap-icon://appointment-2" type="Emphasized" press="onOpenBooking"
+                        visible="{= ${appData>/selectedProfile/accepts_bookings} !== false }"/>
                     <!-- Ask AI hidden until the feature is ready: /api/chat has no ANTHROPIC_API_KEY
                          set, so every tap fails. Re-enable by removing visible="false" once the key is
                          configured and the route has auth + rate limiting. -->

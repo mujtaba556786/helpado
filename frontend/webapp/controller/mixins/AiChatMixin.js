@@ -168,6 +168,7 @@ sap.ui.define([
             var oProvider = this._getProviderFromEvent(oEvent);
             if (!oProvider) return;
             this.getModel("appData").setProperty("/selectedProfile", oProvider);
+            if (this._isPaused(oProvider)) { this.onStartDm(); return; }   // the button says "Message"
             this.onOpenBooking();
         },
 

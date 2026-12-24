@@ -44,6 +44,7 @@ CREATE TABLE users (
     years INTEGER DEFAULT 0,
     phone VARCHAR(50),
     availability TEXT,
+    accepts_bookings TINYINT(1) NOT NULL DEFAULT 1,
     service_categories TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     password VARCHAR(255),
