@@ -131,7 +131,13 @@ sap.ui.define([
                 this.getContext().helpers = oPage.getModel("appData").getProperty("/filteredProviders").filter(function (p) { return !p.isAd; });
                 Opa5.assert.ok(rect(document.querySelector(".hhExpertCard")).top < 400, "First helper starts at " + Math.round(rect(document.querySelector(".hhExpertCard")).top) + "px");
                 var aRow = Array.prototype.slice.call(document.querySelector(".hhFilterRow").children).map(rect);
-                Opa5.assert.ok(aRow.every(function (r) { return Math.abs((r.top + r.bottom) / 2 - (aRow[0].top + aRow[0].bottom) / 2) <= 2; }), "Distance, language and filter share one row");
+                var fnSameRow = function (r) { return Math.abs((r.top + r.bottom) / 2 - (aRow[0].top + aRow[0].bottom) / 2) <= 2; };
+                if (window.innerWidth < 430) {   // at 16px "Any language" does not fit beside the others
+                    Opa5.assert.ok(fnSameRow(aRow[2]) && aRow[1].top >= aRow[0].bottom, "Distance and filter share a row, language has the next one");
+                    Opa5.assert.ok(Math.abs(aRow[1].left - aRow[0].left) < 2 && Math.abs(aRow[1].right - aRow[2].right) < 2, "Both rows are equally wide");
+                } else {
+                    Opa5.assert.ok(aRow.every(fnSameRow), "Distance, language and filter share one row");
+                }
                 if (!isWide()) { Opa5.assert.notOk(document.querySelector("#googleMap"), "The map is closed at first"); }
             }
         });

@@ -29,6 +29,7 @@
  *  HomeJourney          — home: search box to category or name, next booking, open tasks nearby
  *  EmptyStatesJourney   — saved helpers survive a reload; every empty screen offers one next step
  *  AvailabilityJourney  — paused helpers, hours in the booking form, expired requests, Browse near you
+ *  MobileUsabilityJourney — text sizes, 44px tap areas, one scroll area per page
  *  LayoutJourney        — phone: nothing cut off, all tiles visible; desktop: side menu, map beside list, windowed dialogs
  */
 sap.ui.define([
@@ -60,6 +61,7 @@ sap.ui.define([
     "helphub/test/integration/journeys/LiveSiteJourney",
     "helphub/test/integration/journeys/LayoutJourney",
     "helphub/test/integration/journeys/AvailabilityJourney",
+    "helphub/test/integration/journeys/MobileUsabilityJourney",
     "helphub/test/integration/journeys/HomeJourney",
     "helphub/test/integration/journeys/EmptyStatesJourney"
 ], function (Opa5) {

@@ -59,7 +59,10 @@ sap.ui.define([
                 // Even spacing across the three right-hand items.
                 var rAvatar = oAvatar.getDomRef().getBoundingClientRect();
                 var fGap1 = Math.round(rGlobe.left - rBell.right);
-                var fGap2 = Math.round(rAvatar.left - rGlobe.right);
+                // The picture is 32px; its tap area is what sits beside the globe's.
+                var fReach = (parseFloat(getComputedStyle(oAvatar.getDomRef(), "::before").width) - rAvatar.width) / 2;
+                Opa5.assert.ok(rAvatar.width + 2 * fReach >= 44, "The avatar meets the 44px touch target too");
+                var fGap2 = Math.round(rAvatar.left - fReach - rGlobe.right);
                 Opa5.assert.strictEqual(fGap2, fGap1,
                     "Gaps between header items are equal (" + fGap1 + "px and " + fGap2 + "px)");
             },
