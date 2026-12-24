@@ -48,6 +48,7 @@ sap.ui.define([
                     var fAvg = this._computeAvgRating(aReviews);
                     // No reviews means no rating, whatever the stored number says.
                     oModel.setProperty("/selectedProfile/rating", fAvg);
+                    oModel.setProperty("/selectedProfile/review_count", aReviews.length);
                     this._refreshRateDisplay();
                     oModel.setProperty("/selectedProfile/reviews", this._formatReviews(aReviews));
                 }.bind(this))

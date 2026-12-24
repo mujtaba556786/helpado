@@ -262,4 +262,47 @@ sap.ui.define([
         });
         Then.iTeardownMyUIComponent();
     });
+
+    // 4.5 was drawn as five full stars, and Book scrolled away with the page.
+    opaTest("Profile: exact stars and price at the top, main buttons always in view", function (Given, When, Then) {
+        MockServer.override("/ratings", function () {
+            return MockServer.respond({ success: true, ratings: [5, 4].map(function (n, i) {
+                return { id: i, reviewer_name: "Reviewer " + n, stars: n, comment: new Array(60).join("Good work. "), created_at: "2026-01-0" + n };
+            }) });
+        });
+        start(Given);
+        When.onTheDashboard.iPressServiceTile("Cleaning");
+        When.waitFor({
+            controlType: "sap.m.CustomListItem", viewName: VIEW,
+            matchers: function (i) { return i.hasStyleClass("hhExpertCardItem") && i.getBindingContext("appData").getProperty("id") === "p4"; },
+            actions: new Press()
+        });
+        Then.waitFor({
+            id: "profileDialog", viewName: VIEW,
+            check: function (d) { return d.isOpen() && /\(2\)/.test(d.getDomRef().querySelector(".hhProfileHero").textContent); },
+            success: function (d) {
+                var oDom = d.getDomRef(), oHero = oDom.querySelector(".hhProfileHero");
+                Opa5.assert.ok(/Lisa Chen/.test(oHero.textContent) && /4\.5 \(2\)/.test(oHero.textContent) && /22/.test(oHero.querySelector(".hhProfilePrice").textContent),
+                    "Name, rating and price are in the header: " + oHero.textContent);
+                var aStars = Array.prototype.slice.call(oHero.querySelectorAll("[data-hhstar]"));
+                Opa5.assert.deepEqual(aStars.map(function (el) { return el.getAttribute("data-hhstar"); }), ["whole", "whole", "whole", "whole", "half"], "4.5 is four and a half stars");
+                Opa5.assert.ok(/gradient/.test(getComputedStyle(aStars[4]).backgroundImage), "and the half one is painted as such");
+
+                var oScroll = oDom.querySelector(".sapMDialogSection");
+                oScroll.scrollTop = 99999;
+                var aBtn = Array.prototype.slice.call(oDom.querySelectorAll(".hhProfileFooter .sapMBtn")), oBox = rect(oDom);
+                Opa5.assert.strictEqual(aBtn.length, 2, "Message and Book, no extra Close button");
+                aBtn.forEach(function (b) {
+                    var r = rect(b);
+                    Opa5.assert.ok(r.top >= oBox.top && r.bottom <= Math.min(oBox.bottom, window.innerHeight) + 1, b.textContent + " is on screen at the end of the page");
+                    // The runner shows the app at half the window: narrower than any phone.
+                    if (oBox.width >= 300) { Opa5.assert.ok(r.left >= oBox.left && r.right <= oBox.right, b.textContent + " is not cut off at the side"); }
+                });
+                d.close();
+                MockServer.clearOverrides();
+            },
+            errorMessage: "Profile did not show the rating"
+        });
+        Then.iTeardownMyUIComponent();
+    });
 });
