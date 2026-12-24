@@ -46,6 +46,15 @@ test('chat list returns a loadable photo of the other person', async () => {
     assert.equal(list[0].other_avatar, 'https://api.example.org/uploads/2.png');
 });
 
+test('chat list tells an empty chat from one whose last message was deleted', async () => {
+    let sql;
+    const row = { participant_1: 'U1', participant_2: 'U2', last_message: null };
+    pool.query = async s => { sql = s; return [[{ ...row, id: 'C1', has_messages: 1 }, { ...row, id: 'C2', has_messages: 0 }]]; };
+    const { conversations } = await Messages.getConversations('U1');
+    assert.deepEqual(conversations.map(c => c.has_messages), [true, false]);
+    assert.match(sql, /EXISTS \(SELECT 1 FROM direct_messages dm2[\s\S]*dm2\.created_at > h\.hidden_at/, 'messages before a "delete chat" do not count');
+});
+
 test('no service builds localhost links', () => {
     const dir = path.join(__dirname, '../services');
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {

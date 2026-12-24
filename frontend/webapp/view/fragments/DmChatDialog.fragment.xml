@@ -6,7 +6,8 @@
         verticalScrolling="false"
         stretch="{device>/system/phone}"
         contentWidth="38rem"
-        contentHeight="40rem">
+        contentHeight="40rem"
+        afterClose="onDmDialogClosed">
 
         <customHeader>
             <Bar>
@@ -24,7 +25,8 @@
         </customHeader>
 
         <content>
-            <FlexBox direction="Column" height="100%" fitContainer="true">
+            <!-- On a wide window DmMixin moves this body into #dmPane, beside the list. -->
+            <FlexBox id="dmChatBody" direction="Column" height="100%" fitContainer="true" class="hhDmBody">
                 <items>
                     <!-- Messages — real UI5 controls so they follow the theme and are matchable in OPA5 -->
                     <ScrollContainer id="dmScrollContainer" vertical="true" horizontal="false" width="100%">
@@ -38,6 +40,8 @@
                             <!-- Own bubbles open Bearbeiten / Löschen (onDmBubblePress ignores
                                  other people's messages and ones already gone). -->
                             <CustomListItem type="{= ${appData>canUnsend} ? 'Active' : 'Inactive' }" press="onDmBubblePress">
+                                <Text text="{appData>dayLabel}" visible="{= !!${appData>dayLabel} }"
+                                    textAlign="Center" width="100%" class="hhDayLabel"/>
                                 <HBox width="100%"
                                     justifyContent="{= ${appData>isOwn} ? 'End' : 'Start' }"
                                     class="sapUiTinyMarginTop">

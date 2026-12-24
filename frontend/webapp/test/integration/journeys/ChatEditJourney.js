@@ -10,7 +10,7 @@
  *  3. Unsend: confirm → exactly one DELETE /api/messages/<id>; the bubble shows
  *     the "message deleted" placeholder, styled like a removed one.
  *  4. Delete chat: header ⋮ → Delete chat → confirm → exactly one
- *     DELETE /api/conversations/<id>/me and the chat dialog closes.
+ *     DELETE /api/conversations/<id>/me and the chat closes.
  */
 sap.ui.define([
     "sap/ui/test/opaQunit",
@@ -228,13 +228,13 @@ sap.ui.define([
         });
         iOpenTheChat(Given, When, aCalls);
 
-        When.waitFor({ id: "dmChatMenuBtn", viewName: VIEW, actions: new Press(), errorMessage: "chat ⋮ button not found" });
+        When.waitFor({ id: window.innerWidth >= 1024 ? "dmPaneMenuBtn" : "dmChatMenuBtn", viewName: VIEW, actions: new Press(), errorMessage: "chat ⋮ button not found" });
         iPressActionSheetButton(When, "Delete chat");          // menu row
         iPressActionSheetButton(When, "Delete chat");          // confirm sheet's destructive button carries the same label
 
         Then.waitFor({
             id: "dmChatDialog", viewName: VIEW, visible: false,
-            matchers: function (oDialog) { return !oDialog.isOpen(); },
+            matchers: function (oDialog) { return !oDialog.isOpen() && !oDialog.getModel("appData").getProperty("/dmPaneOpen"); },
             success: function () {
                 var aMine = aConvCalls.filter(function (c) { return c.method === "DELETE"; });
                 Opa5.assert.strictEqual(aMine.length, 1, "exactly one DELETE on conversations");

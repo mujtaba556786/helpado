@@ -13,7 +13,10 @@ async function getConversations(userId) {
                 h.hidden_at,
                 (SELECT COUNT(*) FROM direct_messages dm
                  WHERE dm.conversation_id = c.id AND dm.sender_id != ? AND dm.is_read = 0
-                   AND (h.hidden_at IS NULL OR dm.created_at > h.hidden_at)) AS unread_count
+                   AND (h.hidden_at IS NULL OR dm.created_at > h.hidden_at)) AS unread_count,
+                EXISTS (SELECT 1 FROM direct_messages dm2
+                 WHERE dm2.conversation_id = c.id
+                   AND (h.hidden_at IS NULL OR dm2.created_at > h.hidden_at)) AS has_messages
          FROM conversations c
          LEFT JOIN users u1 ON u1.id = c.participant_1
          LEFT JOIN users u2 ON u2.id = c.participant_2
@@ -33,6 +36,9 @@ async function getConversations(userId) {
             other_name: isP1 ? c.p2_name : c.p1_name,
             other_avatar: photoUrl(otherAvatar),
             last_message: c.last_message,
+            // last_message is NULL both for a chat nobody wrote in and for one whose
+            // last message was deleted; the list labels the two differently.
+            has_messages: !!c.has_messages,
             last_message_at: c.last_message_at,
             unread_count: c.unread_count
         };
