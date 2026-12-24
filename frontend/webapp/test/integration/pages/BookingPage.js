@@ -170,9 +170,7 @@ sap.ui.define([
                         searchOpenDialogs: true,
                         matchers: function (oDlg) { return oDlg.getId().indexOf("bookingDialog") >= 0; },
                         success: function (aDialogs) {
-                            // beginButton is re-parented into the dialog's footer toolbar,
-                            // so ask the dialog for it rather than matching by parent.
-                            var oSend = aDialogs[0].getBeginButton();
+                            var oSend = findIn(aDialogs[0], function (c) { return /bookingSendBtn$/.test(c.getId()); })[0];
                             Opa5.assert.ok(oSend && oSend.getVisible(), "Send Booking Request button is present");
                             oSend.firePress();
                         },

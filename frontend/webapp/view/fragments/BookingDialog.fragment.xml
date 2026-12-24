@@ -3,15 +3,15 @@
     xmlns:core="sap.ui.core">
 
     <Dialog id="bookingDialog"
-        class="hhDialogWithSubHeader" title="{i18n>bookAHelper}"
+        class="hhDialogWithSubHeader hhActionDialog" title="{i18n>bookAHelper}"
         stretch="{device>/system/phone}"
         contentWidth="38rem">
 
         <!-- Helper name pinned below header, never hidden -->
         <subHeader>
-            <Bar>
+            <Bar class="hhBookingFor">
                 <contentLeft>
-                    <Title text="{appData>/selectedProfile/name}" level="H5" class="sapUiTinyMarginBegin"/>
+                    <Title text="{appData>/selectedProfile/name}" level="H5"/>
                 </contentLeft>
             </Bar>
         </subHeader>
@@ -52,13 +52,17 @@
             </VBox>
         </content>
 
-        <beginButton>
-            <Button id="bookingSendBtn" type="Emphasized"
-                text="{= ${appData>/selectedProfile/accepts_bookings} === false ? ${i18n>messageAction} : ${i18n>sendBookingRequest} }" press="onConfirmBooking"/>
-        </beginButton>
-        <endButton>
-            <Button text="{i18n>cancel}" press="onCloseBooking"/>
-        </endButton>
+        <footer>
+            <Toolbar class="hhActionFooter">
+                <HBox renderType="Bare">
+                    <Button text="{i18n>cancel}" type="Default" press="onCloseBooking"/>
+                    <Button id="bookingSendBtn" type="Emphasized" press="onConfirmBooking"
+                        text="{= ${appData>/selectedProfile/accepts_bookings} === false ? ${i18n>messageAction} : ${i18n>bookingSendShort} }"
+                        tooltip="{= ${appData>/selectedProfile/accepts_bookings} === false ? ${i18n>messageAction} : ${i18n>sendBookingRequest} }"
+                        icon="{= ${appData>/selectedProfile/accepts_bookings} === false ? 'sap-icon://discussion' : 'sap-icon://paper-plane' }"/>
+                </HBox>
+            </Toolbar>
+        </footer>
 
     </Dialog>
 

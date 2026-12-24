@@ -200,7 +200,7 @@ sap.ui.define([
             check: function () { return document.querySelectorAll(".hhMsgItem .hhMsgName").length === 4; },
             success: function () {
                 var text = function (sSel) { return Array.prototype.map.call(document.querySelectorAll(".hhMsgItem " + sSel), function (e) { return e.textContent; }); };
-                Opa5.assert.deepEqual(text(".hhMsgName"), ["Sarah Martinez", "Lisa Chen", "Unknown user", "Unknown user"], "Every row has a name");
+                Opa5.assert.deepEqual(text(".hhMsgName"), ["Sarah Martinez", "Lisa Chen", "Deleted user", "Deleted user"], "Every row has a name");
                 Opa5.assert.deepEqual(text(".hhMsgPreview").slice(1), ["Message deleted", "hi", "No messages yet"], "A deleted message and an empty chat read differently");
                 var oText = document.querySelector(".hhMsgItem .hhMsgPreview"), oRow = document.querySelector(".hhMsgItem");
                 Opa5.assert.ok(oText.scrollWidth > oText.clientWidth, "The long preview is shortened");

@@ -1,21 +1,21 @@
 /**
- * The six hand-drawn category icons (img/*.svg) sit next to SAP icon-font
+ * The seven hand-drawn category icons (img/*.svg) sit next to SAP icon-font
  * glyphs on the dashboard tiles and must read as the same set:
  *
  *   - same whitespace: SAP glyphs fill 88-100% of their em box, so each SVG's
  *     ink must fill 85-100% of its viewBox in its larger dimension and be
  *     centred (they used to fill 62-90% and sit low, so a 26px SVG could look
  *     smaller than a 20px glyph — or bigger, depending on the drawing);
- *   - same colour: the .fiSvcIcon green #10b981, not a separate brand green;
- *   - details cut out (mask), never painted white on top, so hover — which
- *     turns the whole mark white — does not lose them.
+ *   - same colour: the brand green #1c7449, like .fiSvcIcon;
+ *   - same style: outlines of one line width, nothing filled. Hover turns every
+ *     painted pixel white, so a filled shape would lose its details.
  *
  * Measured on a canvas, the same way the dashboard renders them.
  */
 sap.ui.define([], function () {
     "use strict";
 
-    var ICONS = ["cleaning", "gardening", "eldercare", "nanny", "pet", "groceries"];
+    var ICONS = ["cleaning", "gardening", "eldercare", "nanny", "pet", "groceries", "other"];
     var N = 128;
 
     QUnit.module("img/*.svg — category icons match SAP glyph metrics");
@@ -34,7 +34,7 @@ sap.ui.define([], function () {
     }
 
     ICONS.forEach(function (sName) {
-        QUnit.test(sName + ".svg fills its box like a SAP glyph, centred, in the SAP green, with cut-out details", function (assert) {
+        QUnit.test(sName + ".svg fills its box like a SAP glyph, centred, mostly open", function (assert) {
             var done = assert.async();
             var oImg = new Image();
             oImg.onload = function () {
@@ -54,17 +54,15 @@ sap.ui.define([], function () {
             oImg.src = "../../img/" + sName + ".svg";
         });
 
-        QUnit.test(sName + ".svg source uses only the SAP green and masks its details", function (assert) {
-            var done = assert.async();
-            fetch("../../img/" + sName + ".svg").then(function (r) { return r.text(); }).then(function (sSvg) {
-                var aFills = (sSvg.match(/fill="#[0-9a-fA-F]{3,6}"/g) || []).map(function (s) { return s.slice(6, -1).toLowerCase(); });
-                var aPaint = aFills.filter(function (s) { return s !== "#fff" && s !== "#000"; });
-                assert.ok(aPaint.length > 0 && aPaint.every(function (s) { return s === "#10b981"; }),
-                    "every painted fill is #10b981 (got " + JSON.stringify(aPaint) + ")");
-                assert.ok(!/fill="#ffffff"/i.test(sSvg.replace(/<mask[\s\S]*?<\/mask>/, "")),
-                    "no white shape painted on top of the mark outside the mask");
-                assert.ok(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) \1"/.test(sSvg), "viewBox is square");
-                done();
+        QUnit.test(sName + ".svg is an outline in the brand green, as thick as the others", function (assert) {
+            return fetch("../../img/" + sName + ".svg").then(function (r) { return r.text(); }).then(function (sSvg) {
+                var oSvg = new DOMParser().parseFromString(sSvg, "image/svg+xml").documentElement, oG = oSvg.querySelector("g");
+                assert.strictEqual(oG.getAttribute("fill"), "none", "nothing is filled");
+                assert.strictEqual(oSvg.querySelectorAll("g [fill], g [stroke], mask").length, 0, "and no part is an exception");
+                assert.strictEqual(oG.getAttribute("stroke"), "#1c7449", "brand green");
+                var aBox = oSvg.getAttribute("viewBox").split(" ").map(Number), fLine = oG.getAttribute("stroke-width") / aBox[2];
+                assert.strictEqual(aBox[2], aBox[3], "viewBox is square");
+                assert.ok(fLine > 0.085 && fLine < 0.1, "line width " + (fLine * 100).toFixed(1) + "% of the box (SAP glyphs: about 9-10%)");
             });
         });
     });

@@ -3,8 +3,9 @@ sap.ui.define([
     "helphub/config",
     "sap/ui/core/format/DateFormat",
     "helphub/model/ServiceConstants",
-    "helphub/model/RelativeTime"
-], function(MessageToast, Config, DateFormat, ServiceConstants, RelativeTime) {
+    "helphub/model/RelativeTime",
+    "helphub/model/PersonName"
+], function (MessageToast, Config, DateFormat, ServiceConstants, RelativeTime, PersonName) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -59,13 +60,13 @@ sap.ui.define([
         _formatReviews: function(aRatings) {
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             return (aRatings || []).map(function(r) {
-                var sName     = r.reviewer_name || "Anonymous";
+                var sName     = r.reviewer_name ? PersonName.label(r.reviewer_name, oBundle) : "Anonymous";
                 var sInitials = r.reviewer_name
-                    ? (sName.split(" ").map(function(p) { return p[0] || ""; })
-                        .join("").substring(0, 2).toUpperCase() || "?")
+                    ? PersonName.initials(r.reviewer_name)   // a deleted account has none: the avatar shows a figure
                     : "AN";
 
                 return Object.assign({}, r, {
+                    reviewer_name:      sName,
                     reviewer_initials:  sInitials,
                     created_at_relative: RelativeTime.format(oBundle, r.created_at, 30)
                 });
@@ -238,7 +239,7 @@ sap.ui.define([
                 ? Object.assign({}, oKnown, { reviews: [] })
                 : {
                     id:          sProviderId,
-                    name:        oBooking.provider_name || "Provider",
+                    name:        PersonName.label(oBooking.provider_name, this.getOwnerComponent().getModel("i18n").getResourceBundle()),
                     serviceType: oBooking.service || "",
                     reviews:     []
                   };
@@ -292,9 +293,7 @@ sap.ui.define([
         },
 
         formatInitials: function (sName) {
-            return String(sName || "").trim().split(/\s+/)
-                .map(function (p) { return p.charAt(0); })
-                .join("").substring(0, 2).toUpperCase();
+            return PersonName.initials(sName);
         },
 
         formatBio: function (sBio) {

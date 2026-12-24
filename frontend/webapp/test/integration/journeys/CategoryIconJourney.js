@@ -20,7 +20,7 @@ sap.ui.define([
 ], function (opaTest, Opa5, ServiceConstants, DashboardPage, TasksPage, BookingPage, MockServer) {
     "use strict";
 
-    var GREEN = "rgb(16, 185, 129)";   // #10b981, the colour the SVGs are drawn in
+    var GREEN = "rgb(28, 116, 73)";   // #1c7449, the brand green and the colour the SVGs are drawn in
 
     QUnit.module("Category icons — one set in every picker", {
         before: function () { MockServer.start(); },

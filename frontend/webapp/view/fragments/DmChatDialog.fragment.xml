@@ -13,14 +13,16 @@
         <customHeader>
             <Bar>
                 <contentLeft>
-                    <Button icon="sap-icon://nav-back" type="Transparent" press="onCloseDmChat"/>
+                    <Button id="dmChatBackBtn" icon="sap-icon://nav-back" tooltip="{i18n>back}" type="Transparent" press="onCloseDmChat"/>
                 </contentLeft>
                 <contentMiddle>
                     <Title text="{appData>/currentDmOtherName}"/>
                 </contentMiddle>
                 <contentRight>
                     <Button id="dmChatMenuBtn" icon="sap-icon://overflow" tooltip="{i18n>chatOptions}" type="Transparent" press="onDmChatMenu"/>
-                    <Button icon="sap-icon://decline" tooltip="{i18n>close}" type="Transparent" press="onCloseDmChat"/>
+                    <!-- On a phone the back arrow is the one way out. -->
+                    <Button id="dmChatCloseBtn" icon="sap-icon://decline" tooltip="{i18n>close}" type="Transparent" press="onCloseDmChat"
+                        visible="{= !${device>/system/phone} }" class="sapUiHideOnPhone"/>
                 </contentRight>
             </Bar>
         </customHeader>
@@ -62,6 +64,7 @@
                                     <VBox class="hhBubble">
                                         <customData>
                                             <core:CustomData key="hhown" value="{appData>isOwnStr}" writeToDom="true"/>
+                                            <core:CustomData key="hhgone" value="{appData>removedStr}" writeToDom="true"/>
                                         </customData>
                                         <!-- class="{= }" renders nothing in UI5; the removed state is a
                                              DOM attribute styled by .hhBubble .sapMText[data-hhremoved="true"]. -->
@@ -76,7 +79,7 @@
                                             <Text text="{appData>time}" class="hhBubbleMeta"/>
                                             <Text text="{appData>ticks}"
                                                 tooltip="{appData>tickTooltip}"
-                                                visible="{appData>isOwn}"
+                                                visible="{= ${appData>isOwn} &amp;&amp; ${appData>removedStr} !== 'true' }"
                                                 class="hhBubbleMeta sapUiTinyMarginBegin"/>
                                         </HBox>
                                     </VBox>

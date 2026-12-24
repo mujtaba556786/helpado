@@ -33,6 +33,6 @@ sap.ui.define([], function () {
         { name: "Tutoring",    icon: "sap-icon://education",         key: "serviceTutoring",   color: "#fef9c3", is_hero: false },
         // Catch-all for requests that fit none of the above. Always last so it
         // reads as a fallback rather than a peer of the real categories.
-        { name: "Other",       icon: "sap-icon://puzzle",            key: "serviceOther",      color: "#e5e7eb", is_hero: false }
+        { name: "Other",       icon: "sap-icon://puzzle",            key: "serviceOther",      color: "#e5e7eb", is_hero: false, img: "img/other.svg" }
     ];
 });

@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/m/MessageToast",
     "helphub/config",
     "helphub/model/RelativeTime",
-    "sap/ui/Device"
-], function (MessageToast, Config, RelativeTime, Device) {
+    "sap/ui/Device",
+    "helphub/model/PersonName"
+], function (MessageToast, Config, RelativeTime, Device, PersonName) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -524,12 +525,11 @@ sap.ui.define([
             // message may be missing or deleted; neither may leave a blank row.
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             aAll = aAll.map(function (c) {
-                var sName = (c.other_name || "").trim();
                 return Object.assign({}, c, {
-                    _name: sName || oBundle.getText("msgUnknownUser"),
+                    _name: PersonName.label(c.other_name, oBundle),
                     _preview: c.last_message || oBundle.getText(c.has_messages ? "dmMessageDeleted" : "noMessagesYet"),
                     _muted: c.last_message ? "false" : "true",
-                    _initials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase(),
+                    _initials: PersonName.initials(c.other_name),
                     _pinned: aPinned.indexOf(String(c.id)) !== -1
                 });
             });

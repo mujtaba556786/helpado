@@ -6,7 +6,7 @@ xmlns:l="sap.ui.layout"
     xmlns:data="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
     displayBlock="true">
 
-    <NavContainer id="navContainer">
+    <NavContainer id="navContainer" navigate="onHomeShown">
 
         <!-- PAGE 1: CATEGORY SELECTION -->
         <!-- Each tab brings its own scroll area; the page scrolling as well made two. -->

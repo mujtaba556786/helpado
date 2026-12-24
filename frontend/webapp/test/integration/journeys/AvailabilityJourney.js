@@ -55,7 +55,8 @@ sap.ui.define([
             ctrl(d).onBookingSlotChange();
         });
     }
-    function send(When) { inForm(When, function (d) { d.getBeginButton().firePress(); }); }
+    function sendBtn(d) { return d.findAggregatedObjects(true, function (c) { return /bookingSendBtn$/.test(c.getId()); })[0]; }
+    function send(When) { inForm(When, function (d) { sendBtn(d).firePress(); }); }
 
     opaTest("Card and profile: a helper on a break shows Unavailable, and Message instead of Book", function (Given, When, Then) {
         helpers([helper("Anna"), helper("Pausa", { accepts_bookings: false })]);
@@ -117,14 +118,14 @@ sap.ui.define([
         start(Given);
         openCleaning(When);
         onCard(When, "Anna", "sap-icon://appointment-2");
-        inForm(When, function (d) { Opa5.assert.strictEqual(d.getBeginButton().getText(), "Send Booking Request"); helpers([helper("Anna", { accepts_bookings: false })]); });
+        inForm(When, function (d) { Opa5.assert.strictEqual(sendBtn(d).getText(), "Send Request"); helpers([helper("Anna", { accepts_bookings: false })]); });
         pick(When, weekday(1), "09:00");
         send(When);
         var fn = function (d) {
             Opa5.assert.ok(/not taking bookings/.test(d.getDomRef().textContent) && !Array.prototype.some.call(document.querySelectorAll(".sapMMessageToast"), function (e) { return /server text/.test(e.textContent); }), "Explained in the user's language");
-            Opa5.assert.strictEqual(d.getBeginButton().getText(), "Message", "The main button is Message now");
+            Opa5.assert.strictEqual(sendBtn(d).getText(), "Message", "The main button is Message now");
         };
-        fn.until = function (d) { return d.getBeginButton().getText() === "Message" && /not taking bookings/.test(d.getDomRef().textContent); };
+        fn.until = function (d) { return sendBtn(d).getText() === "Message" && /not taking bookings/.test(d.getDomRef().textContent); };
         inForm(Then, fn, "The form did not notice");
         Then.waitFor({ id: "searchPage", viewName: VIEW, searchOpenDialogs: false, visible: false, check: function () { var c = cardButtons("Anna"); return c && c.buttons[0] === "Message"; },
             success: function () { Opa5.assert.ok(true, "The card behind it followed"); }, errorMessage: "The card still says Book" });

@@ -11,9 +11,10 @@ sap.ui.define([
     "helphub/config",
     "sap/ui/core/format/DateFormat",
     "sap/m/GroupHeaderListItem",
-    "helphub/model/BookingRules"
-], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem, Rules) {
+    "helphub/model/BookingRules",
+    "helphub/model/PersonName"
+], function (MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
+            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem, Rules, PersonName) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -281,7 +282,7 @@ sap.ui.define([
 
             MessageBox.confirm(
                 oBundle.getText("markCompletedConfirm",
-                    [oBooking.provider_name || oBundle.getText("bookingTheHelper")]), {
+                    [PersonName.known(oBooking.provider_name) || oBundle.getText("bookingTheHelper")]), {
                 title: oBundle.getText("markCompleted"),
                 actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
                 emphasizedAction: MessageBox.Action.OK,
@@ -454,14 +455,14 @@ sap.ui.define([
                 var bIsHelper = String(b.provider_id) === sUserId;
                 var bPast = this._isBookingPast(b);
                 var bExpired = this._isBookingExpired(b);
-                var sName = ((bIsHelper ? b.customer_name : b.provider_name) || "").trim();
+                var sName = bIsHelper ? b.customer_name : b.provider_name;
                 return Object.assign({}, b, {
                     // The card always showed provider_name, so a helper looking at
                     // her own schedule saw her own name on every booking and had no
                     // idea who had booked her. Show the other party instead.
-                    counterpartName: sName || oBundle.getText("msgUnknownUser"),
+                    counterpartName: PersonName.label(sName, oBundle),
                     counterpartAvatar: (bIsHelper ? b.customer_avatar : b.provider_avatar) || "",
-                    counterpartInitials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase(),
+                    counterpartInitials: PersonName.initials(sName),
                     // The button opens the helper's profile. On a booking I received
                     // that is my own, which is not what "Profile" beside a customer means.
                     canViewProfile: !bIsHelper && !!b.provider_id,
@@ -577,13 +578,12 @@ sap.ui.define([
                 .sort(function (x, y) { return fnKey(x) < fnKey(y) ? -1 : 1; })[0];
             if (!b) { return null; }
             var bIsHelper = String(b.provider_id) === String(sUserId);
-            var sName = ((bIsHelper ? b.customer_name : b.provider_name) || "").trim() ||
-                this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("msgUnknownUser");
+            var sName = bIsHelper ? b.customer_name : b.provider_name;
             return {
                 when: this._formatBookingWhen(b),
-                who: [sName, this.formatServiceList(b.service), this.formatStatusLabel(b.status)].filter(Boolean).join(" \u00b7 "),
+                who: [PersonName.label(sName, this.getOwnerComponent().getModel("i18n").getResourceBundle()), this.formatServiceList(b.service), this.formatStatusLabel(b.status)].filter(Boolean).join(" \u00b7 "),
                 avatar: (bIsHelper ? b.customer_avatar : b.provider_avatar) || "",
-                initials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase()
+                initials: PersonName.initials(sName)
             };
         },
 
