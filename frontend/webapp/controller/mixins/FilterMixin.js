@@ -1,4 +1,4 @@
-sap.ui.define([], function () {
+sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
     "use strict";
 
     return {
@@ -97,7 +97,7 @@ sap.ui.define([], function () {
         _refreshCurrentFilters: function () {
             var oModel = this.getModel("appData");
             var sCategory = oModel.getProperty("/selectedCategoryName");
-            if (sCategory) {
+            if (sCategory || oModel.getProperty("/searchAll")) {
                 var aFiltered = this._applyFiltersForService(sCategory);
                 oModel.setProperty("/filteredProviders", aFiltered);
                 this._updateProviderMarkers(aFiltered);
@@ -122,7 +122,7 @@ sap.ui.define([], function () {
 
             var aFiltered = aAll.filter(function (p) {
                 var aCategories = (p.serviceType || '').split(',').map(function (s) { return s.trim(); });
-                if (aCategories.indexOf(sServiceName) < 0) { return false; }
+                if (sServiceName && aCategories.indexOf(sServiceName) < 0) { return false; }
 
                 var fDist = that._calculateDistanceKm(oUserLoc, { lat: p.lat, lng: p.lng });
                 // Hard ceiling: never show anyone more than 100 km from the user's home,
@@ -183,8 +183,17 @@ sap.ui.define([], function () {
             return aFiltered;
         },
 
+        /** Home search: a word for a category opens it, anything else searches all helpers. */
+        onHomeSearch: function (oEvent) {
+            var sText = (oEvent.getParameter("query") || "").trim();
+            if (!sText || oEvent.getParameter("clearButtonPressed")) { return; }
+            var oModel = this.getModel("appData");
+            var oSvc = CategorySearch.find(sText, oModel.getProperty("/services"));
+            this._navigateToResults(oSvc || { name: "" }, oSvc ? "" : sText);
+        },
+
         onHelperSearch: function (oEvent) {
-            var sQuery = oEvent.getParameter("query") || oEvent.getParameter("value") || "";
+            var sQuery = oEvent.getParameter("query") || oEvent.getParameter("newValue") || "";   // Enter / typing
             this.getModel("appData").setProperty("/searchQuery", sQuery.trim().toLowerCase());
             this._refreshCurrentFilters();
         },

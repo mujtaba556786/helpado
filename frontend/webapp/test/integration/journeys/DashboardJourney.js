@@ -60,7 +60,7 @@ sap.ui.define([
         Then.waitFor({
             id: "activityStrip", viewName: "helphub.view.Dashboard",
             visible: false,
-            check: function (oStrip) { return oStrip.getModel("appData").getProperty("/homeActivity/helpers") === 0; },
+            check: function (oStrip) { var m = oStrip.getModel("appData"); return !!m && m.getProperty("/homeActivity/helpers") === 0; },
             success: function (oStrip) { Opa5.assert.strictEqual(oStrip.getVisible(), false, "strip hidden with 0 helpers"); },
             errorMessage: "Activity strip control not found"
         });

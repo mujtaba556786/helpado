@@ -29,10 +29,14 @@ sap.ui.define([
     function isWide() { return window.innerWidth >= 1024; }
 
     opaTest("Home: nav labels are complete, and every category can be reached", function (Given, When, Then) {
+        // The test page gives the app 80% of the window; a 390px phone would be measured at 312px.
+        var oStyle = document.createElement("style");
+        oStyle.textContent = ".sapUiOpaComponent { margin-left: 0 !important; width: 100% !important; }";
+        document.head.appendChild(oStyle);
         start(Given);
         Then.waitFor({
             id: "dashboardPage", viewName: VIEW,
-            check: function () { return document.querySelectorAll(".fiSvcCard").length >= 10; },
+            check: function () { return document.querySelectorAll(".fiSvcCard").length >= 10 && !!document.querySelector("[id$='homeNextBooking'] .sapMTitle"); },
             success: function () {
                 document.querySelectorAll(".hhBottomNav .sapMBtnContent").forEach(function (el) {
                     // Cut off = the text is wider than its box AND the box cannot grow any further.
@@ -47,8 +51,10 @@ sap.ui.define([
                     Opa5.assert.ok(rect(aTiles[0]).width <= 260, "Tiles keep a normal width");
                 } else if (window.innerHeight >= 800) {
                     Opa5.assert.ok(aTiles.every(function (t) { return rect(t).bottom <= oNav.top; }),
-                        "All " + aTiles.length + " categories are visible without scrolling");
+                        "All " + aTiles.length + " categories are visible without scrolling, even below a booking (" +
+                        Math.round(Math.max.apply(null, aTiles.map(function (t) { return rect(t).bottom; }))) + " / " + Math.round(oNav.top) + ")");
                 }
+                oStyle.remove();
             }
         });
         Then.iTeardownMyUIComponent();
@@ -380,15 +386,61 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
+    opaTest("My profile: leaving with unsaved changes asks first, and discarding brings the old values back", function (Given, When, Then) {
+        var oBefore;
+        function back() {
+            When.waitFor({ id: "editPage", viewName: VIEW, success: function (p) { p.fireNavButtonPress(); } });
+        }
+        function sheet(sClass) {
+            When.waitFor({
+                controlType: "sap.m.Button", searchOpenDialogs: true,
+                matchers: function (b) { return b.hasStyleClass(sClass); },
+                actions: new Press(), errorMessage: "The question did not appear"
+            });
+        }
+        function onPage(sPage, sMsg, fn) {
+            Then.waitFor({
+                id: "navContainer", viewName: VIEW,
+                check: function (n) { return n.getCurrentPage().getId().indexOf(sPage) > 0 && !document.querySelector(".sapMDialogOpen"); },
+                success: function (n) { Opa5.assert.ok(true, sMsg); if (fn) { fn(n.getModel("appData")); } },
+                errorMessage: sMsg
+            });
+        }
+        start(Given);
+        When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
+        onPage("editPage", "The form opens");
+        back();
+        onPage("dashboardPage", "Without changes it closes with no question");
+        When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
+        onPage("editPage", "The form opens again", function (m) {
+            oBefore = JSON.stringify([m.getProperty("/user/name"), m.getProperty("/user/address"), m.getProperty("/user/rate")]);
+            m.setProperty("/user/name", "Somebody Else");
+            m.setProperty("/user/address/city", "Elsewhere");
+            m.setProperty("/user/rate", "99");
+        });
+        back();
+        sheet("hhSheetCancelBtn");
+        onPage("editPage", "'Keep editing' stays, with the changes", function (m) {
+            Opa5.assert.strictEqual(m.getProperty("/user/name"), "Somebody Else", "The typed name is still there");
+        });
+        back();
+        sheet("hhSheetConfirmBtn");
+        onPage("dashboardPage", "'Discard' leaves", function (m) {
+            Opa5.assert.strictEqual(JSON.stringify([m.getProperty("/user/name"), m.getProperty("/user/address"), m.getProperty("/user/rate")]), oBefore, "Name, address and price are as before");
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
     opaTest("Settings: account comes first, and signing out leads to the login page", function (Given, When, Then) {
         start(Given);
         When.waitFor({ id: "headerAvatar", viewName: VIEW, actions: new Press() });
         When.waitFor({ id: "editPage", viewName: VIEW, success: function (p) {
             p.getHeaderContent().filter(function (b) { return b.getIcon() === "sap-icon://action-settings"; })[0].firePress();
         } });
-        Then.waitFor({ id: "settingsDialog", viewName: VIEW, check: function (d) { return d.isOpen(); }, success: function (d) {
+        Then.waitFor({ id: "settingsDialog", viewName: VIEW, check: function (d) { return d.isOpen() && d.oPopup.getOpenState() === "OPEN"; }, success: function (d) {
             var aRows = d.findAggregatedObjects(true, function (o) { return o.isA("sap.m.CustomListItem"); }).map(function (o) { return o.getId().split("--").pop(); });
             Opa5.assert.deepEqual(aRows.slice(0, 2), ["blockedUsersRow", "signOutRow"], "Account is on top");
+            Opa5.assert.ok(!d.getDomRef().querySelector(".sapMLIB:focus, .sapMBtn:focus"), "No row is framed on opening");
             Opa5.assert.strictEqual(aRows[aRows.length - 1], "deleteAccountRow", "Deleting the account stays last");
         } });
         Then.waitFor({ id: "signOutRow", viewName: VIEW, success: function (o) {

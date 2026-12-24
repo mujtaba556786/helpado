@@ -452,7 +452,7 @@ sap.ui.define([
             var sDay = iDays === 0 ? oBundle.getText("msgToday")
                      : iDays === 1 ? oBundle.getText("taskDueTomorrow")
                      : DateFormat.getDateInstance({ format: dDay.getFullYear() === dToday.getFullYear() ? "MMMEd" : "yMMMEd" }).format(dDay);
-            return oBooking.scheduled_time ? sDay + ", " + oBooking.scheduled_time : sDay;
+            return oBooking.scheduled_time ? sDay + ", " + String(oBooking.scheduled_time).replace(/^(\d\d:\d\d):\d\d$/, "$1") : sDay;
         },
 
         groupBookings: function (oContext) {
@@ -480,9 +480,35 @@ sap.ui.define([
                         oModel.setProperty("/upcomingBookings", oData.bookings);
                         oModel.setProperty("/bookingCount", oData.newCount || 0);
                         this._applyBookingFilter();
+                        oModel.setProperty("/home/nextBooking", this._nextBooking(oData.bookings, sUserId));
                     }
                 }.bind(this))
                 .catch(function() { /* keep empty */ });
+        },
+
+        /** The first booking still ahead, as the home screen shows it; null without one. */
+        _nextBooking: function(aBookings, sUserId) {
+            var fnKey = function (b) { return String(b.scheduled_date).substring(0, 10) + " " + (b.scheduled_time || ""); };
+            var b = (aBookings || []).filter(function (o) { return o.scheduled_date && !this._isBookingPast(o); }, this)
+                .sort(function (x, y) { return fnKey(x) < fnKey(y) ? -1 : 1; })[0];
+            if (!b) { return null; }
+            var bIsHelper = String(b.provider_id) === String(sUserId);
+            var sName = ((bIsHelper ? b.customer_name : b.provider_name) || "").trim() ||
+                this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("msgUnknownUser");
+            return {
+                when: this._formatBookingWhen(b),
+                who: [sName, this.formatServiceList(b.service), this.formatStatusLabel(b.status)].filter(Boolean).join(" \u00b7 "),
+                avatar: (bIsHelper ? b.customer_avatar : b.provider_avatar) || "",
+                initials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase()
+            };
+        },
+
+        onOpenNextBooking: function() {
+            var oModel = this.getModel("appData");
+            oModel.setProperty("/bookingStatusFilter", "all");
+            this._applyBookingFilter();
+            oModel.setProperty("/currentTab", "mySchedule");
+            this._markBookingsSeen();
         },
 
         _markBookingsSeen: function() {
