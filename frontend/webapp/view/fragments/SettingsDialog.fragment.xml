@@ -7,7 +7,8 @@
         title="{i18n>settingsTab}"
         verticalScrolling="true"
         stretch="{device>/system/phone}"
-        contentWidth="38rem">
+        contentWidth="38rem"
+        initialFocus="settingsAppName">
 
         <content>
             <VBox>
@@ -199,7 +200,7 @@
                              margin pushed this column to 48..395 instead of 32..379, so its
                              centred children sat 16px right of the panel's centre. -->
                         <VBox alignItems="Center" width="auto" class="sapUiSmallMargin">
-                            <Title text="Helpado" level="H4" class="sapUiTinyMarginBottom"/>
+                            <Title id="settingsAppName" text="Helpado" level="H4" class="sapUiTinyMarginBottom"/>
                             <Text text="{i18n>aboutTagline}" wrapping="true" textAlign="Center"
                                   class="grayText"/>
                             <ObjectStatus text="{appData>/appVersionLabel}" state="Success" class="sapUiTinyMarginTop"/>

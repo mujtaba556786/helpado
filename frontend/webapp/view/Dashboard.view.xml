@@ -38,8 +38,8 @@ xmlns:l="sap.ui.layout"
                 <ScrollContainer vertical="true" horizontal="false" height="100%"
                     visible="{= ${appData>/currentTab} === 'findHelp'}">
                     <VBox class="fiTabContent">
-                        <Title text="{i18n>howCanWeHelp}" level="H2" class="fiPageTitle"/>
-                        <Text text="{i18n>chooseService}" class="fiPageSubtitle"/>
+                        <Title text="{i18n>howCanWeHelp}" level="H2" wrapping="true" class="fiPageTitle"/>
+                        <SearchField id="homeSearch" placeholder="{i18n>homeSearchPlaceholder}" search="onHomeSearch" width="100%" class="fiHomeSearch"/>
 
                         <!-- Activity strip: live marketplace pulse -->
                         <HBox id="activityStrip" class="fiActivityStrip" justifyContent="Start" wrap="Wrap"
@@ -59,6 +59,17 @@ xmlns:l="sap.ui.layout"
                                 <core:Icon src="sap-icon://accept" class="fiActivityIcon"/>
                                 <Text text="{appData>/homeActivity/activeInLabel}" class="fiActivityText"/>
                             </HBox>
+                        </HBox>
+
+                        <!-- What is next for me; hidden without an upcoming booking -->
+                        <HBox id="homeNextBooking" renderType="Bare" class="hhFormCard fiNextBooking" visible="{= !!${appData>/home/nextBooking} }">
+                            <Avatar src="{appData>/home/nextBooking/avatar}" initials="{appData>/home/nextBooking/initials}" displaySize="S" decorative="true" class="hhMsgAvatar"/>
+                            <VBox renderType="Bare" class="hhTaskMain">
+                                <Text text="{i18n>homeNextBooking}" class="hhTaskMeta"/>
+                                <Title text="{appData>/home/nextBooking/when}" level="H4" wrapping="true"/>
+                                <Text text="{appData>/home/nextBooking/who}" class="hhTaskMeta"/>
+                            </VBox>
+                            <Button icon="sap-icon://navigation-right-arrow" type="Transparent" tooltip="{i18n>mySchedule}" press="onOpenNextBooking"/>
                         </HBox>
 
                         <!-- Primary CTA: shifts app from directory to marketplace -->
@@ -93,6 +104,31 @@ xmlns:l="sap.ui.layout"
                                 </CustomListItem>
                             </items>
                         </FlexBox>
+
+                        <!-- Open tasks of other people that can still be done; hidden without any -->
+                        <VBox id="homeTasks" renderType="Bare" class="fiHomeTasks" visible="{= ${appData>/home/tasks}.length > 0 }">
+                            <HBox justifyContent="SpaceBetween" alignItems="Center">
+                                <Title text="{appData>/home/tasksTitle}" level="H3"/>
+                                <Link text="{i18n>homeAllTasks}" press="onOpenAllTasks"/>
+                            </HBox>
+                            <List id="homeTaskList" items="{appData>/home/tasks}" showSeparators="None" class="hhHomeTaskList">
+                                <CustomListItem type="Active" press="onTaskPress" class="fiHomeTaskItem">
+                                    <HBox renderType="Bare" class="hhTaskCard">
+                                        <Avatar src="{path:'appData>category', formatter:'.formatTaskIcon'}" displayShape="Square" displaySize="S"
+                                            imageFitType="Contain" decorative="true" class="hhTaskIcon"/>
+                                        <VBox renderType="Bare" class="hhTaskMain">
+                                            <HBox renderType="Bare" class="hhTaskCardTop">
+                                                <Title text="{appData>title}" level="H4" wrapping="true" class="hhTaskTitle"/>
+                                                <Text text="{path:'appData>budget', formatter:'.formatTaskBudget'}" wrapping="false" class="hhTaskPrice">
+                                                    <customData><core:CustomData key="hhopen" writeToDom="true" value="{= ${appData>budget} > 0 ? 'false' : 'true' }"/></customData>
+                                                </Text>
+                                            </HBox>
+                                            <Text text="{appData>facts}" class="hhTaskMeta"/>
+                                        </VBox>
+                                    </HBox>
+                                </CustomListItem>
+                            </List>
+                        </VBox>
                     </VBox>
                 </ScrollContainer>
 
@@ -482,7 +518,7 @@ xmlns:l="sap.ui.layout"
 
                     <!-- ── Search and filters, one compact block ── -->
                     <VBox class="hhExpertFilters">
-                        <SearchField id="helperSearch"
+                        <SearchField id="helperSearch" value="{appData>/searchText}"
                             placeholder="{i18n>searchByNameOrSkill}"
                             search="onHelperSearch"
                             liveChange="onHelperSearch"

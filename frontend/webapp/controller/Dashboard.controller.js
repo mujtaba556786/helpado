@@ -307,7 +307,9 @@ sap.ui.define([
             // The panels live on the dashboard page; the menu is on the search page too.
             var oNav = this.byId("navContainer"), oHome = this.byId("dashboardPage");
             if (oNav && oHome && oNav.getCurrentPage() !== oHome) { oNav.backToPage(oHome.getId()); }
-            if (sKey === "mySchedule") {
+            if (sKey === "findHelp") {
+                this._refreshHomeTasks();   // the position may be known by now
+            } else if (sKey === "mySchedule") {
                 this._markBookingsSeen();
             } else if (sKey === "messages") {
                 this._loadConversations();
@@ -430,7 +432,7 @@ sap.ui.define([
                         var sCategory = oModel.getProperty("/selectedCategoryName");
                         var oNav = that.byId("navContainer");
                         var bOnResults = oNav && oNav.getCurrentPage && oNav.getCurrentPage() === that.byId("searchPage");
-                        if (sCategory && bOnResults && that._applyFiltersForService) {
+                        if ((sCategory || oModel.getProperty("/searchAll")) && bOnResults && that._applyFiltersForService) {
                             var aFiltered = that._applyFiltersForService(sCategory);
                             oModel.setProperty("/filteredProviders", aFiltered);
                             if (that._updateProviderMarkers) { that._updateProviderMarkers(aFiltered); }
@@ -608,6 +610,7 @@ sap.ui.define([
                 }
             });
             window.HelpadoStorage.clear();
+            oModel.setProperty("/home", { nextBooking: null, tasks: [], tasksTitle: "" });
             this._endDmChat(true);   // no private messages left for whoever signs in next
             oModel.setProperty("/isLoggedIn", false);
             this.getOwnerComponent().getRouter().navTo("login", {}, true);
@@ -658,15 +661,21 @@ sap.ui.define([
             }, 450);
         },
 
-        _navigateToResults: function(oService) {
+        /** @param {object} oService name "" means every category @param {string} [sText] typed on the home screen */
+        _navigateToResults: function(oService, sText) {
             var oModel = this.getModel("appData");
             if (!oModel) { return; }
+
+            // A new search starts clean; the last one's text used to go on filtering.
+            oModel.setProperty("/searchText", sText || "");
+            oModel.setProperty("/searchQuery", (sText || "").toLowerCase());
+            oModel.setProperty("/searchAll", !oService.name);
 
             oModel.setProperty("/selectedCategoryName", oService.name);
             // Heading uses the localised tile label, not the backend key ("Transport").
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             oModel.setProperty("/helpersNearbyHeading",
-                oBundle.getText("helpersNearbyHeading", [oService.label || oService.name]));
+                oService.name ? oBundle.getText("helpersNearbyHeading", [oService.label || oService.name]) : oBundle.getText("helpersAllHeading"));
 
             var aFiltered = this._applyFiltersForService(oService.name);
             oModel.setProperty("/filteredProviders", aFiltered);
@@ -696,7 +705,34 @@ sap.ui.define([
 
             oModel.setProperty("/stateOptions", CountryStates.getStates(sCountry));
 
+            this._oProfileBefore = this._profileForm();
             this.byId("navContainer").to(this.byId("editPage"));
+        },
+
+        _aProfileKeys: ["name", "phone", "languages", "bio", "serviceCategories", "rate", "years", "availability", "availabilityFlags", "address"],
+
+        /** A copy of what the form edits. The fields write straight into /user. */
+        _profileForm: function() {
+            var oUser = this.getModel("appData").getProperty("/user") || {}, oCopy = {};
+            this._aProfileKeys.forEach(function(k) { oCopy[k] = oUser[k]; });
+            return JSON.parse(JSON.stringify(oCopy));
+        },
+
+        /** Compared as text: a number field turns 22 into "22", a list may come back in another order. */
+        _isProfileChanged: function() {
+            var oOld = this._oProfileBefore, oNew = oOld && this._profileForm();
+            function text(v) {
+                return Array.isArray(v) ? v.slice().sort().join() :
+                    v && typeof v === "object" ? Object.keys(v).sort().map(function(k) { return k + "=" + (v[k] || ""); }).join() : String(v || "");
+            }
+            return !!oOld && this._aProfileKeys.some(function(k) { return text(oOld[k]) !== text(oNew[k]); });
+        },
+
+        _discardProfile: function() {
+            var oModel = this.getModel("appData"), oOld = this._oProfileBefore;
+            this._aProfileKeys.forEach(function(k) { oModel.setProperty("/user/" + k, oOld[k]); });
+            oModel.setProperty("/validation", {});
+            this._oProfileBefore = null;
         },
 
         onAvailabilityToggle: function(oEvent) {
@@ -806,6 +842,17 @@ sap.ui.define([
             var oNavContainer  = this.byId("navContainer");
             var sCurrentPageId = oNavContainer.getCurrentPage().getId();
 
+            if (sCurrentPageId.includes("editPage") && this._isProfileChanged()) {
+                var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+                this._confirmSheet({
+                    id: "discardProfile",
+                    title: oBundle.getText("discardTitle"), text: oBundle.getText("discardText"),
+                    confirmText: oBundle.getText("discardYes"), cancelText: oBundle.getText("discardNo"),
+                    onConfirm: function() { this._discardProfile(); oNavContainer.back(); }.bind(this)
+                });
+                return;
+            }
+
             if (!sCurrentPageId.includes("dashboardPage")) {
                 oNavContainer.back();
             } else {
@@ -891,6 +938,7 @@ sap.ui.define([
                         this._refreshCurrentFilters();
                     }
 
+                    this._oProfileBefore = null;   // saved, nothing to lose
                     this.onNavBack();
                 } else {
                     MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle()

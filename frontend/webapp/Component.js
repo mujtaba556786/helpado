@@ -315,7 +315,8 @@ sap.ui.define([
                     })[0];
                     if (oNav && oNav.getCurrentPage() &&
                         oNav.getCurrentPage().getId().indexOf("dashboardPage") === -1) {
-                        oNav.back();
+                        // The same as the arrow on the page, which asks about unsaved changes.
+                        oNav.getCurrentPage().fireNavButtonPress();
                         return;
                     }
                     var iNow = Date.now();

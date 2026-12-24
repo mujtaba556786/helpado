@@ -39,9 +39,45 @@ sap.ui.define([
                         oModel.setProperty("/openTaskCount", oData.tasks.length || 0);
                         this._updateTaskMarkers(oData.tasks);
                         this._applyTaskFilters();
+                        if (!sSearch && !sCategory) { this._refreshHomeTasks(oData.tasks); }
                     }
                 }.bind(this))
                 .catch(function() { /* silent */ });
+        },
+
+        /**
+         * Up to three open tasks of other people for the home screen, never overdue
+         * ones. "Near you" only when the position is known: then within 50 km, nearest
+         * first. Otherwise just the newest.
+         */
+        _refreshHomeTasks: function(aTasks) {
+            var oModel = this.getModel("appData");
+            if (aTasks) { this._aHomeTasks = aTasks; }
+            var sUserId = String(oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id") || "");
+            var oLoc = oModel.getProperty("/user/location");
+            var aOpen = (this._aHomeTasks || []).filter(function(t) {
+                return t.status === "open" && String(t.poster_id) !== sUserId && !this._isTaskOverdue(t.task_date, t.status);
+            }, this).map(function(t) {
+                var bPlaced = !!oLoc && t.lat != null && t.lng != null;
+                return Object.assign({}, t, {
+                    km: bPlaced ? this._calculateDistanceKm(oLoc, { lat: t.lat, lng: t.lng }) : null,
+                    facts: [this.formatServiceList(t.category), bPlaced ? this.formatDistance(t) : t.location, this.formatTaskWhen(t.task_date, t.status)].filter(Boolean).join(" \u00b7 ")
+                });
+            }, this);
+            if (oLoc) {
+                aOpen = aOpen.filter(function(t) { return t.km !== null && t.km <= 50; }).sort(function(a, b) { return a.km - b.km; });
+            } else {
+                aOpen.sort(function(a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
+            }
+            oModel.setProperty("/home/tasksTitle", this._taskText(oLoc ? "homeTasksNear" : "homeTasksNew"));
+            oModel.setProperty("/home/tasks", aOpen.slice(0, 3));
+        },
+
+        onOpenAllTasks: function() {
+            var oModel = this.getModel("appData");
+            oModel.setProperty("/taskViewMode", "browse");
+            oModel.setProperty("/currentTab", "tasks");
+            this._loadTasksFeed();
         },
 
         _loadMyTasks: function() {

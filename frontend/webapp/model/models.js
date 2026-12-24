@@ -257,6 +257,9 @@ sap.ui.define([
         },
 
         searchQuery: "",
+        searchText: "",
+        searchAll: false,          // helpers of every category, from the home search
+        home: { nextBooking: null, tasks: [], tasksTitle: "" },
 
         // onboarding
         onboarding: { step: 1, interests: [] },

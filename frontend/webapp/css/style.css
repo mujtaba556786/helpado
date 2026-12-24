@@ -751,14 +751,20 @@ header .sapMBar .sapMFlexItem {
 .hhTaskApplicantActions > .sapMBtn { flex: 1 1 0; min-width: 0; }
 
 /* ── Find Help tab ────────────────────────────────────────────── */
-.fiTabContent   { padding: 24px 16px 0; }
+.fiTabContent   { padding: 24px 16px 80px; }
 .fiPageTitle    { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 6px; line-height: 1.2; }
-.fiPageSubtitle { font-size: 14px; margin: 0 0 12px; line-height: 1.5; }
+.fiHomeSearch.sapMSF { margin: 8px 0 12px; }
+.fiNextBooking  { align-items: center; gap: 12px; padding: 12px 8px 12px 16px; margin-bottom: 14px; }
+[dir="rtl"] .fiNextBooking { padding: 12px 16px 12px 8px; }
+.fiNextBooking > .sapFAvatar, .fiNextBooking > .sapMBtn { flex: 0 0 auto; }
+.fiHomeTasks    { margin-top: 24px; }
+.hhHomeTaskList.sapMList { background: transparent !important; margin-top: 8px; }
+.fiHomeTaskItem.sapMLIB { background: transparent !important; border: 0 !important; padding: 0 0 4px !important; }
 
 .fiServicesGrid {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
-    gap: 12px; padding-bottom: 80px;
+    gap: 12px;
     flex-wrap: unset !important; flex-direction: unset !important; align-items: unset !important;
     width: 100%;
 }
@@ -1131,6 +1137,11 @@ section { -webkit-overflow-scrolling: touch; }
    ══════════════════════════════════════════════════════════════ */
 @media (max-width: 599px) {
     .fiTabContent { padding-top: 16px; }
+    /* tight above the tiles, so all categories fit even below a booking */
+    .fiHomeSearch.sapMSF { margin: 0 0 8px; }
+    .fiActivityStrip { margin-bottom: 10px; }
+    .fiNextBooking { padding-block: 8px; margin-bottom: 10px; }
+    .fiPrimaryCta { margin-bottom: 10px; }
     .fiServicesGrid { gap: 8px; }
     .fiSvcCardInner {
         flex-direction: row !important;
@@ -1140,7 +1151,7 @@ section { -webkit-overflow-scrolling: touch; }
         gap: 10px !important;
     }
     .fiSvcIconWrap { margin-bottom: 0 !important; }
-    .fiSvcName { text-align: start !important; }
+    .fiSvcName { text-align: start !important; hyphens: auto; -webkit-hyphens: auto; }
     .hhUTab .sapMBtnInner { padding: 0 10px; }
 }
 
