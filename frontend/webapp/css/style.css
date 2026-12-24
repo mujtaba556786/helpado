@@ -501,14 +501,38 @@ header .sapMBar .sapMFlexItem {
 .hhBubble[data-hhown="true"] .sapMText { color: var(--sapButton_Emphasized_TextColor, #fff); }
 .hhBubble[data-hhown="true"] .sapMText[data-hhremoved="true"] { color: rgba(255,255,255,.85); }
 
-/* ── Bottom sheet (SheetMixin) ───────────────────────────────────────────────
-   One sap.m.Dialog pinned to the bottom edge, full width on phones and a
-   centred 30rem card on wider screens; rounded top corners, no header. */
+/* The dots beside an own message: faint on a touch screen, on hover with a mouse. */
+.hhBubbleMore.sapMBtn { flex: 0 0 auto; opacity: .55; }
+.hhBubbleMore .sapMBtnIcon.sapUiIcon { color: var(--hhMuted) !important; }
+@media (hover: hover) {
+    .hhBubbleMore.sapMBtn { opacity: 0; transition: opacity .15s; }
+    .sapMLIB:hover .hhBubbleMore, .hhBubbleMore.sapMBtn:focus-visible, .hhBubbleMore.hhMenuOpen { opacity: 1; }
+}
+
+/* Only the message reacts to the pointer, not the whole row it sits in. */
+.hhDmBody .sapMLIB, .hhDmBody .sapMLIB:hover { background: transparent !important; }
+
+/* ── Small menu at the pressed control (SheetMixin._openMenu) ── */
+.sapMPopover.hhMenu { border-radius: 12px; border: 1px solid var(--hhLine); box-shadow: 0 8px 24px rgba(19,30,41,.16); }
+.sapMPopover.hhMenu .sapMPopoverArr { display: none; }   /* asked for only because UI5 then keeps off the screen edge */
+.sapMPopover.hhMenu .sapMPopoverCont { border-radius: 12px; padding: 6px; min-width: 11rem; }
+.hhMenu .hhMenuRow.sapMBtn { height: 2.75rem; padding: 0; display: block; }
+.hhMenu .hhMenuRow > .sapMBtnInner { display: flex; align-items: center; height: 100%; justify-content: flex-start; padding: 0 12px; border-radius: 8px; border-color: transparent !important; box-shadow: none !important; outline: none; }
+.hhMenu .hhMenuRow > .sapMBtnInner::before { display: none; }   /* the theme's focus frame; the row is tinted instead */
+.hhMenu .hhMenuRow:hover > .sapMBtnInner, .hhMenu .hhMenuRow:focus-visible > .sapMBtnInner { background: var(--hhBrandTint) !important; }
+.hhMenu .hhMenuRow .sapMBtnContent, .hhMenu .hhMenuRow .sapMBtnIcon { color: #131e29 !important; }
+.hhMenu .hhMenuDanger:hover > .sapMBtnInner, .hhMenu .hhMenuDanger:focus-visible > .sapMBtnInner { background: #fdecee !important; }
+.hhMenu .hhMenuDanger .sapMBtnContent, .hhMenu .hhMenuDanger .sapMBtnIcon { color: #B00020 !important; }
+
+/* ── Question before something is deleted (SheetMixin._confirmSheet) ─────────
+   One sap.m.Dialog without a header: pinned to the bottom edge on a phone, a
+   box in the middle of the screen from 600px up. */
 .sapMDialog.hhSheet {
     position: fixed !important;
     top: auto !important;
     bottom: 0 !important;
     left: 50% !important;
+    right: auto !important;   /* else right-to-left ignores left */
     transform: translateX(-50%) !important;
     width: 100% !important;
     max-width: 30rem !important;
@@ -521,29 +545,35 @@ header .sapMBar .sapMFlexItem {
 .sapMDialog.hhSheet .sapMDialogSection { padding-top: 0 !important; }   /* no title bar to clear */
 .sapMDialog.hhSheet .sapMDialogScrollCont { padding: 0 !important; }
 .hhSheetHandle { width: 36px; height: 4px; border-radius: 2px; background: #d9d9d9; margin: 10px auto 6px; }
-.hhSheetRows { padding: 0 8px; }
-.hhSheet .hhSheetRow.sapMBtn { height: 3rem !important; }
-.hhSheet .hhSheetRow .sapMBtnInner { justify-content: flex-start !important; padding-left: 0.75rem !important; }
-.hhSheet .hhSheetRow .sapMBtnContent, .hhSheet .hhSheetRow .sapMBtnIcon { color: #131e29 !important; font-size: 1rem !important; }
-.hhSheet .hhSheetRow.hhSheetDanger .sapMBtnContent, .hhSheet .hhSheetRow.hhSheetDanger .sapMBtnIcon { color: #B00020 !important; }
-.hhSheet .hhSheetRow.hhSheetCancel { border-top: 1px solid #ececec; margin: 6px 0 4px; }
-.hhSheet .hhSheetRow.hhSheetCancel .sapMBtnInner { justify-content: center !important; padding-left: 0 !important; }
-.hhSheet .hhSheetRow.hhSheetCancel .sapMBtnContent { color: #556b82 !important; font-weight: 600; }
-/* confirm variant */
-.hhSheetBody { padding: 4px 20px 12px; }
+.hhSheetBody { padding: 4px 20px 16px; }
 .hhSheetTitle { font-size: 1.125rem; font-weight: 700; color: #131e29; display: block; margin-bottom: 6px; }
-.hhSheetText  { color: #556b82; display: block; margin-bottom: 14px; }
-.hhSheetButtons .sapMBtn { min-width: 6rem; }
-.hhSheet .hhSheetCancelBtn .sapMBtnContent { color: #556b82 !important; font-weight: 600; }
-.hhSheet .hhSheetConfirmBtn .sapMBtnContent { color: #B00020 !important; font-weight: 700; }
-/* A tap leaves focus on the row; the theme then draws a green frame around it,
-   which reads as a selected state. Sheets are touch UI: no focus frame here. */
-.hhSheet .sapMBtn:focus::after,
-.hhSheet .sapMBtn .sapMBtnFocusDiv,
-.hhSheet .sapMBtnInner::before { display: none !important; }   /* the theme draws its 2px focus frame as ::before */
-.hhSheet .sapMBtn:focus > .sapMBtnInner,
-.hhSheet .sapMBtnInner:focus,
-.hhSheet .sapMBtnInner.sapMBtnTransparent { border-color: transparent !important; box-shadow: none !important; outline: none !important; }
+.hhSheetText  { color: #556b82; display: block; margin-bottom: 18px; }
+.hhSheetButtons { gap: 10px; }
+.hhSheetButtons > .sapMFlexItem { flex: 1 1 0 !important; }   /* UI5 writes its own flex inline */
+.hhSheetButtons .sapMBtn { width: 100%; min-width: 7rem; height: 2.75rem; padding: 0; }
+.hhMenuRow .sapMBtnContent, .hhSheetButtons .sapMBtnContent { height: auto; line-height: 1.25 !important; }
+.hhSheetButtons .sapMBtn > .sapMBtnInner { height: 100%; align-items: center; justify-content: center; border-radius: 10px; padding: 0 16px; }
+.hhSheetButtons .sapMBtnInner::before { display: none !important; }
+.hhSheetButtons .sapMBtn:focus-visible > .sapMBtnInner { outline: 2px solid var(--hhBrand); outline-offset: 2px; }
+.hhSheet .hhSheetCancelBtn > .sapMBtnInner { background: #fff !important; border: 1px solid var(--hhLine) !important; }
+.hhSheet .hhSheetCancelBtn .sapMBtnContent { color: #131e29 !important; font-weight: 600; }
+.hhSheet .hhSheetConfirmBtn > .sapMBtnInner { background: #B00020 !important; border-color: #B00020 !important; }
+.hhSheet .hhSheetConfirmBtn:hover > .sapMBtnInner { background: #8f001a !important; }
+.hhSheet .hhSheetConfirmBtn .sapMBtnContent { color: #fff !important; font-weight: 700; }
+@media (min-width: 600px) {
+    .sapMDialog.hhSheet {
+        top: 50% !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) !important;
+        max-width: 26rem !important;
+        border-radius: 16px !important;
+        box-shadow: 0 16px 48px rgba(19,30,41,.24) !important;
+        padding-bottom: 0;
+    }
+    .hhSheetHandle { display: none; }
+    .hhSheetBody { padding: 20px 24px; }
+    .hhSheetButtons > .sapMFlexItem { flex: 0 0 auto !important; }
+}
 
 .hhBubble[data-hhown="true"] {
     background: var(--sapButton_Emphasized_Background, #4FB584);
@@ -565,6 +595,8 @@ header .sapMBar .sapMFlexItem {
     min-height: 2.75rem;
     height: auto;
 }
+/* The field itself fills the box. With height: auto a longer text was cut off in it. */
+.hhComposerInput .sapMTextAreaInner { height: 100%; }
 .hhComposerSend {
     min-height: 2.75rem;
 }
