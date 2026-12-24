@@ -1,6 +1,8 @@
 sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
     "use strict";
 
+    var NO_FILTERS = { minRating: 0, language: "", maxPrice: 200, priceCategory: "all", availableNow: false };
+
     return {
 
         onOpenExpertFilters: function (oEvent) {
@@ -29,7 +31,11 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
 
         // Distance (5/10/25/50 km) — key is the radius in km.
         onDistancePreset: function (oEvent) {
-            var iVal = parseInt(oEvent.getParameter("selectedItem").getKey(), 10);
+            this._setDistance(parseInt(oEvent.getParameter("selectedItem").getKey(), 10));
+            this._refreshCurrentFilters();
+        },
+
+        _setDistance: function (iVal) {
             var oModel = this.getModel("appData");
             oModel.setProperty("/filters/distance", iVal);
             oModel.setProperty("/filters/distanceLabel", "Within " + iVal + " km");
@@ -37,8 +43,6 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             if (this._oRadiusCircle) {
                 this._oRadiusCircle.setRadius(iVal * 1000);
             }
-
-            this._refreshCurrentFilters();
         },
 
         // Quality SegmentedButton (All / Top rated / Budget) — reads the chosen item key.
@@ -98,16 +102,65 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             var oModel = this.getModel("appData");
             var sCategory = oModel.getProperty("/selectedCategoryName");
             if (sCategory || oModel.getProperty("/searchAll")) {
-                var aFiltered = this._applyFiltersForService(sCategory);
-                oModel.setProperty("/filteredProviders", aFiltered);
-                this._updateProviderMarkers(aFiltered);
+                this._updateProviderMarkers(this._showResults(sCategory));
             }
         },
 
-        _applyFiltersForService: function (sServiceName) {
+        /** Fills the results page, and works out what to offer when nobody is found. */
+        _showResults: function (sServiceName) {
+            var oModel = this.getModel("appData");
+            var aFiltered = this._applyFiltersForService(sServiceName);
+            oModel.setProperty("/emptySearch", aFiltered.length ? null : this._findWayOut(sServiceName));
+            oModel.setProperty("/filteredProviders", aFiltered);
+            return aFiltered;
+        },
+
+        /**
+         * Nobody found. "No helpers" reads as an empty app when someone is just
+         * outside the chosen distance, or hidden by a filter. Tries a wider circle
+         * first, then no filters, then both. Without a button when really nobody fits.
+         */
+        _findWayOut: function (sServiceName) {
+            var oFilters = this.getModel("appData").getProperty("/filters") || {};
+            var sMe = String(this.getModel("appData").getProperty("/user/id") || "");
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            var iNow = parseInt(oFilters.distance, 10);
+            var aWider = [25, 50].filter(function (km) { return km > iNow; });
+            var aTries = aWider.map(function (km) { return { km: km }; });
+            if (oFilters.activeCount > 0) {
+                aTries = aTries.concat({ reset: true }, aWider.map(function (km) { return { km: km, reset: true }; }));
+            }
+            for (var i = 0; i < aTries.length; i++) {
+                var o = aTries[i];
+                var n = this._applyFiltersForService(sServiceName, Object.assign({}, o.reset ? NO_FILTERS : null, o.km ? { distance: o.km } : null))
+                    .filter(function (p) { return !p.isAd && String(p.id) !== sMe; }).length;
+                if (n) {
+                    return {
+                        km: o.km, reset: o.reset,
+                        title: o.km ? oBundle.getText("wayOutTitle", [iNow]) : "",
+                        text: o.km ? oBundle.getText(n === 1 ? "wayOutFarOne" : "wayOutFar", [n, o.km])
+                                   : oBundle.getText(n === 1 ? "wayOutFiltersOne" : "wayOutFilters", [n]),
+                        button: !o.km ? oBundle.getText("resetFilters") : oBundle.getText(o.reset ? "wayOutBoth" : "wayOutBtn", [o.km])
+                    };
+                }
+            }
+            // A typed name is not something people "offer".
+            return this.getModel("appData").getProperty("/searchQuery") ? { text: oBundle.getText("emptyTaskSearchText") } : null;
+        },
+
+        onEmptySearchAction: function () {
+            var oWay = this.getModel("appData").getProperty("/emptySearch");
+            if (!oWay) { return; }
+            if (oWay.reset) { this._clearFilters(); }
+            if (oWay.km) { this._setDistance(oWay.km); }
+            this._refreshCurrentFilters();
+        },
+
+        /** @param {object} [oOther] filters to use in place of the chosen ones, to look ahead */
+        _applyFiltersForService: function (sServiceName, oOther) {
             var oModel = this.getModel("appData");
             var aAll = oModel.getProperty("/providers") || [];
-            var oFilters = oModel.getProperty("/filters") || {};
+            var oFilters = Object.assign({}, oModel.getProperty("/filters"), oOther);
             // Fall back to Berlin centre when geolocation is unset, matching MapMixin —
             // otherwise every provider computes as 999 km and the distance filter is a no-op.
             var oUserLoc = oModel.getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
@@ -199,14 +252,14 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
         },
 
         onResetFilters: function () {
-            var oModel = this.getModel("appData");
-            oModel.setProperty("/filters/minRating", 0);
-            oModel.setProperty("/filters/language", "");
-            oModel.setProperty("/filters/maxPrice", 200);
-            oModel.setProperty("/filters/priceCategory", "all");
-            oModel.setProperty("/filters/availableNow", false);
-            oModel.setProperty("/filters/activeCount", 0);
+            this._clearFilters();
             this._refreshCurrentFilters();
+        },
+
+        _clearFilters: function () {
+            var oModel = this.getModel("appData");
+            Object.keys(NO_FILTERS).forEach(function (k) { oModel.setProperty("/filters/" + k, NO_FILTERS[k]); });
+            oModel.setProperty("/filters/activeCount", 0);
         }
 
     };

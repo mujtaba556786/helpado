@@ -671,8 +671,6 @@ header .sapMBar .sapMFlexItem {
     min-width: 20px; text-align: center; flex-shrink: 0; line-height: 1.6;
 }
 
-.hhMsgEmpty     { padding: 56px 32px 32px; text-align: center; }
-.hhMsgEmptyIcon { font-size: 52px !important; margin-bottom: 12px; opacity: 0.55; color: var(--sapContent_IconColor); }
 
 /* ── Filter pills ─────────────────────────────────────────────── */
 .hhFilterPill   { border-radius: 20px; font-size: 13px; }
@@ -889,7 +887,18 @@ header .sapMBar .sapMFlexItem {
 
 /* ── Saved tab ────────────────────────────────────────────────── */
 .fiSavedTab       { padding: 16px; }
-.fiPersonCardInner { padding: 12px 14px; }
+.hhSavedTitle.sapMTitle { margin: 16px 0 4px; }
+.hhPersonCard     { align-items: center; }
+.hhPersonCard > .sapMBtn, .hhPersonCard > .sapFAvatar { flex: 0 0 auto; }
+.hhPersonFacts    { flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; }
+.hhPersonPrice.sapMText { font-weight: 700; }
+
+/* ── Empty screens: icon, what is missing, one thing to do ─────── */
+.hhEmpty { align-items: center; text-align: center; gap: 8px; max-width: 24rem; margin: 0 auto; padding: 48px 24px; }
+.hhEmptyIcon.sapUiIcon { flex: 0 0 auto; width: 72px; height: 72px; line-height: 72px; font-size: 1.875rem; border-radius: 50%; background: var(--hhBrandTint); color: var(--hhBrand); margin-bottom: 8px; }
+.hhEmpty > .sapMText { color: var(--hhMuted); white-space: normal; }
+.hhEmpty > .sapMBtn { margin-top: 8px; }
+.sapMListNoData:has(.hhEmpty), .sapMListNoData:has(.hhEmpty) .sapMListNoDataText { background: transparent !important; border: 0 !important; padding: 0 !important; }
 
 /* ══════════════════════════════════════════════════════════════
    Local Experts page
@@ -924,8 +933,6 @@ header .sapMBar .sapMFlexItem {
 .hhAdSlot  { margin: 6px 14px; border-radius: 8px; overflow: hidden; min-height: 52px; background: #f8f8f8; display: flex; align-items: center; justify-content: center; position: relative; }
 .hhAdLabel { position: absolute; font-size: 10px; opacity: 0.4; font-family: sans-serif; }
 
-/* Empty state */
-.hhExpertEmpty { padding: 40px 20px; }
 
 /* List */
 .hhExpertList { background: transparent !important; }
@@ -1199,6 +1206,8 @@ section { -webkit-overflow-scrolling: touch; }
         margin-inline: auto !important;
         padding-top: 24px;
     }
+
+    .hhPersonList > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 
     /* Messages: the list and the open chat side by side, each scrolling on its own. */
     .hhMsgLayout { height: calc(100vh - 2.75rem); }

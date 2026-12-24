@@ -192,18 +192,11 @@ sap.ui.define([
         });
 
         When.waitFor({
-            controlType: "sap.m.Button",
+            controlType: "sap.m.CustomListItem",
             viewName: VIEW,
-            matchers: function (oBtn) {
-                if (oBtn.getIcon() !== "sap-icon://person-placeholder") { return false; }
-                var oParent = oBtn.getParent();
-                while (oParent && oParent.getId && oParent.getId().indexOf("recentlyViewedList") < 0) {
-                    oParent = oParent.getParent();
-                }
-                return !!oParent;
-            },
-            actions: new Press(),
-            errorMessage: "Profile button on the Recently Viewed card not found"
+            matchers: function (oItem) { return oItem.getParent().getId().indexOf("recentlyViewedList") >= 0; },
+            actions: function (a) { (Array.isArray(a) ? a[0] : a).firePress(); },
+            errorMessage: "The Recently Viewed card not found"
         });
 
         Then.waitFor({
@@ -241,18 +234,11 @@ sap.ui.define([
         When.onTheDashboard.iPressNavTab("saved");
 
         When.waitFor({
-            controlType: "sap.m.Button",
+            controlType: "sap.m.CustomListItem",
             viewName: VIEW,
-            matchers: function (oBtn) {
-                if (oBtn.getIcon() !== "sap-icon://person-placeholder") { return false; }
-                var oParent = oBtn.getParent();
-                while (oParent && oParent.getId && oParent.getId().indexOf("recentlyViewedList") < 0) {
-                    oParent = oParent.getParent();
-                }
-                return !!oParent;
-            },
-            actions: new Press(),
-            errorMessage: "Profile button on the Recently Viewed card not found"
+            matchers: function (oItem) { return oItem.getParent().getId().indexOf("recentlyViewedList") >= 0; },
+            actions: function (a) { (Array.isArray(a) ? a[0] : a).firePress(); },
+            errorMessage: "The Recently Viewed card not found"
         });
 
         Then.waitFor({

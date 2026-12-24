@@ -299,4 +299,37 @@ sap.ui.define([
         assert.notOk(oAd.name,   "ad has no name field");
         assert.notOk(oAd.rating, "ad has no rating field");
     });
+
+    QUnit.module("FilterMixin — _findWayOut");
+
+    QUnit.test("offers the smallest step that finds somebody, and never counts me or ads", function (assert) {
+        function ctx(aKm, oFilters, sQuery) {
+            var a = makeFakeProviders("Gardening", aKm.length).map(function (p, i) {
+                return Object.assign(p, { lat: USER_LOC.lat + aKm[i] / 111.2, lng: USER_LOC.lng });
+            });
+            var o = makeCtx({ providers: a, filters: Object.assign({ distance: 10 }, oFilters), searchQuery: sQuery });
+            var fnModel = o.getModel;
+            o.getModel = function () {
+                var m = fnModel(), fn = m.getProperty;
+                m.getProperty = function (s) { return s === "/user/id" ? "fp0" : fn(s); };
+                return m;
+            };
+            o.getOwnerComponent = function () {
+                return { getModel: function () { return { getResourceBundle: function () { return { getText: function (k, a) { return k + (a ? ":" + a.join() : ""); } }; } }; } };
+            };
+            return o;
+        }
+        function way(o) { return FilterMixin._findWayOut.call(o, "Gardening"); }
+
+        var o = way(ctx([1, 30, 35]));   // the first one is me
+        assert.deepEqual([o.km, o.reset, o.title, o.text], [50, undefined, "wayOutTitle:10", "wayOutFar:2,50"], "two at 30 to 35 km: up to 50 km");
+        o = way(ctx([1, 20, 40]));
+        assert.deepEqual([o.km, o.text], [25, "wayOutFarOne:1,25"], "one at 20 km: 25 is enough");
+        o = way(ctx([1, 2], { language: "de", activeCount: 1 }));
+        assert.deepEqual([o.km, o.reset, o.text], [undefined, true, "wayOutFiltersOne:1"], "hidden by a filter: offer to reset it");
+        o = way(ctx([1, 30], { language: "de", activeCount: 1 }));
+        assert.deepEqual([o.km, o.reset], [50, true], "far away and hidden: both");
+        assert.strictEqual(way(ctx([1, 80])), null, "nobody within 50 km: no false promise");
+        assert.notOk(way(ctx([1, 30], null, "zzz")).button, "a name nobody has: no button");
+    });
 });

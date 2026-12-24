@@ -426,6 +426,9 @@ sap.ui.define([
                     // do not gate on length — only on a well-formed response.
                     if (oData.success && Array.isArray(oData.providers)) {
                         oModel.setProperty("/providers", oData.providers);
+                        // Saved helpers are looked up in this list, which arrives after them:
+                        // without this the Saved tab was empty after every reload.
+                        that._syncFavoriteProviders();
                         // The results page holds a filtered snapshot; after a block or
                         // unblock it must follow the fresh list or the blocked helper
                         // stays on screen until the user navigates away and back.
@@ -433,8 +436,7 @@ sap.ui.define([
                         var oNav = that.byId("navContainer");
                         var bOnResults = oNav && oNav.getCurrentPage && oNav.getCurrentPage() === that.byId("searchPage");
                         if ((sCategory || oModel.getProperty("/searchAll")) && bOnResults && that._applyFiltersForService) {
-                            var aFiltered = that._applyFiltersForService(sCategory);
-                            oModel.setProperty("/filteredProviders", aFiltered);
+                            var aFiltered = that._showResults(sCategory);
                             if (that._updateProviderMarkers) { that._updateProviderMarkers(aFiltered); }
                         }
                     }
@@ -677,8 +679,7 @@ sap.ui.define([
             oModel.setProperty("/helpersNearbyHeading",
                 oService.name ? oBundle.getText("helpersNearbyHeading", [oService.label || oService.name]) : oBundle.getText("helpersAllHeading"));
 
-            var aFiltered = this._applyFiltersForService(oService.name);
-            oModel.setProperty("/filteredProviders", aFiltered);
+            this._showResults(oService.name);
 
             var oNav = this.byId("navContainer");
             if (oNav) {
@@ -823,12 +824,11 @@ sap.ui.define([
             .catch(function() { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
         },
 
-        onTabToTasks: function() {
-            var oNav = this.byId("navContainer");
-            if (oNav) { oNav.back(); }
-            this.getModel("appData").setProperty("/currentTab", "tasks");
-            this._loadTasksFeed();
-            this._loadMyTasks();
+        /** Opens the form itself, with the category that was searched. It used to show the task list. */
+        onPostTaskInstead: function() {
+            this.onOpenPostTask();
+            var oModel = this.getModel("appData");
+            oModel.setProperty("/taskForm/category", oModel.getProperty("/selectedCategoryName") || "");
         },
 
         onToggleMap: function() {
