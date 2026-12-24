@@ -170,7 +170,7 @@ sap.ui.define([
             id: "bookingsList",
             viewName: "helphub.view.Dashboard",
             success: function (oList) {
-                var aItems = oList.getItems();
+                var aItems = oList.getItems().filter(function (i) { return !i.isA("sap.m.GroupHeaderListItem"); });
                 // Read the status off the binding context, not the badge text: the
                 // badge now shows a translated label ("Confirmed"), while the filter
                 // works on the raw value. Asserting on the label would tie this test
@@ -231,7 +231,7 @@ sap.ui.define([
             id: "bookingsList",
             viewName: "helphub.view.Dashboard",
             success: function (oList) {
-                var aItems = oList.getItems();
+                var aItems = oList.getItems().filter(function (i) { return !i.isA("sap.m.GroupHeaderListItem"); });
                 // Read the status off the binding context, not the badge text: the
                 // badge now shows a translated label ("Confirmed"), while the filter
                 // works on the raw value. Asserting on the label would tie this test
@@ -263,7 +263,7 @@ sap.ui.define([
             id: "bookingsList",
             viewName: "helphub.view.Dashboard",
             success: function (oList) {
-                Opa5.assert.ok(oList.getItems().length >= 4,
+                Opa5.assert.ok(oList.getItems().filter(function (i) { return !i.isA("sap.m.GroupHeaderListItem"); }).length >= 4,
                     "After reset to 'all', at least 4 bookings visible (cancelled hidden by default)");
             },
             errorMessage: "Bookings list not found for 'all' filter verification"
@@ -307,6 +307,65 @@ sap.ui.define([
             errorMessage: "'Mark as completed' was not offered on any confirmed past booking"
         });
 
+        Then.iTeardownMyUIComponent();
+    });
+
+    // ── Groups, dates and actions ─────────────────────────────────────────
+    // Past and upcoming bookings were mixed by the day they were made, dates had
+    // no weekday, and every action took a line of its own.
+
+    opaTest("Upcoming bookings come first, past ones look past, and each date reads clearly", function (Given, When, Then) {
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.onTheDashboard.iPressNavTab("mySchedule");
+        Then.waitFor({
+            id: "bookingsList", viewName: "helphub.view.Dashboard",
+            matchers: function (oList) { return oList.getItems().length > 0 && !!oList.getItems()[0].getDomRef(); },
+            success: function (oList) {
+                var aSeen = oList.getItems().map(function (i) {
+                    return i.isA("sap.m.GroupHeaderListItem") ? i.getTitle() : i.getBindingContext("appData").getProperty("id");
+                });
+                Opa5.assert.deepEqual(aSeen, ["Upcoming", "B8", "B7", "Past and closed", "B6", "B2", "B1", "B4", "B3"],
+                    "Next appointment first, then the most recent past one");
+                var card = function (sId) {
+                    return oList.getItems().filter(function (i) { var c = i.getBindingContext("appData"); return c && c.getProperty("id") === sId; })[0];
+                };
+                var when = function (sId) { return card(sId).getDomRef().querySelector(".hhBookingWhen .sapMText").textContent; };
+                Opa5.assert.strictEqual(when("B8"), "Tomorrow, 16:00", "Tomorrow is named");
+                Opa5.assert.ok(/^Fri, (20 Jun|Jun 20,) 2025, 10:00$/.test(when("B1")), "Weekday, date, year, time: " + when("B1"));
+                var chip = function (sId) { return getComputedStyle(card(sId).getDomRef().querySelector(".hhStatusChip")).backgroundColor; };
+                Opa5.assert.strictEqual(chip("B7"), "rgb(227, 243, 234)", "Confirmed and ahead is green");
+                Opa5.assert.strictEqual(chip("B1"), "rgb(238, 241, 240)", "Confirmed but over is grey");
+            },
+            errorMessage: "Bookings were not rendered"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("A card's buttons share one row, and a helper is not sent to their own profile", function (Given, When, Then) {
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.onTheDashboard.iPressNavTab("mySchedule");
+        Then.waitFor({
+            id: "bookingsList", viewName: "helphub.view.Dashboard",
+            matchers: function (oList) { return oList.getItems().length > 0 && !!oList.getItems()[0].getDomRef(); },
+            success: function (oList) {
+                var buttons = function (sId) {
+                    var oItem = oList.getItems().filter(function (i) { var c = i.getBindingContext("appData"); return c && c.getProperty("id") === sId; })[0];
+                    return Array.prototype.slice.call(oItem.getDomRef().querySelectorAll(".sapMBtn"));
+                };
+                var texts = function (sId) { return buttons(sId).map(function (b) { return b.textContent; }); };
+                Opa5.assert.deepEqual(texts("B8"), ["Accept", "Decline"], "A request I received: accept or decline, no Profile");
+                Opa5.assert.deepEqual(texts("B2"), ["Profile", "Cancel Booking"], "A request I made");
+                Opa5.assert.deepEqual(texts("B1"), ["Mark as completed", "Profile"], "A confirmed one that is over");
+                // The test runner draws the app at half the width of a phone window,
+                // narrower than any phone; there the buttons may wrap.
+                if (oList.getDomRef().getBoundingClientRect().width < 340) { return; }
+                ["B8", "B2", "B1"].forEach(function (sId) {
+                    var aRects = buttons(sId).map(function (b) { return b.getBoundingClientRect(); });
+                    Opa5.assert.ok(Math.abs(aRects[0].top - aRects[1].top) < 2 && aRects[1].right <= window.innerWidth, sId + ": both buttons in one row, on screen");
+                });
+            },
+            errorMessage: "Bookings were not rendered"
+        });
         Then.iTeardownMyUIComponent();
     });
 });

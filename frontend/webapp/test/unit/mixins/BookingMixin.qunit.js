@@ -1,7 +1,8 @@
 sap.ui.define([
     "helphub/controller/mixins/BookingMixin",
-    "sap/m/MessageBox"
-], function (BookingMixin, MessageBox) {
+    "sap/m/MessageBox",
+    "helphub/test/unit/helpers/withTexts"
+], function (BookingMixin, MessageBox, withTexts) {
     "use strict";
 
     // ── formatCanRespond / formatCanCancel ────────────────────────────────────
@@ -274,5 +275,33 @@ sap.ui.define([
         this.confirmArgs.opts.onClose("[cancelBookingYes]");
         assert.strictEqual(this.calls.length, 1, "one status request");
         assert.deepEqual(this.calls[0], { status: "cancelled", user_id: "C1" });
+    });
+
+    // ── Upcoming / past and the date line ─────────────────────────────────────
+
+    QUnit.module("BookingMixin — upcoming, past and date line");
+
+    function day(iOffset) {
+        var d = new Date(); d.setDate(d.getDate() + iOffset);
+        return [d.getFullYear(), ("0" + (d.getMonth() + 1)).slice(-2), ("0" + d.getDate()).slice(-2)].join("-") + "T00:00:00.000Z";
+    }
+
+    QUnit.test("a booking is past once its day is over, or once it is closed", function (assert) {
+        var past = function (sStatus, sDate) { return BookingMixin._isBookingPast({ status: sStatus, scheduled_date: sDate }); };
+        assert.strictEqual(past("confirmed", day(-1)), true, "yesterday");
+        assert.strictEqual(past("confirmed", day(0)), false, "today still counts as upcoming");
+        assert.strictEqual(past("pending", day(1)), false, "tomorrow");
+        assert.strictEqual(past("pending", null), false, "no date set");
+        assert.strictEqual(past("declined", day(5)), true, "declined, although its day is ahead");
+        assert.strictEqual(past("cancelled", day(5)), true, "cancelled");
+        assert.strictEqual(past("completed", day(0)), true, "completed");
+    });
+
+    QUnit.test("the date line names today and tomorrow, and copes with missing parts", function (assert) {
+        var oDe = withTexts("de", BookingMixin);
+        assert.strictEqual(oDe._formatBookingWhen({ scheduled_date: day(0), scheduled_time: "17:19" }), "Heute, 17:19");
+        assert.strictEqual(oDe._formatBookingWhen({ scheduled_date: day(1), scheduled_time: null }), "Morgen", "no time, no trailing comma");
+        assert.strictEqual(oDe._formatBookingWhen({ scheduled_date: null, scheduled_time: "" }), "Ohne Termin");
+        assert.ok(/2025/.test(oDe._formatBookingWhen({ scheduled_date: "2025-06-20", scheduled_time: "10:00" })), "another year is spelled out");
     });
 });

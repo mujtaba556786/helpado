@@ -16,6 +16,7 @@ const { photoUrl } = require('../services/photoUrl');
 const Users    = require('../services/UserService');
 const Tasks    = require('../services/TaskService');
 const Messages = require('../services/MessageService');
+const Bookings = require('../services/BookingService');
 
 const saved = { query: pool.query, get: https.get, b: process.env.BACKEND_URL, a: process.env.API_BASE_URL };
 const setEnv = (k, v) => { if (v === undefined) delete process.env[k]; else process.env[k] = v; };
@@ -53,6 +54,12 @@ test('chat list tells an empty chat from one whose last message was deleted', as
     const { conversations } = await Messages.getConversations('U1');
     assert.deepEqual(conversations.map(c => c.has_messages), [true, false]);
     assert.match(sql, /EXISTS \(SELECT 1 FROM direct_messages dm2[\s\S]*dm2\.created_at > h\.hidden_at/, 'messages before a "delete chat" do not count');
+});
+
+test('booking list returns loadable photos of both sides', async () => {
+    pool.query = async () => [[{ id: 'B1', is_seen: 0, customer_avatar: '/uploads/c.png', provider_avatar: null }]];
+    const { bookings, newCount } = await Bookings.getBookingsByUser('U1');
+    assert.deepEqual([bookings[0].customer_avatar, bookings[0].provider_avatar, newCount], ['https://api.example.org/uploads/c.png', '', 1]);
 });
 
 test('no service builds localhost links', () => {

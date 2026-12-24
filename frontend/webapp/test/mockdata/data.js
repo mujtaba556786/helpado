@@ -371,6 +371,12 @@ sap.ui.define([], function () {
     // ── Bookings ──────────────────────────────────────────────────────────────
     // Covers all possible statuses so filter-chip tests have data to work with.
 
+    // The API's form of a DATE column, n days from today.
+    function dayFromNow(n) {
+        var d = new Date(); d.setDate(d.getDate() + n);
+        return [d.getFullYear(), ("0" + (d.getMonth() + 1)).slice(-2), ("0" + d.getDate()).slice(-2)].join("-") + "T00:00:00.000Z";
+    }
+
     var BOOKINGS = [
         {
             id: "B1",
@@ -459,6 +465,18 @@ sap.ui.define([], function () {
             total_price: 25,
             is_seen: 1,
             created_at: "2025-06-18T06:00:00.000Z"
+        },
+        // Still ahead: confirmed in ten days, requested for tomorrow.
+        {
+            id: "B7", customer_id: "U_TEST_001", customer_name: "Julia Tester", provider_id: "p4", provider_name: "Lisa Chen",
+            provider_avatar: "https://randomuser.me/api/portraits/women/52.jpg",
+            service: "Cleaning", scheduled_date: dayFromNow(10), scheduled_time: "09:30", message: "Please bring a ladder.",
+            status: "confirmed", total_price: 22, is_seen: 1, created_at: "2025-06-19T06:00:00.000Z"
+        },
+        {
+            id: "B8", customer_id: "c9", customer_name: "Max Kunde", provider_id: "U_TEST_001", provider_name: "Julia Tester",
+            service: "Gardening", scheduled_date: dayFromNow(1), scheduled_time: "16:00",
+            status: "pending", total_price: 25, is_seen: 1, created_at: "2025-06-20T06:00:00.000Z"
         }
     ];
 

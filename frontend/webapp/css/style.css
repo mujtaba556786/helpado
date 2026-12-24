@@ -844,8 +844,27 @@ header .sapMBar .sapMFlexItem {
     border: 1px solid var(--hhLine) !important;
     overflow: hidden;
 }
-.fiBookingCardInner { padding: 14px 16px; gap: 8px; display: flex; flex-direction: column; }
-.fiBookingActions   { gap: 6px; flex-wrap: wrap; }
+.fiBookingCardInner { padding: 14px 16px; gap: 10px; display: flex; flex-direction: column; }
+.fiBookingActions   { gap: 8px; }
+.hhBookingHead      { gap: 12px; }
+.hhBookingWhen      { gap: 8px; }
+.hhBookingWhen .sapMText { font-weight: 600; }
+.hhBookingWhen .sapUiIcon { color: var(--hhBrand); }
+.hhBookingNote.sapMText  { color: var(--hhMuted); }
+
+/* "Upcoming" / "Past" above their cards */
+.hhGroupHeader.sapMGHLI { background: transparent !important; border: 0 !important; height: auto; padding: 16px 16px 8px !important; }
+.hhGroupHeader.sapMGHLI .sapMGHLITitle { font-size: 0.875rem; font-weight: 700; color: var(--hhMuted); }
+
+/* Status as a tinted label. Text contrast on its tint is at least 4.5:1. */
+.hhStatusChip.sapMObjStatus { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: #eef1f0; }
+.hhStatusChip.sapMObjStatus .sapMObjStatusText { font-size: 0.75rem; font-weight: 600; color: #4a5d70; }
+.hhStatusChip.sapMObjStatusSuccess { background: var(--hhBrandTint); }
+.hhStatusChip.sapMObjStatusSuccess .sapMObjStatusText { color: var(--hhBrand); }
+.hhStatusChip.sapMObjStatusWarning { background: #fdf1d8; }
+.hhStatusChip.sapMObjStatusWarning .sapMObjStatusText { color: #7a4a00; }
+.hhStatusChip.sapMObjStatusError { background: #fbe9e9; }
+.hhStatusChip.sapMObjStatusError .sapMObjStatusText { color: #a31515; }
 
 /* ── Saved tab ────────────────────────────────────────────────── */
 .fiSavedTab       { padding: 16px; }
