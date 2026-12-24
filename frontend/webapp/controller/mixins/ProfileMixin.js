@@ -365,6 +365,18 @@ sap.ui.define([
             }.bind(this));
         },
 
+        /** Close first: the dialog would otherwise stay open over the login page. */
+        onSignOut: function() {
+            this._getSettingsDialog().then(function(oDialog) {
+                oDialog.close();
+                this.onLogout();
+            }.bind(this));
+        },
+
+        formatSignedInAs: function(sEmail) {
+            return sEmail ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("signedInAs", [sEmail]) : "";
+        },
+
         onCloseSettings: function() {
             this._getSettingsDialog().then(function(oDialog) {
                 oDialog.close();

@@ -1,7 +1,6 @@
 <mvc:View controllerName="helphub.controller.Dashboard"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:f="sap.ui.layout.form"
     xmlns:core="sap.ui.core"
 xmlns:l="sap.ui.layout"
     xmlns:data="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
@@ -663,140 +662,150 @@ xmlns:l="sap.ui.layout"
         <Page id="editPage" title="{i18n>myProfile}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
             <headerContent>
                 <Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>settingsTab}" press="onOpenSettings"/>
-                <Button icon="sap-icon://log" type="Reject" tooltip="{i18n>signOut}" press="onLogout"/>
                 <Button icon="sap-icon://it-system" type="Transparent" tooltip="{i18n>adminPanel}" press="onNavToAdmin"
                     visible="{= ${appData>/user/role} === 'admin'}"/>
             </headerContent>
             <content>
-                <VBox class="sapUiSmallMargin hhFormColumn">
+                <VBox renderType="Bare" class="hhFormColumn hhFormCards">
 
-                    <!-- PROFILE PHOTO -->
-                    <VBox alignItems="Center" class="sapUiMediumMarginBottom">
-                        <Avatar id="profileAvatar" src="{appData>/user/photo}" displaySize="XL" backgroundColor="Accent6" initials="{appData>/user/avatar}" class="sapUiSmallMarginBottom"/>
-                        <Button id="changePhotoBtn"
-                            text="{i18n>changePhoto}"
-                            icon="sap-icon://camera"
-                            type="Emphasized"
-                            press="onChangePhotoPress"/>
-                        <Text id="photoError" text="" class="errorText" visible="false"/>
+                    <VBox id="profileBasics" renderType="Bare" class="hhFormCard">
+                        <Title text="{i18n>basicInfo}" level="H3"/>
+                        <HBox renderType="Bare" class="hhFormPhoto">
+                            <Avatar id="profileAvatar" src="{appData>/user/photo}" displaySize="L" initials="{appData>/user/initials}" class="hhMsgAvatar"/>
+                            <Button id="changePhotoBtn" text="{i18n>changePhoto}" icon="sap-icon://camera" press="onChangePhotoPress"/>
+                        </HBox>
+                        <HBox renderType="Bare" class="hhFormGrid">
+                            <VBox renderType="Bare" class="hhFormItem hhFormWide">
+                                <Label text="{i18n>displayName}" labelFor="nameInput" required="true"/>
+                                <Input id="nameInput" value="{appData>/user/name}" valueState="{appData>/validation/name}" valueStateText="{i18n>displayNameRequired}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem">
+                                <Label text="{i18n>phoneNumber}" labelFor="phoneInput"/>
+                                <Input id="phoneInput" value="{appData>/user/phone}" type="Tel"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem">
+                                <Label text="{i18n>languagesLabel}" labelFor="languagesInput"/>
+                                <Input id="languagesInput" value="{appData>/user/languages}" placeholder="{i18n>languagesPlaceholder}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormWide">
+                                <Label text="{i18n>bio}" labelFor="bioInput"/>
+                                <TextArea id="bioInput" rows="3" width="100%" value="{appData>/user/bio}" placeholder="{i18n>bioPlaceholder}"/>
+                            </VBox>
+                        </HBox>
                     </VBox>
 
-                                    <f:SimpleForm id="profileForm" editable="true" layout="ResponsiveGridLayout"
-                                        columnsXL="1" columnsL="1" columnsM="1"
-                                        labelSpanXL="12" labelSpanL="12" labelSpanM="12" labelSpanS="12"
-                                        adjustLabelSpan="false" emptySpanXL="0" emptySpanL="0" emptySpanM="0">
+                    <VBox id="profileHelping" renderType="Bare" class="hhFormCard">
+                        <Title text="{i18n>providerSettings}" level="H3"/>
+                        <Text text="{i18n>providerHint}" class="hhFormHint"/>
+                        <HBox renderType="Bare" class="hhFormGrid">
+                            <VBox renderType="Bare" class="hhFormItem hhFormWide">
+                                <Label text="{i18n>serviceCategories}" labelFor="categoriesInput"/>
+                                <MultiComboBox id="categoriesInput" width="100%" selectedKeys="{appData>/user/serviceCategories}" items="{appData>/services}">
+                                    <core:ListItem key="{appData>name}" text="{appData>label}" icon="{appData>display}"/>
+                                </MultiComboBox>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>hourlyRate}" labelFor="rateInput"/>
+                                <Input id="rateInput" value="{appData>/user/rate}" type="Number"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>yearsOfExperience}" labelFor="yearsInput"/>
+                                <Input id="yearsInput" value="{appData>/user/years}" type="Number"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormWide">
+                                <Label text="{i18n>availability}"/>
+                                <VBox id="profileAvailability" width="100%">
+                                    <!-- Quick picks row -->
+                                    <FlexBox wrap="Wrap" class="sapUiTinyMarginBottom">
+                                        <Button text="{i18n>allDay}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/all_day} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="all_day"/>
+                                            </customData>
+                                        </Button>
+                                        <Button text="{i18n>weekdays}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekdays} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="weekdays"/>
+                                            </customData>
+                                        </Button>
+                                        <Button text="{i18n>weekends}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekends} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="weekends"/>
+                                            </customData>
+                                        </Button>
+                                    </FlexBox>
+                                    <!-- Time of day row -->
+                                    <FlexBox wrap="Wrap">
+                                        <Button text="{i18n>morning}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/morning} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="morning"/>
+                                            </customData>
+                                        </Button>
+                                        <Button text="{i18n>afternoon}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/afternoon} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="afternoon"/>
+                                            </customData>
+                                        </Button>
+                                        <Button text="{i18n>evening}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/evening} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="evening"/>
+                                            </customData>
+                                        </Button>
+                                        <Button text="{i18n>night}"     press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/night} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                            <customData>
+                                                <core:CustomData key="availKey" value="night"/>
+                                            </customData>
+                                        </Button>
+                                    </FlexBox>
+                                </VBox>
+                            </VBox>
+                        </HBox>
+                    </VBox>
 
-                                        <!-- Basic Info -->
-                                        <core:Title text="{i18n>basicInfo}"/>
-
-                                        <Label text="{i18n>displayName}" required="true"/>
-                                        <Input value="{appData>/user/name}" valueState="{appData>/validation/name}" valueStateText="{i18n>displayNameRequired}"/>
-
-                                        <Label text="{i18n>phoneNumber}"/>
-                                        <Input value="{appData>/user/phone}" type="Tel"/>
-
-                                        <Label text="{i18n>languagesLabel}"/>
-                                        <Input value="{appData>/user/languages}" placeholder="{i18n>languagesPlaceholder}"/>
-
-                                        <Label text="{i18n>bio}"/>
-                                        <TextArea rows="3" value="{appData>/user/bio}" placeholder="{i18n>bioPlaceholder}"/>
-
-                                        <!-- Provider Info -->
-                                        <core:Title text="{i18n>providerSettings}"/>
-
-                                        <Label text="{i18n>serviceCategories}"/>
-                                        <MultiComboBox selectedKeys="{appData>/user/serviceCategories}" items="{appData>/services}">
-                                            <core:ListItem key="{appData>name}" text="{appData>label}" icon="{appData>display}"/>
-                                        </MultiComboBox>
-
-                                        <Label text="{i18n>hourlyRate}"/>
-                                        <Input value="{appData>/user/rate}" type="Number"/>
-
-                                        <Label text="{i18n>availability}"/>
-                                        <VBox id="profileAvailability" width="100%">
-                                        <!-- Quick picks row -->
-                                        <FlexBox wrap="Wrap" class="sapUiTinyMarginBottom">
-                                            <Button text="{i18n>allDay}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/all_day} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="all_day"/>
-                                                </customData>
-                                            </Button>
-                                            <Button text="{i18n>weekdays}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekdays} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="weekdays"/>
-                                                </customData>
-                                            </Button>
-                                            <Button text="{i18n>weekends}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekends} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="weekends"/>
-                                                </customData>
-                                            </Button>
-                                        </FlexBox>
-                                        <!-- Time of day row -->
-                                        <FlexBox wrap="Wrap">
-                                            <Button text="{i18n>morning}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/morning} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="morning"/>
-                                                </customData>
-                                            </Button>
-                                            <Button text="{i18n>afternoon}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/afternoon} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="afternoon"/>
-                                                </customData>
-                                            </Button>
-                                            <Button text="{i18n>evening}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/evening} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="evening"/>
-                                                </customData>
-                                            </Button>
-                                            <Button text="{i18n>night}"     press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/night} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                                                <customData>
-                                                    <core:CustomData key="availKey" value="night"/>
-                                                </customData>
-                                            </Button>
-                                        </FlexBox>
-
-                                        </VBox>
-
-                                        <Label text="{i18n>yearsOfExperience}"/>
-                                        <Input value="{appData>/user/years}" type="Number"/>
-
-                                        <!-- Address -->
-                                        <core:Title text="{i18n>addressSection}"/>
-
-                                        <Label text="{i18n>country}" required="true"/>
-                                        <Select id="countrySelect" change="onCountryChange" selectedKey="{appData>/user/address/country}" items="{appData>/countries}">
-                                            <core:Item key="{appData>code}" text="{appData>name}"/>
-                                        </Select>
-
-                                        <Label text="{i18n>stateProvince}" required="true"/>
-                                        <Select id="stateSelect" selectedKey="{appData>/user/address/state}" items="{appData>/stateOptions}">
-                                            <core:Item key="{appData>name}" text="{appData>name}"/>
-                                        </Select>
-
-                                        <Label text="{i18n>city}" required="true"/>
-                                        <Input id="cityInput" value="{appData>/user/address/city}" valueState="{appData>/validation/city}" valueStateText="{i18n>cityRequired}"/>
-
-                                        <Label text="{i18n>street}" required="true"/>
-                                        <Input id="streetInput" value="{appData>/user/address/street}" valueState="{appData>/validation/street}" valueStateText="{i18n>streetRequired}"/>
-
-                                        <Label text="{i18n>houseNumber}" required="true"/>
-                                        <Input id="houseInput" value="{appData>/user/address/houseNumber}" valueState="{appData>/validation/houseNumber}" valueStateText="{i18n>houseNumberRequired}"/>
-
-                                        <Label text="{i18n>postalCode}" required="true"/>
-                                        <Input id="postalInput" value="{appData>/user/address/postalCode}" valueState="{appData>/validation/postalCode}" valueStateText="{i18n>postalCodeRequired}"/>
-
-                                    </f:SimpleForm>
+                    <VBox id="profileAddress" renderType="Bare" class="hhFormCard">
+                        <Title text="{i18n>addressSection}" level="H3"/>
+                        <Text text="{i18n>addressHint}" class="hhFormHint"/>
+                        <HBox renderType="Bare" class="hhFormGrid">
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>street}" labelFor="streetInput"/>
+                                <Input id="streetInput" value="{appData>/user/address/street}" valueState="{appData>/validation/street}" valueStateText="{i18n>streetRequired}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>houseNumber}" labelFor="houseInput"/>
+                                <Input id="houseInput" value="{appData>/user/address/houseNumber}" valueState="{appData>/validation/houseNumber}" valueStateText="{i18n>houseNumberRequired}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>postalCode}" labelFor="postalInput"/>
+                                <Input id="postalInput" value="{appData>/user/address/postalCode}" valueState="{appData>/validation/postalCode}" valueStateText="{i18n>postalCodeRequired}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem hhFormHalf">
+                                <Label text="{i18n>city}" labelFor="cityInput"/>
+                                <Input id="cityInput" value="{appData>/user/address/city}" valueState="{appData>/validation/city}" valueStateText="{i18n>cityRequired}"/>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem">
+                                <Label text="{i18n>stateProvince}" labelFor="stateSelect"/>
+                                <!-- No forced selection: it saved the first state of the list for anyone who had none. -->
+                                <Select id="stateSelect" width="100%" forceSelection="false" selectedKey="{appData>/user/address/state}" items="{appData>/stateOptions}">
+                                    <core:Item key="{appData>name}" text="{appData>name}"/>
+                                </Select>
+                            </VBox>
+                            <VBox renderType="Bare" class="hhFormItem">
+                                <Label text="{i18n>country}" labelFor="countrySelect"/>
+                                <Select id="countrySelect" width="100%" change="onCountryChange" selectedKey="{appData>/user/address/country}" items="{appData>/countries}">
+                                    <core:Item key="{appData>code}" text="{appData>name}"/>
+                                </Select>
+                            </VBox>
+                        </HBox>
+                    </VBox>
 
                 </VBox>
             </content>
 
             <footer>
-                <Bar>
-                    <contentRight>
-                        <Button text="{i18n>saveProfile}" icon="sap-icon://save" type="Emphasized" press="onSaveProfile"/>
-                    </contentRight>
-                </Bar>
+                <Toolbar class="hhFormFooter">
+                    <HBox renderType="Bare" class="hhFormColumn">
+                        <Button id="saveProfileBtn" text="{i18n>saveShort}" tooltip="{i18n>saveProfile}" icon="sap-icon://save" type="Emphasized" press="onSaveProfile"/>
+                    </HBox>
+                </Toolbar>
             </footer>
 
         </Page>

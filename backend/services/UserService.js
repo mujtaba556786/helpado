@@ -68,6 +68,8 @@ async function setTestFlag(id, isTest) {
     if (!r.affectedRows) throw Object.assign(new Error('user not found'), { status: 404 });
 }
 
+const ADDRESS_FIELDS = ['street_name', 'street_number', 'city', 'state', 'country', 'pincode'];
+
 async function updateUser(id, b) {
     if (b.pincode && !/^[A-Za-z0-9\s\-]{3,10}$/.test(b.pincode.trim())) {
         throw Object.assign(new Error('Invalid postal code format'), { status: 400 });
@@ -106,6 +108,18 @@ async function updateUser(id, b) {
     if (b.lat           !== undefined) add('lat',           parseFloat(b.lat) || null);
     if (b.lng           !== undefined) add('lng',           parseFloat(b.lng) || null);
 
+    // The stored map position belongs to the stored address. It used to survive a
+    // move, and even the removal of the address; drop it when the address changes.
+    const latLngExplicit = b.lat !== undefined || b.lng !== undefined;
+    const sentAddress = ADDRESS_FIELDS.filter(k => b[k] !== undefined);
+    if (sentAddress.length && !latLngExplicit) {
+        const [[old]] = await pool.query(`SELECT ${ADDRESS_FIELDS.join(', ')} FROM users WHERE id = ?`, [id]);
+        if (old && sentAddress.some(k => String(b[k] || '') !== String(old[k] || ''))) {
+            add('lat', null);
+            add('lng', null);
+        }
+    }
+
     if (fields.length === 0) throw Object.assign(new Error('No fields to update'), { status: 400 });
 
     values.push(id);
@@ -113,16 +127,14 @@ async function updateUser(id, b) {
 
     // Auto-geocode: if address fields changed but lat/lng weren't explicitly provided,
     // fetch coordinates in background so provider appears in location searches.
-    const addressChanged = ['street_name','street_number','city','state','country','pincode']
-        .some(k => b[k] !== undefined);
-    const latLngExplicit = b.lat !== undefined || b.lng !== undefined;
-    if (addressChanged && !latLngExplicit) {
+    if (sentAddress.length && !latLngExplicit) {
         // Fetch current address from DB and geocode
         const [[row]] = await pool.query(
             'SELECT street_name, street_number, city, state, country, pincode, lat, lng FROM users WHERE id = ?', [id]
         );
-        if (row && row.lat == null) {
-            geocodeAddress(row).then(async (coords) => {
+        // A country alone would put a helper in the middle of it.
+        if (row && row.lat == null && (row.city || row.pincode)) {
+            module.exports.geocodeAddress(row).then(async (coords) => {
                 if (coords) {
                     await pool.execute('UPDATE users SET lat = ?, lng = ? WHERE id = ?',
                         [coords.lat, coords.lng, id]);

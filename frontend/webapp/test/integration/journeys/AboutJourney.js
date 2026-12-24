@@ -11,7 +11,7 @@
  *  6. SettingsDialog contains Help & FAQ list item
  *  7. SettingsDialog contains Contact Support list item
  *  8. SettingsDialog contains "Helpado" title in About section
- *  9. Dialog is titled "Help & Info" (nothing settable is left in it)
+ *  9. Dialog is titled "Settings"
  * 10. "How Helpado works" row re-opens the first-login tour on step 2
  */
 sap.ui.define([
@@ -289,20 +289,19 @@ sap.ui.define([
     });
 
     // ── 9. Title ───────────────────────────────────────────────────────────────
-    // Renamed from "Settings & Help" once the Language row went: the dialog is
-    // Legal / Support / About, there is nothing left in it a user can *set*.
+    // "Settings" again: account, blocked users and signing out live here.
 
-    opaTest("Dialog is titled 'Help & Info'", function (Given, When, Then) {
+    opaTest("Dialog is titled 'Settings'", function (Given, When, Then) {
         iOpenSettingsDialog(Given, When);
 
         Then.waitFor({
             id: "settingsDialog",
             viewName: "helphub.view.Dashboard",
-            matchers: new PropertyStrictEquals({ name: "title", value: "Help & Info" }),
+            matchers: new PropertyStrictEquals({ name: "title", value: "Settings" }),
             success: function () {
-                Opa5.assert.ok(true, "Dialog title is 'Help & Info'");
+                Opa5.assert.ok(true, "Dialog title is 'Settings'");
             },
-            errorMessage: "Dialog title is not 'Help & Info'"
+            errorMessage: "Dialog title is not 'Settings'"
         });
 
         Then.iTeardownMyUIComponent();
@@ -325,7 +324,7 @@ sap.ui.define([
                 }).length > 0;
             },
             actions: new Press(),
-            errorMessage: "'How Helpado works' row not found in Help & Info"
+            errorMessage: "'How Helpado works' row not found in Settings"
         });
 
         Then.waitFor({
@@ -336,10 +335,10 @@ sap.ui.define([
                 var iStep = oDialog.getModel("appData").getProperty("/onboarding/step");
                 Opa5.assert.strictEqual(iStep, 2, "Tour opened on step 2 (How it works), not Welcome");
             },
-            errorMessage: "Onboarding tour did not open from Help & Info"
+            errorMessage: "Onboarding tour did not open from Settings"
         });
 
-        // Help & Info closes underneath; isOpen() stays true for the length of the
+        // Settings closes underneath; isOpen() stays true for the length of the
         // close animation, so poll for it rather than asserting at the instant the
         // tour appears. visible:false because a closed dialog is not rendered.
         Then.waitFor({
@@ -348,9 +347,9 @@ sap.ui.define([
             visible: false,
             matchers: function (oSettings) { return !oSettings.isOpen(); },
             success: function () {
-                Opa5.assert.ok(true, "Help & Info closed behind the tour");
+                Opa5.assert.ok(true, "Settings closed behind the tour");
             },
-            errorMessage: "Help & Info stayed open behind the tour"
+            errorMessage: "Settings stayed open behind the tour"
         });
 
         Then.iTeardownMyUIComponent();

@@ -982,55 +982,21 @@ section { -webkit-overflow-scrolling: touch; }
 .mainContent { padding-bottom: 40px; }
 .flexBasis65 { padding-bottom: 60px; }
 
-/* ── Profile Settings tab ─────────────────────────────────────────── */
-.hhSettingsGroup {
-    background: var(--sapBaseColor, #f5f5f5);
-    border-radius: 12px;
-    padding: 12px 14px 6px;
-    margin-bottom: 12px;
-    gap: 0;
-}
-
-.hhSettingsGroupHeader {
-    gap: 8px;
-    margin-bottom: 4px;
-}
-
-.hhSettingsGroupIcon.sapUiIcon {
-    font-size: 1rem;
-    color: var(--sapContent_IconColor, #0070f2);
-    width: 18px;
-    text-align: center;
-}
-
-.hhSettingsGroupHint {
-    opacity: 0.65;
-    margin-bottom: 8px !important;
-    padding-left: 26px;
-    line-height: 1.4;
-}
-
-.hhSettingsBtn.sapMBtn {
-    border-radius: 8px !important;
-    height: 40px !important;
-    font-size: 0.88rem !important;
-    font-weight: 500 !important;
-    margin-bottom: 4px !important;
-    justify-content: flex-start !important;
-}
-
-.hhSettingsBtn.sapMBtn .sapMBtnContent {
-    justify-content: flex-start !important;
-}
-
-.hhSettingsInfoRow {
-    min-height: 32px;
-    padding: 0 4px;
-    border-bottom: 1px solid var(--sapContent_ForegroundBorderColor, #e0e0e0);
-}
-
-.hhSettingsInfoRow:last-child {
-    border-bottom: none;
+/* ── My profile: three cards, one column of 720px ─────────────────── */
+.hhFormCards  { padding: 16px; gap: 16px; }
+.hhFormCard   { padding: 16px; border: 1px solid var(--hhLine); border-radius: 14px; background: var(--sapTile_Background, #fff); }
+.hhFormHint.sapMText { font-size: 0.875rem; color: var(--hhMuted); margin-top: 4px; }
+.hhFormPhoto  { align-items: center; gap: 16px; margin-top: 16px; }
+.hhFormPhoto > .sapFAvatar { flex: 0 0 auto; }
+.hhFormGrid   { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-top: 16px; }
+.hhFormWide   { grid-column: 1 / -1; }
+/* the same room for a scrollbar as the page above, so both columns line up */
+.hhFormFooter.sapMTB { padding: 0; overflow: hidden; scrollbar-gutter: stable; }
+.hhFormFooter > .hhFormColumn { flex: 1 1 auto; justify-content: flex-end; padding: 0 16px; box-sizing: border-box; }
+.hhFormFooter > .hhFormColumn > .sapMBtn { margin: 0; min-width: 12rem; }
+@media (max-width: 599px) {
+    .hhFormItem:not(.hhFormHalf) { grid-column: 1 / -1; }
+    .hhFormFooter > .hhFormColumn > .sapMBtn { flex: 1 1 auto; }
 }
 
 /* ── Activity strip ──────────────────────────────────────────────────────── */
