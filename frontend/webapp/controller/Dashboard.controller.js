@@ -89,6 +89,7 @@ sap.ui.define([
             this._getBookingDialog();
             this._getAiChatDialog();
             this._getDmChatDialog();
+            if (!this._bDmWidthWatched) { this._bDmWidthWatched = true; this._watchDmWidth(); }
             this._getPostTaskDialog();
             this._getTaskDetailDialog();
             this._getNotificationsDialog();
@@ -605,6 +606,7 @@ sap.ui.define([
                 }
             });
             window.HelpadoStorage.clear();
+            this._endDmChat(true);   // no private messages left for whoever signs in next
             oModel.setProperty("/isLoggedIn", false);
             this.getOwnerComponent().getRouter().navTo("login", {}, true);
         },

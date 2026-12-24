@@ -245,6 +245,7 @@ xmlns:l="sap.ui.layout"
                 <!-- PANEL 3: Messages -->
                 <ScrollContainer vertical="true" horizontal="false" height="100%"
                     visible="{= ${appData>/currentTab} === 'messages'}">
+                    <HBox class="hhMsgLayout" renderType="Bare">
                     <VBox class="hhMsgTab">
 
                                     <!-- ── Search bar ── -->
@@ -268,16 +269,20 @@ xmlns:l="sap.ui.layout"
                                                 <customData>
                                                     <core:CustomData key="hhunread" writeToDom="true"
                                                         value="{= ${appData>unread_count} &gt; 0 ? 'true' : 'false'}"/>
+                                                    <core:CustomData key="hhselected" writeToDom="true"
+                                                        value="{= ${appData>id} === ${appData>/currentDm/id} ? 'true' : 'false'}"/>
                                                 </customData>
                                                 <HBox alignItems="Center" class="hhMsgItemInner">
                                                     <Avatar displaySize="M" src="{appData>other_avatar}" initials="{appData>_initials}" backgroundColor="Accent1" class="hhMsgAvatar"/>
                                                     <VBox class="hhMsgContent">
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>other_name}" wrapping="false" class="hhMsgName"/>
+                                                            <Text text="{appData>_name}" wrapping="false" class="hhMsgName"/>
                                                             <Text text="{path:'appData>last_message_at', formatter:'.formatConvoTime'}" wrapping="false" class="hhMsgTime"/>
                                                         </HBox>
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>last_message}" wrapping="false" class="hhMsgPreview"/>
+                                                            <Text text="{appData>_preview}" wrapping="false" class="hhMsgPreview">
+                                                                <customData><core:CustomData key="hhmuted" value="{appData>_muted}" writeToDom="true"/></customData>
+                                                            </Text>
                                                             <Text text="{appData>unread_count}" visible="{= ${appData>unread_count} > 0}" class="hhUnreadBadge"/>
                                                         </HBox>
                                                     </VBox>
@@ -294,16 +299,20 @@ xmlns:l="sap.ui.layout"
                                                 <customData>
                                                     <core:CustomData key="hhunread" writeToDom="true"
                                                         value="{= ${appData>unread_count} &gt; 0 ? 'true' : 'false'}"/>
+                                                    <core:CustomData key="hhselected" writeToDom="true"
+                                                        value="{= ${appData>id} === ${appData>/currentDm/id} ? 'true' : 'false'}"/>
                                                 </customData>
                                                 <HBox alignItems="Center" class="hhMsgItemInner">
                                                     <Avatar displaySize="M" src="{appData>other_avatar}" initials="{appData>_initials}" backgroundColor="Accent1" class="hhMsgAvatar"/>
                                                     <VBox class="hhMsgContent">
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>other_name}" wrapping="false" class="hhMsgName"/>
+                                                            <Text text="{appData>_name}" wrapping="false" class="hhMsgName"/>
                                                             <Text text="{path:'appData>last_message_at', formatter:'.formatConvoTime'}" wrapping="false" class="hhMsgTime"/>
                                                         </HBox>
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>last_message}" wrapping="false" class="hhMsgPreview"/>
+                                                            <Text text="{appData>_preview}" wrapping="false" class="hhMsgPreview">
+                                                                <customData><core:CustomData key="hhmuted" value="{appData>_muted}" writeToDom="true"/></customData>
+                                                            </Text>
                                                             <Text text="{appData>unread_count}" visible="{= ${appData>unread_count} > 0}" class="hhUnreadBadge"/>
                                                         </HBox>
                                                     </VBox>
@@ -320,16 +329,20 @@ xmlns:l="sap.ui.layout"
                                                 <customData>
                                                     <core:CustomData key="hhunread" writeToDom="true"
                                                         value="{= ${appData>unread_count} &gt; 0 ? 'true' : 'false'}"/>
+                                                    <core:CustomData key="hhselected" writeToDom="true"
+                                                        value="{= ${appData>id} === ${appData>/currentDm/id} ? 'true' : 'false'}"/>
                                                 </customData>
                                                 <HBox alignItems="Center" class="hhMsgItemInner">
                                                     <Avatar displaySize="M" src="{appData>other_avatar}" initials="{appData>_initials}" backgroundColor="Accent1" class="hhMsgAvatar"/>
                                                     <VBox class="hhMsgContent">
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>other_name}" wrapping="false" class="hhMsgName"/>
+                                                            <Text text="{appData>_name}" wrapping="false" class="hhMsgName"/>
                                                             <Text text="{path:'appData>last_message_at', formatter:'.formatConvoTime'}" wrapping="false" class="hhMsgTime"/>
                                                         </HBox>
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>last_message}" wrapping="false" class="hhMsgPreview"/>
+                                                            <Text text="{appData>_preview}" wrapping="false" class="hhMsgPreview">
+                                                                <customData><core:CustomData key="hhmuted" value="{appData>_muted}" writeToDom="true"/></customData>
+                                                            </Text>
                                                             <Text text="{appData>unread_count}" visible="{= ${appData>unread_count} > 0}" class="hhUnreadBadge"/>
                                                         </HBox>
                                                     </VBox>
@@ -346,16 +359,20 @@ xmlns:l="sap.ui.layout"
                                                 <customData>
                                                     <core:CustomData key="hhunread" writeToDom="true"
                                                         value="{= ${appData>unread_count} &gt; 0 ? 'true' : 'false'}"/>
+                                                    <core:CustomData key="hhselected" writeToDom="true"
+                                                        value="{= ${appData>id} === ${appData>/currentDm/id} ? 'true' : 'false'}"/>
                                                 </customData>
                                                 <HBox alignItems="Center" class="hhMsgItemInner">
                                                     <Avatar displaySize="M" src="{appData>other_avatar}" initials="{appData>_initials}" backgroundColor="Accent1" class="hhMsgAvatar"/>
                                                     <VBox class="hhMsgContent">
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>other_name}" wrapping="false" class="hhMsgName"/>
+                                                            <Text text="{appData>_name}" wrapping="false" class="hhMsgName"/>
                                                             <Text text="{path:'appData>last_message_at', formatter:'.formatConvoTime'}" wrapping="false" class="hhMsgTime"/>
                                                         </HBox>
                                                         <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                                            <Text text="{appData>last_message}" wrapping="false" class="hhMsgPreview"/>
+                                                            <Text text="{appData>_preview}" wrapping="false" class="hhMsgPreview">
+                                                                <customData><core:CustomData key="hhmuted" value="{appData>_muted}" writeToDom="true"/></customData>
+                                                            </Text>
                                                             <Text text="{appData>unread_count}" visible="{= ${appData>unread_count} > 0}" class="hhUnreadBadge"/>
                                                         </HBox>
                                                     </VBox>
@@ -381,6 +398,24 @@ xmlns:l="sap.ui.layout"
                                     </VBox>
 
                     </VBox>
+
+                    <!-- ── The open chat, beside the list (1024px and up) ── -->
+                    <VBox id="dmPane" class="hhDmPane" visible="{appData>/dmWide}" renderType="Bare">
+                        <HBox id="dmPaneHeader" class="hhDmPaneHeader" alignItems="Center" visible="{appData>/dmPaneOpen}">
+                            <Avatar displaySize="XS" src="{appData>/currentDm/avatar}" initials="{appData>/currentDm/initials}" class="hhMsgAvatar"/>
+                            <Title text="{appData>/currentDmOtherName}" level="H4" class="sapUiTinyMarginBegin">
+                                <layoutData><FlexItemData growFactor="1"/></layoutData>
+                            </Title>
+                            <Button id="dmPaneMenuBtn" icon="sap-icon://overflow" tooltip="{i18n>chatOptions}" type="Transparent" press="onDmChatMenu"/>
+                        </HBox>
+                        <VBox id="dmPaneEmpty" class="hhDmPaneEmpty" alignItems="Center" justifyContent="Center" visible="{= !${appData>/dmPaneOpen} }">
+                            <core:Icon src="sap-icon://discussion" class="hhMsgEmptyIcon"/>
+                            <Title text="{i18n>msgPickChat}" level="H4"/>
+                            <Text text="{i18n>msgPickChatHint}" textAlign="Center" class="sapUiTinyMarginTop"/>
+                        </VBox>
+                        <!-- #dmChatBody is added here (DmMixin._showDmChat) -->
+                    </VBox>
+                    </HBox>
                 </ScrollContainer>
 
                 <!-- PANEL 4: My Schedule -->

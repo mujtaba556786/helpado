@@ -6,6 +6,8 @@ sap.ui.define([
     "use strict";
 
     var API_BASE = Config.API_BASE;
+    // From here on the list and the chat share the screen; same width as in style.css.
+    var WIDE = "(min-width: 1024px)";
 
     return {
 
@@ -69,58 +71,122 @@ sap.ui.define([
                         that._openDmChatForConversation(oData.conversation.id, sProviderName);
                     }
                 })
-                .catch(function () { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed")); });
+                .catch(function () { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed")); });
         },
 
         onOpenDmChat: function (oEvent) {
             var oCtx = oEvent.getSource().getBindingContext("appData");
             if (!oCtx) return;
             var oConvo = oCtx.getObject();
+            var oModel = this.getModel("appData");
+            var bPane = !!oModel.getProperty("/dmWide");
+            if (bPane && oModel.getProperty("/dmPaneOpen") && this._currentConvoId === oConvo.id) return;
             this._currentConvoId = oConvo.id;
-            this._currentConvoOtherName = oConvo.other_name;
+            this._currentConvoOtherName = oConvo._name;
             this._currentConvoOtherId = oConvo.other_id;
-            this._openDmChatForConversation(oConvo.id, oConvo.other_name);
+            this._openDmChatForConversation(oConvo.id, oConvo._name, bPane ? oConvo : null);
         },
 
-        _openDmChatForConversation: function (sConvoId, sOtherName) {
+        // Tells the view whether there is room for the chat beside the list. A chat
+        // open there moves into the dialog when the window gets too narrow for both.
+        _watchDmWidth: function () {
+            var that = this, oView = this.getView(), oModel = this.getModel("appData");
+            var oQuery = window.matchMedia(WIDE);
+            var fnApply = function () {
+                if (oView.bIsDestroyed) { oQuery.removeListener(fnApply); return; }
+                oModel.setProperty("/dmWide", oQuery.matches);
+                if (!oQuery.matches && oModel.getProperty("/dmPaneOpen")) { that._showDmChat(false); }
+            };
+            oQuery.addListener(fnApply);   // addEventListener is missing in older WebViews
+            fnApply();
+        },
+
+        // One chat body, two homes: the pane beside the list, or the dialog.
+        _showDmChat: function (bPane) {
+            var oModel = this.getModel("appData");
+            return this._getDmChatDialog().then(function (oDialog) {
+                var oBody = this.byId("dmChatBody");
+                oModel.setProperty("/dmPaneOpen", bPane);
+                if (bPane) {
+                    this.byId("dmPane").addItem(oBody);
+                } else {
+                    oDialog.addContent(oBody);
+                    oDialog.open();
+                }
+            }.bind(this));
+        },
+
+        // Unsent text belongs to its conversation, or it would go to the wrong person.
+        _swapDmDraft: function (sNextId) {
+            var oInput = this.byId("dmInput");
+            if (!oInput) return;
+            this._dmDrafts = this._dmDrafts || {};
+            if (this._dmShownId && !this.getModel("appData").getProperty("/dmEditing")) {
+                this._dmDrafts[this._dmShownId] = oInput.getValue();
+            }
+            this._dmShownId = sNextId;
+            oInput.setValue((sNextId && this._dmDrafts[sNextId]) || "");
+        },
+
+        // The pane stays open while the user is on another tab, page or window.
+        // Messages arriving then are not seen, so they must not be marked as read.
+        _isDmChatSeen: function () {
+            if (!this.getModel("appData").getProperty("/dmPaneOpen")) return true;
+            var oDom = this.byId("dmPane").getDomRef();
+            return !document.hidden && !!oDom && oDom.offsetParent !== null
+                && getComputedStyle(oDom).visibility !== "hidden";
+        },
+
+        /** @param {object} [oPaneConvo] list entry to show beside the list; without it the dialog opens */
+        _openDmChatForConversation: function (sConvoId, sOtherName, oPaneConvo) {
             var that = this;
             var oModel = this.getModel("appData");
+            var oView = this.getView();
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
             oModel.setProperty("/currentDmOtherName", sOtherName || "");
+            oModel.setProperty("/currentDm", oPaneConvo ? { id: sConvoId, avatar: oPaneConvo.other_avatar, initials: oPaneConvo._initials } : {});
             // Drop the previous conversation so it cannot flash in this one
             // while the new messages are still loading.
             this._dmMessages = [];
+            this._sDmShown = null;
+            this._iDmShown = 0;
             oModel.setProperty("/dmMessages", []);
 
-            this._getDmChatDialog().then(function (oDialog) {
-                oDialog.open();
-            }.bind(this));
+            this._showDmChat(!!oPaneConvo).then(function () {
+                that._swapDmDraft(sConvoId);
+                oModel.setProperty("/dmEditing", null);
+            });
 
-            var fnLoadMessages = function () {
+            var fnLoadMessages = function (bFirst) {
+                if (oView.bIsDestroyed) { clearInterval(that._dmRefreshInterval); return; }
+                if (bFirst !== true && !that._isDmChatSeen()) return;
                 fetch(API_BASE + "/api/messages/" + encodeURIComponent(sConvoId))
                     .then(function (r) { return r.json(); })
                     .then(function (oData) {
-                        if (oData.success) {
-                            var iPrev = (that._dmMessages || []).length;
-                            that._dmMessages = oData.messages;
-                            that._setDmMessages();
-                            if (oData.messages.length > iPrev) {
-                                fetch(API_BASE + "/api/messages/" + encodeURIComponent(sConvoId) + "/read", {
-                                    method: "PUT",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ user_id: sUserId })
-                                }).catch(function () { });
-                                that._loadUnreadDmCount();
-                            }
+                        // A slow answer must not land in the chat opened since.
+                        if (!oData.success || that._currentConvoId !== sConvoId) return;
+                        var iPrev = (that._dmMessages || []).length;
+                        that._dmMessages = oData.messages;
+                        that._setDmMessages();
+                        if (oData.messages.length > iPrev) {
+                            fetch(API_BASE + "/api/messages/" + encodeURIComponent(sConvoId) + "/read", {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ user_id: sUserId })
+                            }).then(function () {
+                                // After the PUT, or the badge would still count these.
+                                if (oModel.getProperty("/dmPaneOpen")) { that._loadConversations(); }
+                                else { that._loadUnreadDmCount(); }
+                            }).catch(function () { });
                         }
                     })
                     .catch(function () { if (!that._dmMessages) { that._dmMessages = []; that._setDmMessages(); } });
             };
 
-            fnLoadMessages();
-            // Auto-refresh messages while chat is open
             if (this._dmRefreshInterval) { clearInterval(this._dmRefreshInterval); }
+            fnLoadMessages(true);
+            // Auto-refresh messages while chat is open
             this._dmRefreshInterval = setInterval(fnLoadMessages, 8000);
         },
 
@@ -135,6 +201,7 @@ sap.ui.define([
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
 
+            var sLastDay = "";
             var EDIT_WINDOW_MS = 15 * 60 * 1000;   // mirrors MessageService.EDIT_WINDOW_MINUTES
             var aMessages = (this._dmMessages || []).map(function (m) {
                 var bOwn = m.sender_id === sUserId;
@@ -146,8 +213,12 @@ sap.ui.define([
                 var sContent = bRemoved ? oBundle.getText("messageRemoved")
                              : bDeleted ? oBundle.getText("dmMessageDeleted")
                              : (m.content || "");
+                var sDay = m.created_at ? new Date(m.created_at).toDateString() : sLastDay;
+                var sDayLabel = sDay !== sLastDay ? this._dmDayLabel(m.created_at) : "";
+                sLastDay = sDay;
                 return {
                     id: m.id,
+                    dayLabel: sDayLabel,   // set on the first message of each day
                     // Moderation-removed and sender-unsent messages arrive as content ''
                     // plus a flag; the reader sees the placeholder in their language.
                     content: sContent,
@@ -170,10 +241,25 @@ sap.ui.define([
                         ? oBundle.getText(bRead ? "messageRead" : "messageSent")
                         : ""
                 };
-            });
+            }.bind(this));
 
+            // The 8-second refresh usually brings nothing new. Rendering it anyway
+            // threw the reader back to the newest message each time.
+            var sShown = JSON.stringify(aMessages);
+            if (sShown === this._sDmShown) return;
+            this._sDmShown = sShown;
             oModel.setProperty("/dmMessages", aMessages);
-            this._scrollDmToBottom();
+            if (aMessages.length !== this._iDmShown) { this._scrollDmToBottom(); }
+            this._iDmShown = aMessages.length;
+        },
+
+        _dmDayLabel: function (sTime) {
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            var sDay = new Date(sTime).toDateString();
+            var oYest = new Date(); oYest.setDate(oYest.getDate() - 1);
+            if (sDay === new Date().toDateString()) return oBundle.getText("msgToday");
+            if (sDay === oYest.toDateString()) return oBundle.getText("msgYesterday");
+            return RelativeTime.shortDate(new Date(sTime));
         },
 
         _scrollDmToBottom: function () {
@@ -224,10 +310,12 @@ sap.ui.define([
                 .then(function (r) { return r.json(); })
                 .then(function (oData) {
                     if (!oData.success) {
-                        MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmSendFailed"));
+                        MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmSendFailed"));
+                    } else if (oModel.getProperty("/dmPaneOpen")) {
+                        that._loadConversations();   // new preview and order in the list beside it
                     }
                 })
-                .catch(function () { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+                .catch(function () { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
         },
 
         // ── Own-message menu: Bearbeiten / Löschen ───────────────────────────
@@ -351,15 +439,36 @@ sap.ui.define([
         },
 
         onCloseDmChat: function () {
-            if (this._dmRefreshInterval) {
-                clearInterval(this._dmRefreshInterval);
-                this._dmRefreshInterval = null;
-            }
-            this._getDmChatDialog().then(function (d) { d.close(); }.bind(this));
+            return this._getDmChatDialog().then(function (d) {
+                if (d.isOpen()) { d.close(); } else { this._endDmChat(); }
+            }.bind(this));
+        },
+
+        // Also reached with the Escape key, which used to leave the refresh running
+        // and new messages marked as read behind the user's back.
+        onDmDialogClosed: function (oEvent) {
+            if (oEvent.getSource().isOpen() || this.getModel("appData").getProperty("/dmPaneOpen")) return;
+            this._endDmChat();
+        },
+
+        _endDmChat: function (bLoggedOut) {
+            var oModel = this.getModel("appData");
+            clearInterval(this._dmRefreshInterval);
+            this._dmRefreshInterval = null;
+            this._swapDmDraft(null);
+            this._currentConvoId = null;
             this._dmMessages = [];
-            this.getModel("appData").setProperty("/dmMessages", []);
-            this.getModel("appData").setProperty("/dmEditing", null);
-            this._loadConversations();
+            oModel.setProperty("/dmMessages", []);
+            oModel.setProperty("/dmEditing", null);
+            oModel.setProperty("/dmPaneOpen", false);
+            oModel.setProperty("/currentDm", {});
+            if (bLoggedOut) {
+                this._dmDrafts = {};
+                oModel.setProperty("/conversations", []);
+                this._categorizeMsgConvos();
+            } else {
+                this._loadConversations();
+            }
         },
 
         formatConvoTime: function (sTime) {
@@ -393,10 +502,16 @@ sap.ui.define([
                 return new Date(b.last_message_at || 0) - new Date(a.last_message_at || 0);
             });
 
-            // Annotate each item
+            // Annotate each item. The other account may have no name, and the last
+            // message may be missing or deleted; neither may leave a blank row.
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             aAll = aAll.map(function (c) {
+                var sName = (c.other_name || "").trim();
                 return Object.assign({}, c, {
-                    _initials: (c.other_name || "?").charAt(0).toUpperCase(),
+                    _name: sName || oBundle.getText("msgUnknownUser"),
+                    _preview: c.last_message || oBundle.getText(c.has_messages ? "dmMessageDeleted" : "noMessagesYet"),
+                    _muted: c.last_message ? "false" : "true",
+                    _initials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase(),
                     _pinned: aPinned.indexOf(String(c.id)) !== -1
                 });
             });
@@ -404,7 +519,7 @@ sap.ui.define([
             // Apply search filter
             if (sSearch) {
                 aAll = aAll.filter(function (c) {
-                    return (c.other_name || "").toLowerCase().indexOf(sSearch) !== -1
+                    return c._name.toLowerCase().indexOf(sSearch) !== -1
                         || (c.last_message || "").toLowerCase().indexOf(sSearch) !== -1;
                 });
             }
@@ -456,7 +571,7 @@ sap.ui.define([
 
             sap.ui.require(["sap/m/ActionSheet", "sap/m/Button"], function (ActionSheet, Button) {
                 var oSheet = new ActionSheet({
-                    title: oConvo.other_name || "",
+                    title: oConvo._name,
                     buttons: [
                         new Button({
                             icon: "sap-icon://pushpin-on",

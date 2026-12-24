@@ -286,6 +286,9 @@ sap.ui.define([
         msgEmptySearch: false,
         unreadDmCount: 0,
         dmMessages: [],
+        dmWide: false,        // room for the chat beside the list (DmMixin._watchDmWidth)
+        dmPaneOpen: false,
+        currentDm: {},        // { id, avatar, initials } of the chat beside the list
         currentConversation: null,
 
         // Tasks

@@ -118,13 +118,12 @@ sap.ui.define([
             actions: function (a) { (Array.isArray(a) ? a[0] : a).firePress(); }
         });
         Then.waitFor({
-            searchOpenDialogs: true, controlType: "sap.m.Dialog",
+            id: "dmMessageList", viewName: VIEW,
             check: function () { return !!document.querySelector(".hhBubble[data-hhown='true'] .sapMText"); },
-            success: function (a) {
+            success: function () {
                 var oBubble = document.querySelector(".hhBubble[data-hhown='true']");
                 Opa5.assert.strictEqual(getComputedStyle(oBubble).backgroundColor, "rgb(28, 116, 73)", "bubble is brand green");
                 Opa5.assert.strictEqual(getComputedStyle(oBubble.querySelector(".sapMText")).color, "rgb(255, 255, 255)", "text is white");
-                a[0].close();
             }
         });
         Then.iTeardownMyUIComponent();

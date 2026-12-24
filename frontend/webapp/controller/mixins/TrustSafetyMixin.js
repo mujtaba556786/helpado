@@ -211,7 +211,7 @@ sap.ui.define([
                 .then(function(oData) {
                     if (oData.success) {
                         MessageToast.show(oBundle.getText("userBlocked", [sName]));
-                        this._getDmChatDialog().then(function(oDialog) { oDialog.close(); });
+                        this.onCloseDmChat();
                     }
                 }.bind(this))
                 .catch(function() {
