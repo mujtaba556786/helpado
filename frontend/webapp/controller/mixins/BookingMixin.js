@@ -9,9 +9,10 @@ sap.ui.define([
     "sap/m/Text",
     "sap/ui/core/Icon",
     "helphub/config",
-    "sap/ui/core/format/DateFormat"
+    "sap/ui/core/format/DateFormat",
+    "sap/m/GroupHeaderListItem"
 ], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Icon, Config, DateFormat) {
+            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -248,7 +249,7 @@ sap.ui.define([
                             MessageToast.show(oBundle.getText("bookingCompleted"));
                             that._loadSchedule();
                         } else {
-                            MessageToast.show(oData.error || "Could not update this booking.");
+                            MessageToast.show(oData.error || oBundle.getText("bookingUpdateFailed"));
                         }
                     })
                     .catch(function () { MessageToast.show(oBundle.getText("errNoServer")); });
@@ -395,14 +396,26 @@ sap.ui.define([
             // stayed visible), so a plain boolean property is the reliable option.
             var sUserId = String(oModel.getProperty("/user/id") ||
                                  localStorage.getItem("helpado_user_id") || "");
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             aFiltered = aFiltered.map(function (b) {
+                var bIsHelper = String(b.provider_id) === sUserId;
+                var bPast = this._isBookingPast(b);
+                var sName = ((bIsHelper ? b.customer_name : b.provider_name) || "").trim();
                 return Object.assign({}, b, {
                     // The card always showed provider_name, so a helper looking at
                     // her own schedule saw her own name on every booking and had no
                     // idea who had booked her. Show the other party instead.
-                    counterpartName: String(b.provider_id) === sUserId
-                        ? (b.customer_name || "")
-                        : (b.provider_name || ""),
+                    counterpartName: sName || oBundle.getText("msgUnknownUser"),
+                    counterpartAvatar: (bIsHelper ? b.customer_avatar : b.provider_avatar) || "",
+                    counterpartInitials: sName.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").substring(0, 2).toUpperCase(),
+                    // The button opens the helper's profile. On a booking I received
+                    // that is my own, which is not what "Profile" beside a customer means.
+                    canViewProfile: !bIsHelper && !!b.provider_id,
+                    group: bPast ? "past" : "upcoming",
+                    when: this._formatBookingWhen(b),
+                    // A confirmed booking from last month must not look current.
+                    statusState: bPast && (b.status === "confirmed" || b.status === "pending")
+                        ? "None" : this.formatBookingState(b.status),
                     canMarkCompleted: this.formatCanMarkCompleted(
                         b.status, b.customer_id, b.scheduled_date, sUserId
                     ),
@@ -411,8 +424,49 @@ sap.ui.define([
                 });
             }.bind(this));
 
+            // Next appointment first; below that, the most recent past one first.
+            var fnKey = function (b) { return String(b.scheduled_date || "9999").substring(0, 10) + " " + (b.scheduled_time || ""); };
+            aFiltered.sort(function (a, b) {
+                if (a.group !== b.group) { return a.group === "upcoming" ? -1 : 1; }
+                var i = fnKey(a) < fnKey(b) ? -1 : (fnKey(a) > fnKey(b) ? 1 : 0);
+                return a.group === "upcoming" ? i : -i;
+            });
+
             oModel.setProperty("/filteredBookings", aFiltered);
         },
+
+        /** Over: declined, cancelled or completed, or its day has gone by. Today still counts as upcoming. */
+        _isBookingPast: function (oBooking) {
+            if (["declined", "cancelled", "completed"].indexOf(oBooking.status) >= 0) return true;
+            var dDay = oBooking.scheduled_date ? this._parseBookingDay(oBooking.scheduled_date) : null;
+            return !!dDay && dDay < new Date(new Date().setHours(0, 0, 0, 0));
+        },
+
+        /** "Heute, 17:19" / "Mi., 30. Sept., 17:19"; the year only when it is not this year. */
+        _formatBookingWhen: function (oBooking) {
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            var dDay = oBooking.scheduled_date ? this._parseBookingDay(oBooking.scheduled_date) : null;
+            if (!dDay) { return oBundle.getText("bookingNoDate"); }
+            var dToday = new Date(new Date().setHours(0, 0, 0, 0));
+            var iDays = Math.round((dDay - dToday) / 86400000);   // rounded: a clock change makes a day 23 or 25 hours
+            var sDay = iDays === 0 ? oBundle.getText("msgToday")
+                     : iDays === 1 ? oBundle.getText("taskDueTomorrow")
+                     : DateFormat.getDateInstance({ format: dDay.getFullYear() === dToday.getFullYear() ? "MMMEd" : "yMMMEd" }).format(dDay);
+            return oBooking.scheduled_time ? sDay + ", " + oBooking.scheduled_time : sDay;
+        },
+
+        groupBookings: function (oContext) {
+            var sGroup = oContext.getProperty("group");
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            return { key: sGroup, text: oBundle.getText(sGroup === "past" ? "bookingsPast" : "bookingsUpcoming") };
+        },
+
+        bookingGroupHeader: function (oGroup) {
+            return new GroupHeaderListItem({ title: oGroup.text, upperCase: false }).addStyleClass("hhGroupHeader");
+        },
+
+        /** Keeps the order _applyBookingFilter made; UI5 only groups through a sorter. */
+        compareBookingGroups: function () { return 0; },
 
         _loadSchedule: function() {
             var oModel   = this.getModel("appData");

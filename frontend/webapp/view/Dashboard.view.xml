@@ -440,40 +440,40 @@ xmlns:l="sap.ui.layout"
                                             press="onBookingStatusMenu"
                                             class="hhCatDropBtn"/>
                                     </HBox>
-                                    <List id="bookingsList" items="{appData>/filteredBookings}" noDataText="{i18n>noBookingsYet}" showSeparators="None" class="fiCardList">
+                                    <List id="bookingsList" noDataText="{i18n>noBookingsYet}" showSeparators="None" class="fiCardList"
+                                        items="{ path: 'appData>/filteredBookings',
+                                                 sorter: { path: 'group', group: '.groupBookings', comparator: '.compareBookingGroups' },
+                                                 groupHeaderFactory: '.bookingGroupHeader' }">
                                         <CustomListItem class="fiBookingCard">
                                             <VBox class="fiBookingCardInner">
-                                                <HBox justifyContent="SpaceBetween" alignItems="Start">
+                                                <HBox class="hhBookingHead" renderType="Bare" alignItems="Start">
+                                                    <!-- The other party: the helper for a customer, the customer for a helper -->
+                                                    <Avatar displaySize="S" src="{appData>counterpartAvatar}" initials="{appData>counterpartInitials}" class="hhMsgAvatar"/>
                                                     <VBox class="bookingInfoBox">
-                                                        <Title text="{path:'appData>service', formatter:'.formatServiceList'}" level="H5"/>
-                                                        <!-- The other party: the helper for a customer, the customer for a helper -->
+                                                        <Title text="{path:'appData>service', formatter:'.formatServiceList'}" level="H5" wrapping="true"/>
                                                         <Text text="{appData>counterpartName}" class="grayText smallText"/>
-                                                        <Text text="{path:'appData>scheduled_date', formatter:'.formatBookingDate'} {appData>scheduled_time}" class="smallText blueText"/>
                                                     </VBox>
-                                                    <ObjectStatus text="{path:'appData>status', formatter:'.formatStatusLabel'}" state="{path:'appData>status', formatter:'.formatBookingState'}"/>
+                                                    <ObjectStatus text="{path:'appData>status', formatter:'.formatStatusLabel'}" state="{appData>statusState}" class="hhStatusChip"/>
                                                 </HBox>
-                                                <!-- View provider profile -->
-                                                <HBox>
-                                                    <Button text="{i18n>profile}" icon="sap-icon://person-placeholder" type="Transparent" press="onViewBookingProfile" class="hhNotifChip"/>
+                                                <HBox class="hhBookingWhen" alignItems="Center" renderType="Bare">
+                                                    <core:Icon src="sap-icon://appointment-2"/>
+                                                    <Text text="{appData>when}"/>
                                                 </HBox>
-                                                <!-- Provider actions: accept / decline -->
-                                                <HBox wrap="Wrap" class="fiBookingActions" visible="{appData>canRespond}">
-                                                    <Button text="{i18n>accept}" icon="sap-icon://accept" type="Accept" press="onAcceptBooking"/>
-                                                    <Button text="{i18n>decline}" icon="sap-icon://decline" type="Reject" press="onDeclineBooking"/>
+                                                <Text text="{appData>message}" class="smallText hhBookingNote" visible="{= !!${appData>message}}"/>
+                                                <!-- Every action of the card in one row. The flags are computed in
+                                                     BookingMixin._applyBookingFilter:
+                                                       canRespond        the helper of a pending booking
+                                                       canMarkCompleted  the customer, once the day has come. Reviews
+                                                                         need a completed booking.
+                                                       canCancel         the customer of a pending booking -->
+                                                <HBox class="fiBookingActions" renderType="Bare" wrap="Wrap"
+                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canViewProfile} }">
+                                                    <Button text="{i18n>accept}" icon="sap-icon://accept" type="Emphasized" press="onAcceptBooking" visible="{appData>canRespond}"/>
+                                                    <Button text="{i18n>decline}" icon="sap-icon://decline" type="Reject" press="onDeclineBooking" visible="{appData>canRespond}"/>
+                                                    <Button text="{i18n>markCompleted}" icon="sap-icon://complete" type="Accept" press="onMarkBookingCompleted" visible="{appData>canMarkCompleted}"/>
+                                                    <Button text="{i18n>profile}" icon="sap-icon://person-placeholder" type="Default" press="onViewBookingProfile" visible="{appData>canViewProfile}" class="hhNotifChip"/>
+                                                    <Button text="{i18n>cancelBooking}" icon="sap-icon://sys-cancel-2" type="Reject" press="onCancelBooking" visible="{appData>canCancel}"/>
                                                 </HBox>
-                                                <!-- Customer action: mark completed. Reviews require a
-                                                     completed booking, and nothing previously moved a booking
-                                                     into that state — so no one could ever review anyone.
-                                                     Offered once the scheduled date has passed. -->
-                                                <HBox wrap="Wrap" class="fiBookingActions"
-                                                    visible="{appData>canMarkCompleted}">
-                                                    <Button text="{i18n>markCompleted}" icon="sap-icon://complete" type="Accept" press="onMarkBookingCompleted"/>
-                                                </HBox>
-                                                <!-- Customer action: cancel -->
-                                                <HBox wrap="Wrap" class="fiBookingActions" visible="{appData>canCancel}">
-                                                    <Button text="{i18n>cancelBooking}" icon="sap-icon://sys-cancel-2" type="Reject" press="onCancelBooking"/>
-                                                </HBox>
-                                                <Text text="{appData>message}" class="smallText grayText" visible="{= !!${appData>message}}"/>
                                             </VBox>
                                         </CustomListItem>
                                     </List>

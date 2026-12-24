@@ -1,4 +1,5 @@
 const pool                    = require('../db/pool');
+const { photoUrl }            = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
 const { calculateTrustScore } = require('./TrustService');
 const { createAndPush }       = require('./NotificationService');
@@ -61,7 +62,9 @@ async function getBookingsByUser(userId) {
         [userId, userId]
     );
     const newCount = rows.filter(b => !b.is_seen).length;
-    return { bookings: rows, newCount };
+    // Stored uploads are relative paths; the app needs the public address.
+    const bookings = rows.map(b => ({ ...b, customer_avatar: photoUrl(b.customer_avatar), provider_avatar: photoUrl(b.provider_avatar) }));
+    return { bookings, newCount };
 }
 
 async function markSeen(userId) {
