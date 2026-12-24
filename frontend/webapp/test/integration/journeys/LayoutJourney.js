@@ -290,7 +290,7 @@ sap.ui.define([
 
                 var oScroll = oDom.querySelector(".sapMDialogSection");
                 oScroll.scrollTop = 99999;
-                var aBtn = Array.prototype.slice.call(oDom.querySelectorAll(".hhProfileFooter .sapMBtn")), oBox = rect(oDom);
+                var aBtn = Array.prototype.slice.call(oDom.querySelectorAll(".hhActionFooter .sapMBtn")), oBox = rect(oDom);
                 Opa5.assert.strictEqual(aBtn.length, 2, "Message and Book, no extra Close button");
                 aBtn.forEach(function (b) {
                     var r = rect(b);
@@ -302,6 +302,31 @@ sap.ui.define([
                 MockServer.clearOverrides();
             },
             errorMessage: "Profile did not show the rating"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("My own profile shows my services, and no row is framed on opening", function (Given, When, Then) {
+        start(Given);
+        When.waitFor({
+            id: "dashboardPage", viewName: VIEW,
+            check: function (p) { return !!p.getModel("appData").getProperty("/user/id"); },
+            success: function (p) {
+                var oView = p;
+                while (!oView.getController) { oView = oView.getParent(); }
+                p.getModel("appData").setProperty("/user/serviceCategories", ["Cleaning", "Gardening"]);
+                oView.getController().onOpenMyProfile();
+            }
+        });
+        Then.waitFor({
+            id: "profileDialog", viewName: VIEW,
+            check: function (d) { return d.isOpen() && d.getDomRef().contains(document.activeElement); },
+            success: function (d) {
+                Opa5.assert.ok(/Cleaning, Gardening/.test(d.getDomRef().querySelector(".hhProfileHero").textContent), "Both services are in the header");
+                Opa5.assert.ok(!document.activeElement.closest(".sapMLIB, .sapMBtn"), "The focus is on no row or button");
+                d.close();
+            },
+            errorMessage: "Own profile did not open"
         });
         Then.iTeardownMyUIComponent();
     });

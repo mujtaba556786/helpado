@@ -1,7 +1,8 @@
 sap.ui.define([
     "helphub/controller/mixins/TaskMixin",
-    "helphub/controller/mixins/BookingMixin"
-], function (TaskMixin, BookingMixin) {
+    "helphub/controller/mixins/BookingMixin",
+    "helphub/controller/mixins/MapMixin"
+], function (TaskMixin, BookingMixin, MapMixin) {
     "use strict";
 
     // formatTaskDate used to `return sDate || "Flexible"` — it never formatted
@@ -99,6 +100,34 @@ sap.ui.define([
             var oCtl = withBundle(TaskMixin, TEXTS);
             assert.strictEqual(oCtl.formatTaskDue(isoDaysFromToday(0) + "T00:00:00.000Z"), "Today");
         });
+
+    QUnit.test("only a task that still waits to be done is overdue", function (assert) {
+        var oCtl = withBundle(TaskMixin, TEXTS), sPast = isoDaysFromToday(-2);
+        assert.strictEqual(oCtl.formatTaskWhen(sPast, "open"), "Overdue");
+        assert.strictEqual(oCtl.formatTaskWhenState(sPast, "assigned"), "Error");
+        assert.notStrictEqual(oCtl.formatTaskWhen(sPast, "completed"), "Overdue", "a completed one shows its date");
+        assert.strictEqual(oCtl.formatTaskWhenState(sPast, "completed"), "None");
+        assert.strictEqual(oCtl.formatTaskWhenState(isoDaysFromToday(0), "open"), "None", "today is not late");
+        assert.strictEqual(oCtl.formatTaskWhen(null, "open"), "Flexible");
+    });
+
+    QUnit.test("tasks: ahead first, then overdue, then closed, otherwise in the given order", function (assert) {
+        var oCtl = withBundle(TaskMixin, TEXTS);
+        var aIn = [
+            { id: "closed", status: "completed", task_date: isoDaysFromToday(1) },
+            { id: "late",   status: "open",      task_date: isoDaysFromToday(-1) },
+            { id: "a",      status: "open",      task_date: null },
+            { id: "b",      status: "assigned",  task_date: isoDaysFromToday(5) }
+        ];
+        assert.deepEqual(oCtl._sortTasks(aIn).map(function (t) { return t.id; }), ["a", "b", "late", "closed"]);
+        assert.strictEqual(aIn[0].id, "closed", "the input is left alone");
+    });
+
+    QUnit.test("amounts: cents in full, no needless decimals, text from the API works", function (assert) {
+        assert.strictEqual(MapMixin.formatCurrency("60.00"), "\u20ac60");
+        assert.ok(/^\u20ac35[.,]50$/.test(MapMixin.formatCurrency(35.5)), MapMixin.formatCurrency(35.5));
+        assert.strictEqual(MapMixin.formatCurrency(null), "\u20ac0");
+    });
 
     QUnit.module("BookingMixin — booking date formatting");
 

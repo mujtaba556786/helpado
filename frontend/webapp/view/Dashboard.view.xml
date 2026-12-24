@@ -150,46 +150,7 @@ xmlns:l="sap.ui.layout"
                                     <!-- Browse Task Cards -->
                                     <ScrollContainer vertical="true" horizontal="false" class="hhTaskListScroll">
                                         <List id="taskFeedList" items="{appData>/tasksFeed}" noDataText="{i18n>noTasksFound}" showSeparators="None" class="hhTaskList">
-                                            <CustomListItem type="Active" press="onTaskPress" class="hhTaskCardItem">
-                                                <VBox class="hhTaskCard">
-                                                    <!-- Title + Status badge -->
-                                                    <HBox justifyContent="SpaceBetween" alignItems="Start" class="hhTaskCardTop">
-                                                        <Title text="{appData>title}" level="H4" class="hhTaskTitle"/>
-                                                        <ObjectStatus
-                                                            text="{path:'appData>status', formatter:'.formatTaskStatusLabel'}"
-                                                            state="{path:'appData>status', formatter:'.formatTaskState'}"
-                                                            class="hhTaskStatusBadge"/>
-                                                    </HBox>
-                                                    <!-- Budget + time row -->
-                                                    <HBox alignItems="Center" class="hhTaskBudgetRow">
-                                                        <core:Icon src="sap-icon://money-bills" class="hhBudgetIcon"/>
-                                                        <Text text="{path:'appData>budget', formatter:'.formatTaskBudget'}" class="hhBudgetText"/>
-                                                        <Text text=" · " class="hhMetaDot"/>
-                                                        <core:Icon src="sap-icon://history" class="hhTimeIcon"/>
-                                                        <Text text="{path:'appData>created_at', formatter:'.formatPostedTime'}" class="hhTimeText"/>
-                                                        <Text text="{= ${appData>task_date} ? ' · ' : ''}" class="hhMetaDot"/>
-                                                        <Text text="{path:'appData>task_date', formatter:'.formatTaskDue'}" class="hhDueText" visible="{= !!${appData>task_date}}"/>
-                                                    </HBox>
-                                                    <!-- Location row -->
-                                                    <HBox alignItems="Center" class="hhTaskLocRow" visible="{= !!${appData>location}}">
-                                                        <core:Icon src="sap-icon://map" class="hhLocIcon"/>
-                                                        <Text text="{appData>location}" class="hhLocText"/>
-                                                    </HBox>
-                                                    <!-- Divider -->
-                                                    <core:HTML content="&lt;div class='hhTaskDivider'&gt;&lt;/div&gt;"/>
-                                                    <!-- Footer: person icon + name + applicants pill -->
-                                                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="hhTaskFooter">
-                                                        <HBox alignItems="Center" class="hhTaskPosterRow">
-                                                            <core:Icon src="sap-icon://person-placeholder" class="hhPosterIcon"/>
-                                                            <Text text="{appData>poster_name}" class="hhTaskPosterName"/>
-                                                        </HBox>
-                                                        <HBox alignItems="Center" class="hhApplicantPill">
-                                                            <core:Icon src="sap-icon://group" class="hhApplicantIcon"/>
-                                                            <Text text="{path:'appData>application_count', formatter:'.formatApplicantCount'}" class="hhApplicantText"/>
-                                                        </HBox>
-                                                    </HBox>
-                                                </VBox>
-                                            </CustomListItem>
+                                            <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
                                         </List>
                                     </ScrollContainer>
                                 </VBox>
@@ -198,45 +159,7 @@ xmlns:l="sap.ui.layout"
                                 <VBox visible="{= ${appData>/taskViewMode} === 'mine'}">
                                     <ScrollContainer vertical="true" horizontal="false" class="hhTaskListScroll">
                                         <List id="myTasksList" items="{appData>/myTasks}" noDataText="{i18n>noMyTasksYet}" showSeparators="None" class="hhTaskList">
-                                            <CustomListItem type="Active" press="onTaskPress" class="hhTaskCardItem">
-                                                <VBox class="hhTaskCard">
-                                                    <HBox justifyContent="SpaceBetween" alignItems="Start" class="hhTaskCardTop">
-                                                        <Title text="{appData>title}" level="H4" class="hhTaskTitle"/>
-                                                        <ObjectStatus
-                                                            text="{path:'appData>status', formatter:'.formatTaskStatusLabel'}"
-                                                            state="{path:'appData>status', formatter:'.formatTaskState'}"
-                                                            class="hhTaskStatusBadge"/>
-                                                    </HBox>
-                                                    <HBox alignItems="Center" class="hhTaskBudgetRow">
-                                                        <core:Icon src="sap-icon://money-bills" class="hhBudgetIcon"/>
-                                                        <Text text="{path:'appData>budget', formatter:'.formatTaskBudget'}" class="hhBudgetText"/>
-                                                        <Text text=" · " class="hhMetaDot"/>
-                                                        <core:Icon src="sap-icon://history" class="hhTimeIcon"/>
-                                                        <Text text="{path:'appData>created_at', formatter:'.formatPostedTime'}" class="hhTimeText"/>
-                                                        <Text text="{= ${appData>task_date} ? ' · ' : ''}" class="hhMetaDot"/>
-                                                        <Text text="{path:'appData>task_date', formatter:'.formatTaskDue'}" class="hhDueText" visible="{= !!${appData>task_date}}"/>
-                                                    </HBox>
-                                                    <HBox alignItems="Center" class="hhTaskLocRow" visible="{= !!${appData>location}}">
-                                                        <core:Icon src="sap-icon://map" class="hhLocIcon"/>
-                                                        <Text text="{appData>location}" class="hhLocText"/>
-                                                    </HBox>
-                                                    <core:HTML content="&lt;div class='hhTaskDivider'&gt;&lt;/div&gt;"/>
-                                                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="hhTaskFooter">
-                                                        <HBox alignItems="Center" class="hhTaskPosterRow">
-                                                            <core:Icon src="sap-icon://person-placeholder" class="hhPosterIcon"/>
-                                                            <Text text="{appData>poster_name}" class="hhTaskPosterName"/>
-                                                        </HBox>
-                                                        <HBox alignItems="Center">
-                                                            <HBox alignItems="Center" class="hhApplicantPill">
-                                                                <core:Icon src="sap-icon://group" class="hhApplicantIcon"/>
-                                                                <Text text="{path:'appData>application_count', formatter:'.formatApplicantCount'}" class="hhApplicantText"/>
-                                                            </HBox>
-                                                            <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>deleteTask}"
-                                                                press="onDeleteTaskFromList" class="sapUiTinyMarginBegin hhTaskDeleteBtn"/>
-                                                        </HBox>
-                                                    </HBox>
-                                                </VBox>
-                                            </CustomListItem>
+                                            <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
                                         </List>
                                     </ScrollContainer>
                                 </VBox>

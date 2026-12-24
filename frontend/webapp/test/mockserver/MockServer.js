@@ -163,7 +163,9 @@ sap.ui.define([
         }
         // Task list
         if (matchUrl(sUrl, "/api/tasks")) {
-            return makeResponse({ success: true, tasks: MockData.TASKS });
+            // Like the real route: ?status= narrows the list.
+            var aStatus = /[?&]status=(\w+)/.exec(sUrl);
+            return makeResponse({ success: true, tasks: MockData.TASKS.filter(function (t) { return !aStatus || t.status === aStatus[1]; }) });
         }
 
         // ── Messages / Conversations ──────────────────────────────────────────

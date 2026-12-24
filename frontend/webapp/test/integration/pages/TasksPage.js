@@ -8,7 +8,7 @@
  *  - My Tasks list (id="myTasksList")
  *  - Task search field (id="taskSearch")
  *  - Category filter button (id="taskCatBtn")
- *  - OPEN status badge on task cards
+ *  - Browse lists open tasks only
  */
 sap.ui.define([
     "sap/ui/test/Opa5",
@@ -146,19 +146,18 @@ sap.ui.define([
                     });
                 },
 
-                iSeeOpenTaskBadge: function () {
+                iSeeOnlyOpenTasks: function () {
                     return this.waitFor({
                         id: "taskFeedList",
                         viewName: DASHBOARD_VIEW,
                         matchers: new AggregationFilled({ name: "items" }),
                         success: function (oList) {
-                            var bFound = oList.getItems().some(function (oItem) {
-                                var oCtx = oItem.getBindingContext("appData");
-                                return oCtx && oCtx.getObject() && oCtx.getObject().status === "open";
-                            });
-                            Opa5.assert.ok(bFound, "OPEN status badge found on at least one task card");
+                            // Everything here is open, so the cards no longer say so.
+                            Opa5.assert.ok(oList.getItems().every(function (oItem) {
+                                return oItem.getBindingContext("appData").getProperty("status") === "open";
+                            }), "Browse lists open tasks only");
                         },
-                        errorMessage: "OPEN status badge not found in task feed"
+                        errorMessage: "Task feed is empty"
                     });
                 },
 

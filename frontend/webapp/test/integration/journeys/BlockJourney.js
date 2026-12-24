@@ -188,7 +188,7 @@ sap.ui.define([
             success: function (oBtn) {
                 var oDialog = oBtn.getParent();
                 while (oDialog && !(oDialog.isA && oDialog.isA("sap.m.Dialog"))) { oDialog = oDialog.getParent(); }
-                Opa5.assert.ok(oDialog && oDialog.getBeginButton() === oBtn, "Delete is the dialog's footer button, not buried in the content");
+                Opa5.assert.ok(oDialog && !!oBtn.getDomRef().closest(".sapMDialogFooter"), "Delete is in the dialog's footer, not buried in the content");
                 Opa5.assert.ok(oBtn.getVisible(), "Delete is visible for my own task");
             },
             errorMessage: "Delete button not found on the own-task dialog"

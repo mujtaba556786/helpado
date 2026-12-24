@@ -184,6 +184,8 @@ sap.ui.define([
                     .split(" ").map(function(p) { return p[0]; })
                     .join("").substring(0, 2).toUpperCase();
             }
+            // My own record keeps the services as a list, everyone else's as text.
+            oProfile.serviceType = oProfile.serviceType || (oProfile.serviceCategories || []).join(",");
             oProfile.reviews = oProfile.reviews || [];
             oProfile.rating  = oProfile.rating  || null;
 
