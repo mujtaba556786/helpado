@@ -258,6 +258,7 @@ sap.ui.define([
 
         searchQuery: "",
         searchText: "",
+        emptySearch: null,         // what to offer when nobody is found (FilterMixin)
         searchAll: false,          // helpers of every category, from the home search
         home: { nextBooking: null, tasks: [], tasksTitle: "" },
 

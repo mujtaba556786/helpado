@@ -503,6 +503,11 @@ sap.ui.define([
             };
         },
 
+        onShowAllBookings: function() {
+            this.getModel("appData").setProperty("/bookingStatusFilter", "all");
+            this._applyBookingFilter();
+        },
+
         onOpenNextBooking: function() {
             var oModel = this.getModel("appData");
             oModel.setProperty("/bookingStatusFilter", "all");

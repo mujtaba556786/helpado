@@ -27,6 +27,7 @@
  *  CategoryIconJourney  — SVG and glyph category icons: one size and colour in every picker
  *  LiveSiteJourney      — helper count wording, no stars without reviews, GPS never sent, own initials
  *  HomeJourney          — home: search box to category or name, next booking, open tasks nearby
+ *  EmptyStatesJourney   — saved helpers survive a reload; every empty screen offers one next step
  *  LayoutJourney        — phone: nothing cut off, all tiles visible; desktop: side menu, map beside list, windowed dialogs
  */
 sap.ui.define([
@@ -57,7 +58,8 @@ sap.ui.define([
     "helphub/test/integration/journeys/BlockJourney",
     "helphub/test/integration/journeys/LiveSiteJourney",
     "helphub/test/integration/journeys/LayoutJourney",
-    "helphub/test/integration/journeys/HomeJourney"
+    "helphub/test/integration/journeys/HomeJourney",
+    "helphub/test/integration/journeys/EmptyStatesJourney"
 ], function (Opa5) {
     "use strict";
 

@@ -44,8 +44,14 @@
                 <!-- Notification list -->
                 <List id="notificationsList"
                     items="{appData>/filteredNotifications}"
-                    noDataText="{i18n>noNotificationsYet}"
                     showSeparators="None">
+                    <noData>
+                        <VBox renderType="Bare" class="hhEmpty">
+                            <core:Icon src="sap-icon://bell" decorative="true" class="hhEmptyIcon"/>
+                            <Title text="{i18n>emptyNotifTitle}" level="H4" wrapping="true" textAlign="Center"/>
+                            <Text text="{i18n>emptyNotifText}" textAlign="Center"/>
+                        </VBox>
+                    </noData>
                     <CustomListItem type="Active" press="onNotifPress">
                         <HBox alignItems="Start" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
 

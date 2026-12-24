@@ -36,10 +36,13 @@ sap.ui.define([
                 .then(function(oData) {
                     if (oData.success) {
                         oModel.setProperty("/_allTasksFeed", oData.tasks);
-                        oModel.setProperty("/openTaskCount", oData.tasks.length || 0);
                         this._updateTaskMarkers(oData.tasks);
                         this._applyTaskFilters();
-                        if (!sSearch && !sCategory) { this._refreshHomeTasks(oData.tasks); }
+                        if (!sSearch && !sCategory) {
+                            // Not while searching: the number in the menu counts all open tasks.
+                            oModel.setProperty("/openTaskCount", oData.tasks.length || 0);
+                            this._refreshHomeTasks(oData.tasks);
+                        }
                     }
                 }.bind(this))
                 .catch(function() { /* silent */ });
@@ -112,6 +115,15 @@ sap.ui.define([
             clearTimeout(this._taskSearchTimer);
             var that = this;
             this._taskSearchTimer = setTimeout(function() { that._loadTasksFeed(); }, 300);
+        },
+
+        onClearTaskSearch: function() {
+            var oModel = this.getModel("appData");
+            clearTimeout(this._taskSearchTimer);
+            this.byId("taskSearch").setValue("");
+            oModel.setProperty("/taskSearchQuery", "");
+            oModel.setProperty("/taskCategoryFilter", "");
+            this._loadTasksFeed();
         },
 
         onTaskCategoryFilter: function(oEvent) {
