@@ -101,6 +101,14 @@ sap.ui.define([
         onToggleTaskView: function(oEvent) {
             var sMode  = oEvent.getSource().data("mode");
             var oModel = this.getModel("appData");
+            // Both lists share one scroll area: each keeps its own place in it.
+            var oScroll = this.byId("tasksScroll"), oArea = oScroll && oScroll.getDomRef();
+            if (oArea && oModel.getProperty("/taskViewMode") !== sMode) {
+                var iTop = (this._mTaskScroll || {})[sMode] || 0;
+                this._mTaskScroll = {};
+                this._mTaskScroll[oModel.getProperty("/taskViewMode")] = oArea.scrollTop;
+                setTimeout(function () { oScroll.scrollTo(0, iTop, 0); }, 0);
+            }
             oModel.setProperty("/taskViewMode", sMode);
             if (sMode === "mine") {
                 this._loadMyTasks();

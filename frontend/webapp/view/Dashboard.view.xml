@@ -9,7 +9,8 @@ xmlns:l="sap.ui.layout"
     <NavContainer id="navContainer">
 
         <!-- PAGE 1: CATEGORY SELECTION -->
-        <Page id="dashboardPage" title="{i18n>dashboardTitle}" showHeader="true"  enableScrolling="true">
+        <!-- Each tab brings its own scroll area; the page scrolling as well made two. -->
+        <Page id="dashboardPage" title="{i18n>dashboardTitle}" showHeader="true"  enableScrolling="false">
             <customHeader>
                 <Bar>
                     <contentLeft>
@@ -107,9 +108,9 @@ xmlns:l="sap.ui.layout"
 
                         <!-- Open tasks of other people that can still be done; hidden without any -->
                         <VBox id="homeTasks" renderType="Bare" class="fiHomeTasks" visible="{= ${appData>/home/tasks}.length > 0 }">
-                            <HBox justifyContent="SpaceBetween" alignItems="Center">
-                                <Title text="{appData>/home/tasksTitle}" level="H3"/>
-                                <Link text="{i18n>homeAllTasks}" press="onOpenAllTasks"/>
+                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="hhHomeTasksHead">
+                                <Title text="{appData>/home/tasksTitle}" level="H3" wrapping="true"/>
+                                <Link id="homeAllTasksLink" text="{i18n>homeAllTasks}" press="onOpenAllTasks" class="hhTapLink"/>
                             </HBox>
                             <List id="homeTaskList" items="{appData>/home/tasks}" showSeparators="None" class="hhHomeTaskList">
                                 <CustomListItem type="Active" press="onTaskPress" class="fiHomeTaskItem">
@@ -133,7 +134,9 @@ xmlns:l="sap.ui.layout"
                 </ScrollContainer>
 
                 <!-- PANEL 2: Tasks -->
-                <VBox class="hhTasksTab" visible="{= ${appData>/currentTab} === 'tasks'}">
+                <ScrollContainer id="tasksScroll" vertical="true" horizontal="false" height="100%"
+                    visible="{= ${appData>/currentTab} === 'tasks'}">
+                <VBox class="hhTasksTab">
 
                                 <!-- ── Top bar: underline tabs + Filter icon + Post Task ── -->
                                 <HBox justifyContent="SpaceBetween" alignItems="Center" class="hhTasksTopBar">
@@ -191,41 +194,39 @@ xmlns:l="sap.ui.layout"
                                     </HBox>
 
                                     <!-- Browse Task Cards -->
-                                    <ScrollContainer vertical="true" horizontal="false" class="hhTaskListScroll">
-                                        <List id="taskFeedList" items="{appData>/tasksFeed}" showSeparators="None" class="hhTaskList">
-                                            <noData>
-                                                <VBox renderType="Bare" class="hhEmpty">
-                                                    <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
-                                                    <Title text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarTitle} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H4" wrapping="true" textAlign="Center"/>
-                                                    <Text text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarText} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchText} : ${i18n>emptyTasksText} }" textAlign="Center"/>
-                                                    <Button id="farTasksBtn" text="{i18n>taskAnyDistance}" press="onShowFarTasks" visible="{appData>/tasksOnlyFar}"/>
-                                                    <Button id="clearTaskSearchBtn" text="{i18n>emptyTaskSearchClear}" press="onClearTaskSearch" visible="{= !!(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
-                                                    <Button text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask" visible="{= !(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
-                                                </VBox>
-                                            </noData>
-                                            <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
-                                        </List>
-                                    </ScrollContainer>
+                                    <List id="taskFeedList" items="{appData>/tasksFeed}" showSeparators="None" class="hhTaskList">
+                                        <noData>
+                                            <VBox renderType="Bare" class="hhEmpty">
+                                                <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
+                                                <Title text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarTitle} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H4" wrapping="true" textAlign="Center"/>
+                                                <Text text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarText} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchText} : ${i18n>emptyTasksText} }" textAlign="Center"/>
+                                                <Button id="farTasksBtn" text="{i18n>taskAnyDistance}" press="onShowFarTasks" visible="{appData>/tasksOnlyFar}"/>
+                                                <Button id="clearTaskSearchBtn" text="{i18n>emptyTaskSearchClear}" press="onClearTaskSearch" visible="{= !!(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
+                                                <Button text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask" visible="{= !(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
+                                            </VBox>
+                                        </noData>
+                                        <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
+                                    </List>
                                 </VBox>
 
                                 <!-- ══ MY TASKS VIEW ═══════════════════════════════ -->
                                 <VBox visible="{= ${appData>/taskViewMode} === 'mine'}">
-                                    <ScrollContainer vertical="true" horizontal="false" class="hhTaskListScroll">
-                                        <List id="myTasksList" items="{appData>/myTasks}" showSeparators="None" class="hhTaskList">
-                                            <noData>
-                                                <VBox renderType="Bare" class="hhEmpty">
-                                                    <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
-                                                    <Title text="{i18n>emptyMineTitle}" level="H4" wrapping="true" textAlign="Center"/>
-                                                    <Text text="{i18n>emptyMineText}" textAlign="Center"/>
-                                                    <Button id="emptyMinePostBtn" text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask"/>
-                                                </VBox>
-                                            </noData>
-                                            <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
-                                        </List>
-                                    </ScrollContainer>
+                                    <List id="myTasksList" items="{appData>/myTasks}" showSeparators="None" class="hhTaskList">
+                                        <noData>
+                                            <VBox renderType="Bare" class="hhEmpty">
+                                                <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
+                                                <Title text="{i18n>emptyMineTitle}" level="H4" wrapping="true" textAlign="Center"/>
+                                                <Text text="{i18n>emptyMineText}" textAlign="Center"/>
+                                                <Button id="emptyMinePostBtn" text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask"/>
+                                            </VBox>
+                                        </noData>
+                                        <core:Fragment fragmentName="helphub.view.fragments.TaskCard" type="XML"/>
+                                    </List>
                                 </VBox>
 
                             </VBox>
+                </ScrollContainer>
+
                 <!-- PANEL 3: Messages -->
                 <ScrollContainer vertical="true" horizontal="false" height="100%"
                     visible="{= ${appData>/currentTab} === 'messages'}">

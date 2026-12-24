@@ -84,6 +84,15 @@ html:root {
 /* Hints in upright type: italics made empty fields look filled in. */
 .sapMInputBase .sapMInputBaseInner::placeholder,
 .sapMSF .sapMSFI::placeholder { font-style: normal; }
+/* iPhones zoom the whole page into a field whose text is smaller than 16px. */
+@media (max-width: 599px), (pointer: coarse) {
+    .sapMInputBase .sapMInputBaseInner,
+    .sapMSF .sapMSFI,
+    .sapMSlt .sapMSltLabel { font-size: 1rem !important; }
+}
+/* A text link with a 44px touch target that takes no extra room. */
+.hhTapLink.sapMLnk { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-block: -12px; padding-inline: 8px; margin-inline-end: -8px; box-sizing: border-box; justify-content: flex-end; white-space: nowrap; }
+.hhHomeTasksHead > .sapMFlexItem:last-child { flex: 0 0 auto; }
 
 /* ── Utility ──────────────────────────────────────────────────── */
 .textCenter { text-align: center; }
@@ -125,7 +134,10 @@ header .sapMBar .sapMFlexItem {
    bell->globe was 4px; the flex gap already spaces these evenly. */
 .hhHeaderAvatar {
     cursor: pointer;
+    margin-inline: 6px;
 }
+/* The picture stays 32px, the touch target around it is 44px like its neighbours. */
+.hhHeaderAvatar.sapFAvatar::before { content: ""; position: absolute; inset: -6px; }
 .hhHeaderAvatar.sapFAvatar {
     width: 32px !important;
     height: 32px !important;
@@ -353,7 +365,7 @@ header .sapMBar .sapMFlexItem {
     width: 100% !important;
     height: auto !important;
     min-width: 0 !important;
-    padding: 6px 4px !important;
+    padding: 6px 0 !important;
     border-radius: 12px !important;
     gap: 0;
     transition: background 0.15s ease !important;
@@ -376,15 +388,14 @@ header .sapMBar .sapMFlexItem {
     line-height: 1 !important;
 }
 .hhNavBtn .sapMBtnContent {
-    /* 0.65rem (10.4px) truncated "Messages" to "Mes...s". 0.7rem still fits the
-       75px tab at 375px and is far more legible. */
-    font-size: 0.7rem !important;
+    /* 0.65rem (10.4px) truncated "Messages" to "Mes...s". 12px fits the longest
+       label ("Nachrichten") in the 72px tab of a 360px phone. */
+    font-size: 0.75rem !important;
     line-height: 1.1 !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 100%;
-    letter-spacing: 0.01em;
+    max-width: calc(100% + 8px);   /* into the gap beside it: "Kaydedilenler" is 73px */
     display: block !important;
 }
 /* Higher specificity to beat SAP Bar theme hiding labels */
@@ -409,7 +420,7 @@ header .sapMBar .sapMFlexItem {
        next one, so the Tasks count read as the Messages count. */
     top: 0; left: calc(50% + 6px); right: auto;
     background: #c62828; color: #fff;
-    font-size: 0.6875rem; font-weight: 700;
+    font-size: 0.75rem; font-weight: 700;
     box-sizing: border-box; min-width: 18px; height: 18px;
     border-radius: 10px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -419,9 +430,6 @@ header .sapMBar .sapMFlexItem {
 /* Small phones — tighten slightly */
 @media (max-width: 380px) {
     .hhNavBtn.sapMBtn { padding: 5px 0 !important; }
-    /* Was 0.6rem (9.6px) — this is the rule 375px phones actually hit, and it
-       was both the truncation and the legibility problem. */
-    .hhNavBtn .sapMBtnContent { font-size: 0.7rem !important; }
 }
 /* Very narrow — hide labels */
 @media (max-width: 320px) {
@@ -603,7 +611,7 @@ header .sapMBar .sapMFlexItem {
 
 .hhDayLabel.sapMText { font-size: 0.75rem; font-weight: 600; color: var(--hhMuted); padding: 12px 0 4px; }
 .hhBubbleMeta {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     opacity: 0.85;
 }
 
@@ -621,8 +629,8 @@ header .sapMBar .sapMFlexItem {
     position: absolute;
     top: -4px; inset-inline-end: -4px;
     background: #c62828; color: #fff;
-    font-size: 0.65rem; font-weight: 700;
-    min-width: 16px; height: 16px;
+    font-size: 0.75rem; font-weight: 700;
+    box-sizing: border-box; min-width: 18px; height: 18px;
     border-radius: 10px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
     line-height: 1; pointer-events: none;
@@ -657,7 +665,7 @@ header .sapMBar .sapMFlexItem {
 .hhMsgTab         { padding-bottom: 80px; flex: 1 1 100%; min-width: 0; }
 .hhMsgSearchWrap  { padding: 12px 16px 10px; position: sticky; top: 0; z-index: 10; }
 .hhMsgSectionHdr  { padding: 16px 18px 6px; gap: 6px; }
-.hhMsgSectionLabel { font-size: 11px !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.06em; }
+.hhMsgSectionLabel { font-size: 0.75rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.06em; }
 .hhMsgSectionLabelSpaced { padding: 16px 18px 6px; display: block; }
 
 .hhMsgItem        { margin: 2px 12px; border-radius: 12px; overflow: hidden; transition: box-shadow 0.15s, transform 0.1s; }
@@ -687,7 +695,7 @@ header .sapMBar .sapMFlexItem {
     font-weight: 700 !important;
     color: var(--sapTextColor, #131e29) !important;
 }
-.hhMsgTime.sapMText    { font-size: 11px !important; flex-shrink: 0; white-space: nowrap; }
+.hhMsgTime.sapMText    { font-size: 0.75rem !important; flex-shrink: 0; white-space: nowrap; }
 .hhMsgPreview.sapMText { font-size: 13px !important; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; color: var(--hhMuted); }
 /* Name and preview take the space the time and badge leave, then end in "…".
    !important because UI5 writes flex and min-width as inline styles. */
@@ -698,7 +706,7 @@ header .sapMBar .sapMFlexItem {
 
 .hhUnreadBadge.sapMText {
     background: #c62828 !important; color: #fff !important;
-    border-radius: 10px !important; font-size: 11px !important;
+    border-radius: 10px !important; font-size: 0.75rem !important;
     font-weight: 700 !important; padding: 2px 7px !important;
     min-width: 20px; text-align: center; flex-shrink: 0; line-height: 1.6;
 }
@@ -710,7 +718,9 @@ header .sapMBar .sapMFlexItem {
 @media (max-width: 480px) { .hhTaskToggle { font-size: 13px; } }
 
 /* ── Tasks tab ────────────────────────────────────────────────── */
-.hhTasksTab     { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.hhTasksTab     { padding: 0; display: flex; flex-direction: column; }
+/* Browse / My Tasks / New stay in reach while the list scrolls under them. */
+.hhTasksTab > .sapMFlexItem:first-child { position: sticky; top: 0; z-index: 2; background: var(--sapBackgroundColor, #fff); }
 .hhTasksTopBar  { padding: 10px 16px 0; flex-shrink: 0; border-bottom: 1px solid var(--hhLine); }
 .hhUnderlineTabs { gap: 0; }
 
@@ -739,8 +749,6 @@ header .sapMBar .sapMFlexItem {
     padding: 0 !important;
 }
 
-.hhTaskListScroll { flex: 1; }
-.hhTaskListScroll .sapMScrollCont { height: calc(100dvh - 56px - 64px - 48px - 44px - 44px) !important; overflow-y: auto !important; }
 .hhTaskList.sapMList { background: transparent !important; padding-bottom: 80px; }
 .hhTaskList .sapMLIBBorderTop,
 .hhTaskList .sapMLIBBorderBottom { display: none !important; }
@@ -945,9 +953,15 @@ header .sapMBar .sapMFlexItem {
 /* Search and filters */
 .hhExpertFilters  { padding: 12px 14px 4px; }
 .hhFilterRow      { gap: 8px; margin-top: 8px; }
-.hhFilterRow > .hhFilterDistance { flex: 0 0 auto; width: 98px; min-width: 0; }
+.hhFilterRow > .hhFilterDistance { flex: 0 0 auto; min-width: 114px; }   /* "50 km" at 16px */
 .hhFilterRow > .hhFilterLanguage { flex: 1 1 0; width: auto; min-width: 0; max-width: 220px; }
 .hhFilterRow > .hhFilterBtn      { flex: 0 0 auto; margin-inline-start: auto; }
+/* At 16px "Any language" does not fit beside the other two, so it takes its own row. */
+@media (max-width: 429px) {
+    .hhFilterRow { flex-wrap: wrap !important; }
+    .hhFilterRow > .hhFilterDistance { flex: 1 1 auto; }
+    .hhFilterRow > .hhFilterLanguage { order: 3; flex: 1 0 100%; max-width: none; }
+}
 
 /* Heading */
 .hhExpertHeading { padding: 12px 14px 4px; gap: 12px; }
@@ -965,7 +979,7 @@ header .sapMBar .sapMFlexItem {
 
 /* Ad slot */
 .hhAdSlot  { margin: 6px 14px; border-radius: 8px; overflow: hidden; min-height: 52px; background: #f8f8f8; display: flex; align-items: center; justify-content: center; position: relative; }
-.hhAdLabel { position: absolute; font-size: 10px; opacity: 0.4; font-family: sans-serif; }
+.hhAdLabel { position: absolute; font-size: 0.75rem; opacity: 0.4; font-family: sans-serif; }
 
 
 /* List */
@@ -1080,7 +1094,7 @@ section { -webkit-overflow-scrolling: touch; }
 
 /* ── Hero badge on service tile ──────────────────────────────────────────── */
 .fiHeroBadge .sapMObjStatusText {
-    font-size: 0.65rem !important;
+    font-size: 0.75rem !important;
     font-weight: 700 !important;
 }
 
@@ -1093,13 +1107,13 @@ section { -webkit-overflow-scrolling: touch; }
 
 /* ── Sponsored badge ─────────────────────────────────────────────────────── */
 .fiSponsoredBadge .sapMObjStatusText {
-    font-size: 0.7rem !important;
+    font-size: 0.75rem !important;
     font-weight: 600 !important;
 }
 
 /* ── Pro badge ───────────────────────────────────────────────────────────── */
 .fiProBadge .sapMObjStatusText {
-    font-size: 0.7rem !important;
+    font-size: 0.75rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.5px;
 }
