@@ -26,6 +26,11 @@ sap.ui.define([
             return oFlags;
         },
 
+        /** The server stores 1 or 0; only an explicit "no" switches bookings off. */
+        acceptsBookings: function (vValue) {
+            return !(vValue === false || vValue === 0 || vValue === "0");
+        },
+
         createDeviceModel: function () {
             // NB: phone-mode is also force-applied in Component.init (deviceready +
             // narrow-viewport) because UI5's detection is unreliable in the Cordova APK.
@@ -59,6 +64,7 @@ sap.ui.define([
             currency: "EUR",
             serviceCategories: [],
             availability: [],
+            acceptsBookings: true,
             years: 0,
             languages: "",
             phone: "",
@@ -297,6 +303,8 @@ sap.ui.define([
 
         // Tasks
         tasksFeed: [],
+        taskDistance: 50,       // km around the user in Browse; 0 = no limit
+        tasksOnlyFar: false,
         myTasks: [],
         openTaskCount: 0,
         selectedTask: {},

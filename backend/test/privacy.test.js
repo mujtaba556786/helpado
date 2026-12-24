@@ -22,7 +22,7 @@ afterEach(() => { pool.query = realQuery; });
 
 const ROW = {
     id: 'U1', name: 'Ada', email: 'ada@example.org', role: 'Customer', status: 'Active', avatar: '', onboarded: 1,
-    bio: '', rating: 4.5, rate: 20, phone: '+49 151 000', languages: 'DE', years: 2, availability: 'weekdays',
+    bio: '', rating: 4.5, rate: 20, phone: '+49 151 000', languages: 'DE', years: 2, availability: 'weekdays', accepts_bookings: 1,
     service_categories: 'Cleaning', street_name: 'Weg', street_number: '1', city: 'Berlin', state: 'BE',
     country: 'DE', pincode: '10115', lat: 52.52345, lng: 13.41234, terms_accepted_at: null, terms_version: '1.0',
     subscription_plan: 'free', password: 'hash', risk_score: 9, trust_score: 3, trust_level: 'new_user',
@@ -61,7 +61,7 @@ test('public helper list: no phone, no booking value, approximate coordinates, e
     pool.query = async s => { sql = s; return [[{ ...ROW, completed_jobs: 1, review_count: 2 }]]; };
     const [p] = await Users.getProviders();
     assert.deepEqual(Object.keys(p).sort(), [
-        'availability', 'bio', 'city', 'completed_jobs', 'created_at', 'currency', 'featured_category',
+        'accepts_bookings', 'availability', 'bio', 'city', 'completed_jobs', 'created_at', 'currency', 'featured_category',
         'featured_until', 'id', 'languages', 'lat', 'lng', 'name', 'photo', 'rate', 'rating', 'review_count',
         'serviceType', 'service_categories', 'subscription_plan', 'years']);
     assert.equal(p.lat, 52.52);

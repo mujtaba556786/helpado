@@ -88,6 +88,7 @@ async function updateUser(id, b) {
     if (b.availability !== undefined) {
         add('availability', Array.isArray(b.availability) ? b.availability.join(',') : (b.availability || ''));
     }
+    if (b.accepts_bookings !== undefined) add('accepts_bookings', b.accepts_bookings ? 1 : 0);
     if (b.serviceCategories !== undefined) {
         const cats = Array.isArray(b.serviceCategories)
             ? b.serviceCategories
@@ -185,7 +186,7 @@ async function getProviders(category, viewerId) {
     // This list is PUBLIC (no login needed). Phone, booking value and exact
     // coordinates used to be in it, so anyone could collect them; keep them out.
     let sql = `SELECT id, name, avatar, bio, rating, rate, city, state, country,
-                      lat, lng, languages, years, availability, service_categories,
+                      lat, lng, languages, years, availability, accepts_bookings, service_categories,
                       subscription_plan, featured_until, featured_category,
                       created_at,
                       (SELECT COUNT(*) FROM bookings b
@@ -239,6 +240,7 @@ async function getProviders(category, viewerId) {
         languages: u.languages || '',
         years: u.years || 0,
         availability: u.availability || 'Available Now',
+        accepts_bookings: !!u.accepts_bookings,
         serviceType: u.service_categories || '',
         service_categories: u.service_categories || '',
         subscription_plan: u.subscription_plan || 'free',

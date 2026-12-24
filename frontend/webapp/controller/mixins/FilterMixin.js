@@ -187,7 +187,7 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
                 if (oFilters.priceCategory === "budget" && p.rate > 25) { return false; }
                 if (oFilters.priceCategory === "top" && p.rating < 4.8) { return false; }
 
-                if (bAvailableNow && !that._isAvailableNow(p.availability)) { return false; }
+                if (bAvailableNow && (that._isPaused(p) || !that._isAvailableNow(p.availability))) { return false; }
 
                 if (sQuery) {
                     var sName = (p.name || "").toLowerCase();

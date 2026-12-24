@@ -173,7 +173,7 @@ sap.ui.define([
         start(Given);
         Then.waitFor({
             id: "homeTasks", viewName: VIEW, visible: false,
-            check: function (o) { return o.getModel("appData").getProperty("/openTaskCount") !== undefined && (o.getModel("appData").getProperty("/_allTasksFeed") || []).length === 1; },
+            check: function (o) { return !!o.getModel("appData") && o.getModel("appData").getProperty("/openTaskCount") !== undefined && (o.getModel("appData").getProperty("/_allTasksFeed") || []).length === 1; },
             success: function (o) { Opa5.assert.ok(!o.getVisible(), "No empty section"); }, errorMessage: "The task list did not load"
         });
         Then.iTeardownMyUIComponent();

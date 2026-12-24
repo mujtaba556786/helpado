@@ -10,9 +10,10 @@ sap.ui.define([
     "sap/ui/core/Icon",
     "helphub/config",
     "sap/ui/core/format/DateFormat",
-    "sap/m/GroupHeaderListItem"
+    "sap/m/GroupHeaderListItem",
+    "helphub/model/BookingRules"
 ], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem) {
+            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem, Rules) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -24,6 +25,7 @@ sap.ui.define([
             oModel.setProperty("/bookingForm/date", "");
             oModel.setProperty("/bookingForm/time", "");
             oModel.setProperty("/bookingForm/message", "");
+            oModel.setProperty("/bookingForm/problem", "");
             Promise.all([this._getProfileDialog(), this._getBookingDialog()]).then(function(aDialogs) {
                 aDialogs[0].close();
                 aDialogs[1].open();
@@ -62,10 +64,18 @@ sap.ui.define([
             var sService    = oModel.getProperty("/selectedProfile/serviceType");
             var sCustomerId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
+            // The helper paused while this form was open: the button now says "Message".
+            if (oModel.getProperty("/selectedProfile/accepts_bookings") === false) {
+                this.onCloseBooking();
+                this.onStartDm();
+                return;
+            }
+
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
 
             if (!sDate) { MessageToast.show(oBundle.getText("bookingErrNoDate")); return; }
             if (!sCustomerId) { MessageToast.show(oBundle.getText("bookingErrNotLoggedIn")); return; }
+            if (this.onBookingSlotChange()) { MessageToast.show(oModel.getProperty("/bookingForm/problem")); return; }
 
             fetch(API_BASE + "/api/bookings", {
                 method: "POST",
@@ -104,12 +114,51 @@ sap.ui.define([
                             }.bind(this)
                         }
                     );
+                } else if (this._bookingProblem(oData.code)) {
+                    this._onBookingRefused(oData.code);
                 } else {
                     MessageToast.show(oBundle.getText("bookingFailed",
                         [oData.error || oBundle.getText("bookingUnknownError")]));
                 }
             }.bind(this))
             .catch(function() { MessageToast.show(oBundle.getText("bookingNoServer")); });
+        },
+
+        /** The reason a booking is not possible, in the user's language; "" for a code we do not know. */
+        _bookingProblem: function (sCode) {
+            var mKeys = {
+                helper_paused: "helperPausedNote", in_past: "bookingErrPast",
+                outside_hours: "bookingErrHours", booking_expired: "bookingErrExpired"
+            };
+            return mKeys[sCode] ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(mKeys[sCode]) : "";
+        },
+
+        /** Says so in the form as soon as a day or time is picked that cannot work. */
+        onBookingSlotChange: function () {
+            var oModel = this.getModel("appData");
+            var oForm = oModel.getProperty("/bookingForm"), sCode = "";
+            if (Rules.hasStarted(oForm.date, oForm.time)) {
+                sCode = "in_past";
+            } else if (!Rules.fitsHours(oModel.getProperty("/selectedProfile/availability"), oForm.date, oForm.time)) {
+                sCode = "outside_hours";
+            }
+            oModel.setProperty("/bookingForm/problem", this._bookingProblem(sCode));
+            return !!sCode;
+        },
+
+        /** The server said no: show why, keep what was typed, and catch up with the helper's data. */
+        _onBookingRefused: function (sCode) {
+            var oModel = this.getModel("appData");
+            var sText = this._bookingProblem(sCode);
+            if (sCode === "helper_paused") {
+                // A new object, so everything bound to the helper as a whole follows.
+                var oHelper = Object.assign({}, oModel.getProperty("/selectedProfile"), { accepts_bookings: false });
+                oModel.setProperty("/selectedProfile", oHelper);
+            } else {
+                oModel.setProperty("/bookingForm/problem", sText);
+            }
+            MessageToast.show(sText);
+            this._loadProvidersFromApi();
         },
 
         /** Bring the inner NavContainer back to dashboardPage if it is elsewhere. */
@@ -283,7 +332,8 @@ sap.ui.define([
                         [that.formatStatusLabel(sStatus)]));
                     that._loadSchedule();
                 } else {
-                    MessageToast.show(oData.error || oBundle.getText("bookingUpdateFailed"));
+                    MessageToast.show(that._bookingProblem(oData.code) || oData.error || oBundle.getText("bookingUpdateFailed"));
+                    if (oData.code) { that._loadSchedule(); }   // our list was out of date
                 }
             })
             .catch(function() { MessageToast.show(oBundle.getText("bookingUpdateFailed")); });
@@ -388,7 +438,10 @@ sap.ui.define([
                 // Hide cancelled bookings from the default view — they are terminal
                 aFiltered = aAll.filter(function(b) { return b.status !== "cancelled"; });
             } else {
-                aFiltered = aAll.filter(function(b) { return b.status === sFilter; });
+                aFiltered = aAll.filter(function(b) {
+                    // Nobody can answer an expired request any more, so it is not "pending".
+                    return b.status === sFilter && !this._isBookingExpired(b);
+                }, this);
             }
             // Precompute the "can be marked completed" flag here rather than in the
             // view. Expression bindings cannot call new Date(), and a parts/formatter
@@ -400,6 +453,7 @@ sap.ui.define([
             aFiltered = aFiltered.map(function (b) {
                 var bIsHelper = String(b.provider_id) === sUserId;
                 var bPast = this._isBookingPast(b);
+                var bExpired = this._isBookingExpired(b);
                 var sName = ((bIsHelper ? b.customer_name : b.provider_name) || "").trim();
                 return Object.assign({}, b, {
                     // The card always showed provider_name, so a helper looking at
@@ -413,14 +467,16 @@ sap.ui.define([
                     canViewProfile: !bIsHelper && !!b.provider_id,
                     group: bPast ? "past" : "upcoming",
                     when: this._formatBookingWhen(b),
+                    statusText: bExpired ? oBundle.getText("bookingExpired") : this.formatStatusLabel(b.status),
+                    canFindOthers: bExpired && !bIsHelper,
                     // A confirmed booking from last month must not look current.
                     statusState: bPast && (b.status === "confirmed" || b.status === "pending")
                         ? "None" : this.formatBookingState(b.status),
                     canMarkCompleted: this.formatCanMarkCompleted(
                         b.status, b.customer_id, b.scheduled_date, sUserId
                     ),
-                    canRespond: this.formatCanRespond(b.status, b.provider_id, sUserId),
-                    canCancel:  this.formatCanCancel(b.status, b.customer_id, sUserId)
+                    canRespond: !bExpired && this.formatCanRespond(b.status, b.provider_id, sUserId),
+                    canCancel:  !bExpired && this.formatCanCancel(b.status, b.customer_id, sUserId)
                 });
             }.bind(this));
 
@@ -435,11 +491,40 @@ sap.ui.define([
             oModel.setProperty("/filteredBookings", aFiltered);
         },
 
-        /** Over: declined, cancelled or completed, or its day has gone by. Today still counts as upcoming. */
+        /** Over: declined, cancelled or completed, or its start has been reached (no time set: its day is over). */
         _isBookingPast: function (oBooking) {
             if (["declined", "cancelled", "completed"].indexOf(oBooking.status) >= 0) return true;
-            var dDay = oBooking.scheduled_date ? this._parseBookingDay(oBooking.scheduled_date) : null;
-            return !!dDay && dDay < new Date(new Date().setHours(0, 0, 0, 0));
+            return Rules.hasStarted(oBooking.scheduled_date, oBooking.scheduled_time);
+        },
+
+        /** Asked for, never answered, and the time has come and gone. */
+        _isBookingExpired: function (oBooking) {
+            return oBooking.status === "pending" && this._isBookingPast(oBooking);
+        },
+
+        /**
+         * Runs with the notification timer and when a tab is opened: a booking
+         * passes its start while the app stays open. The list is only rebuilt
+         * when one did.
+         */
+        _refreshBookingTimes: function (bForce) {
+            var oModel = this.getModel("appData");
+            var aAll = oModel.getProperty("/upcomingBookings") || [];
+            var sPast = aAll.filter(this._isBookingPast, this).map(function (b) { return b.id; }).join();
+            if (!bForce && sPast === this._sPastBookings) { return; }
+            this._sPastBookings = sPast;
+            this._applyBookingFilter();
+            oModel.setProperty("/home/nextBooking", this._nextBooking(aAll,
+                oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id")));
+        },
+
+        /** From an expired request to the helpers of the same category. */
+        onFindOtherHelpers: function (oEvent) {
+            var oCtx = oEvent.getSource().getBindingContext("appData");
+            var sCategory = String(oCtx && oCtx.getProperty("service") || "").split(",")[0].trim();
+            var oSvc = (this.getModel("appData").getProperty("/services") || [])
+                .filter(function (s) { return s.name === sCategory; })[0];
+            this._navigateToResults(oSvc || { name: "" });
         },
 
         /** "Heute, 17:19" / "Mi., 30. Sept., 17:19"; the year only when it is not this year. */
@@ -447,7 +532,7 @@ sap.ui.define([
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             var dDay = oBooking.scheduled_date ? this._parseBookingDay(oBooking.scheduled_date) : null;
             if (!dDay) { return oBundle.getText("bookingNoDate"); }
-            var dToday = new Date(new Date().setHours(0, 0, 0, 0));
+            var dToday = this._parseBookingDay(Rules.berlinNow().day);
             var iDays = Math.round((dDay - dToday) / 86400000);   // rounded: a clock change makes a day 23 or 25 hours
             var sDay = iDays === 0 ? oBundle.getText("msgToday")
                      : iDays === 1 ? oBundle.getText("taskDueTomorrow")
@@ -479,8 +564,7 @@ sap.ui.define([
                     if (oData.success) {
                         oModel.setProperty("/upcomingBookings", oData.bookings);
                         oModel.setProperty("/bookingCount", oData.newCount || 0);
-                        this._applyBookingFilter();
-                        oModel.setProperty("/home/nextBooking", this._nextBooking(oData.bookings, sUserId));
+                        this._refreshBookingTimes(true);
                     }
                 }.bind(this))
                 .catch(function() { /* keep empty */ });

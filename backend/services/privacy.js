@@ -9,7 +9,7 @@
 // The signed-in user's own record, as login and /auth/me return it.
 const OWN_USER_FIELDS = [
     'id', 'name', 'email', 'role', 'status', 'avatar', 'onboarded', 'bio',
-    'rating', 'rate', 'phone', 'languages', 'years', 'availability', 'service_categories',
+    'rating', 'rate', 'phone', 'languages', 'years', 'availability', 'accepts_bookings', 'service_categories',
     'street_name', 'street_number', 'city', 'state', 'country', 'pincode', 'lat', 'lng',
     'terms_accepted_at', 'terms_version', 'subscription_plan'
 ];

@@ -243,7 +243,10 @@ function errorHandler(env = process.env) {
         const status = err.status || err.statusCode || 500;
         if (status >= 500) console.error('🔥 Server Error:', err.stack);
         const hide = status >= 500 && env.NODE_ENV === 'production';
-        res.status(status).json({ success: false, error: hide ? 'Internal server error' : err.message });
+        const body = { success: false, error: hide ? 'Internal server error' : err.message };
+        // Lets the app show the reason in the user's language.
+        if (status < 500 && typeof err.code === 'string') body.code = err.code;
+        res.status(status).json(body);
     };
 }
 

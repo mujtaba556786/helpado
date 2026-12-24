@@ -897,7 +897,9 @@ header .sapMBar .sapMFlexItem {
 }
 .fiBookingCardInner { padding: 14px 16px; gap: 10px; display: flex; flex-direction: column; }
 .fiBookingActions   { gap: 8px; }
-.hhBookingHead      { gap: 12px; }
+.hhBookingHead      { gap: 4px 12px; flex-wrap: wrap; }
+/* A long status ("Abgelaufen - keine Antwort") goes below instead of squeezing the name. */
+.hhBookingHead > .bookingInfoBox { flex: 1 1 9rem; }
 .hhBookingWhen      { gap: 8px; }
 .hhBookingWhen .sapMText { font-weight: 600; }
 .hhBookingWhen .sapUiIcon { color: var(--hhBrand); }

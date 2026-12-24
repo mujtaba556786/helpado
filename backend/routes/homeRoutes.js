@@ -4,6 +4,8 @@ const pool    = require('../db/pool');
 const { handleAsync, optionalAuth, blockExclusion } = require('../middleware/auth');
 const { HELPER_WHERE } = require('../services/UserService');
 const { hiddenTestFilter } = require('../services/SettingsService');
+const { OVERDUE } = require('../services/TaskService');
+const { berlinNow } = require('../services/bookingRules');
 
 // GET /api/home/activity — public, no auth required
 // Returns live marketplace pulse signals for the home screen activity strip
@@ -27,8 +29,9 @@ router.get('/activity', optionalAuth, handleAsync(async (req, res) => {
     const [[{ requests }]] = await pool.query(
         `SELECT COUNT(*) AS requests FROM tasks
          WHERE status = 'open'
-           AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)${noPoster.sql}`,
-        noPoster.params
+           AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)
+           AND NOT ${OVERDUE('tasks')}${noPoster.sql}`,
+        [berlinNow().day, ...noPoster.params]
     );
 
     const [recent] = await pool.query(

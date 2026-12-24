@@ -1,7 +1,8 @@
 sap.ui.define([
     "helphub/config",
-    "sap/ui/core/format/NumberFormat"
-], function (Config, NumberFormat) {
+    "sap/ui/core/format/NumberFormat",
+    "helphub/model/BookingRules"
+], function (Config, NumberFormat, Rules) {
     "use strict";
 
     // The person's own position: a blue dot, so it is not taken for a helper's pin.
@@ -156,7 +157,9 @@ sap.ui.define([
             this._refreshLocationNote();
             if (this._bLocated || !navigator.geolocation) { return; }
             this._bLocated = true;
+            var oView = this.getView();   // the answer can come after the screen is gone
             navigator.geolocation.getCurrentPosition(function (pos) {
+                if (oView.bIsDestroyed) { return; }
                 var oLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 oModel.setProperty("/user/location", oLoc);
                 oModel.setProperty("/user/locationSource", "gps");
@@ -164,6 +167,7 @@ sap.ui.define([
                 // The list was filtered and sorted by the old position; the map follows it.
                 this._refreshCurrentFilters();
             }.bind(this), function () {
+                if (oView.bIsDestroyed) { return; }
                 // Denied or unavailable: keep the saved-address fallback, or Berlin if there is none
                 this._refreshLocationNote();
             }.bind(this));
@@ -276,33 +280,21 @@ sap.ui.define([
         },
 
         _isAvailableNow: function (sAvailability) {
-            if (!sAvailability) return false;
-            var aSlots = sAvailability.toLowerCase().split(",").map(function (s) { return s.trim(); });
+            if (!sAvailability) { return false; }
+            var oNow = Rules.berlinNow();
+            return Rules.fitsHours(sAvailability, oNow.day, oNow.time);
+        },
 
-            if (aSlots.indexOf("all_day") >= 0) return true;
+        /** Switched "take new bookings" off. Older data without the field counts as on. */
+        _isPaused: function (oProvider) {
+            return !!oProvider && oProvider.accepts_bookings === false;
+        },
 
-            var now = new Date();
-            var iHour = now.getHours();
-            var iDay = now.getDay();
-            var bWeekend = (iDay === 0 || iDay === 6);
-            var bWeekday = !bWeekend;
-
-            var bDayMatch = false;
-            if (aSlots.indexOf("weekdays") >= 0 && bWeekday) bDayMatch = true;
-            if (aSlots.indexOf("weekends") >= 0 && bWeekend) bDayMatch = true;
-            if (aSlots.indexOf("weekdays") < 0 && aSlots.indexOf("weekends") < 0) bDayMatch = true;
-
-            if (!bDayMatch) return false;
-
-            var bTimeMatch = false;
-            if (aSlots.indexOf("morning") >= 0 && iHour >= 6 && iHour < 12) bTimeMatch = true;
-            if (aSlots.indexOf("afternoon") >= 0 && iHour >= 12 && iHour < 17) bTimeMatch = true;
-            if (aSlots.indexOf("evening") >= 0 && iHour >= 17 && iHour < 22) bTimeMatch = true;
-            if (aSlots.indexOf("night") >= 0 && (iHour >= 22 || iHour < 6)) bTimeMatch = true;
-            if (aSlots.indexOf("morning") < 0 && aSlots.indexOf("afternoon") < 0 &&
-                aSlots.indexOf("evening") < 0 && aSlots.indexOf("night") < 0) bTimeMatch = true;
-
-            return bTimeMatch;
+        /** "Weekdays · Morning (6–12)": when this helper works; "" when they set nothing. */
+        formatHours: function (sAvailability) {
+            return Rules.hours(sAvailability).map(function (k) {
+                return this._mapText(k === "all_day" ? "allDay" : k);
+            }, this).join(" \u00b7 ");
         },
 
         formatDistance: function (oProvider) {
@@ -347,14 +339,19 @@ sap.ui.define([
             return this._mapText("pricePerHour", [this.formatCurrency(oProvider.rate, oProvider.currency)]);
         },
 
+        /**
+         * "Unavailable" is only for a helper who takes no bookings. Outside their
+         * hours it said the same, although they can be booked for another time.
+         */
         formatAvailabilityStatus: function (oProvider) {
             if (!oProvider) return "";
-            return this._isAvailableNow(oProvider.availability) ? this._mapText("helperAvailable") : this._mapText("helperUnavailable");
+            if (this._isPaused(oProvider)) return this._mapText("helperUnavailable");
+            return this._mapText(this._isAvailableNow(oProvider.availability) ? "helperAvailable" : "helperNotNow");
         },
 
         formatAvailabilityState: function (oProvider) {
-            if (!oProvider) return "None";
-            return this._isAvailableNow(oProvider.availability) ? "Success" : "None";
+            if (this._isPaused(oProvider)) return "Error";
+            return oProvider && this._isAvailableNow(oProvider.availability) ? "Success" : "None";
         }
 
     };

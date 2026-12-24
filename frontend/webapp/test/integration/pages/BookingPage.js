@@ -219,7 +219,7 @@ sap.ui.define([
                         matchers: function (oDialog) { return oDialog.getId().indexOf("bookingDialog") >= 0; },
                         success: function (aDialogs) {
                             var aRate = findIn(aDialogs[0], function (c) {
-                                return c.isA("sap.m.ObjectStatus");
+                                return /bookingRate$/.test(c.getId());
                             });
                             Opa5.assert.ok(aRate.length >= 1,
                                 "Booking dialog renders an ObjectStatus for the rate");
@@ -393,7 +393,7 @@ sap.ui.define([
                                 if (c.isA("sap.ui.core.Icon")) { aIcons.push(c); }
                                 return false;
                             });
-                            Opa5.assert.strictEqual(aIcons.length, 4, "Four fact icons render");
+                            Opa5.assert.strictEqual(aIcons.length, 5, "Five fact icons render");
 
                             // A shared explicit width is what puts the glyphs on one line;
                             // without it each icon falls back to its own natural width.

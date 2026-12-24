@@ -12,11 +12,15 @@ sap.ui.define([
         before: function () {
             MockServer.start();
             // MockServer seeds a token so the other journeys land on the dashboard.
-            // The Login view only renders when the app starts signed out.
+        },
+        // The Login view only renders when the app starts signed out, and two of the
+        // tests below sign in.
+        beforeEach: function () {
             localStorage.removeItem("helpado_access_token");
             localStorage.removeItem("helpado_refresh_token");
             localStorage.removeItem("helpado_user_id");
         },
+        afterEach: function () { MockServer.clearOverrides(); },
         after: function () { MockServer.stop(); }
     });
 
@@ -138,6 +142,52 @@ sap.ui.define([
             errorMessage: "Sign In button not found on the login page"
         });
 
+        Then.iTeardownMyUIComponent();
+    });
+
+    // ── Terms after signing in ───────────────────────────────────────────────
+    // The sign-in dropped the accepted version, so everyone who had accepted the
+    // terms was told "Terms Updated" at every sign-in.
+    function signIn(Given, When, sTermsVersion) {
+        MockServer.override("/api/auth/send-magic-link", function () {
+            return MockServer.respond({ success: true, directLogin: true, accessToken: "t", refreshToken: "r", user: {
+                id: "U_TEST_001", name: "Test User", email: "test@example.org",
+                terms_accepted_at: "2024-01-01T00:00:00.000Z", terms_version: sTermsVersion
+            } });
+        });
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.waitFor({ id: "emailInput", viewName: VIEW, success: function (o) { o.setValue("test@example.org"); }, errorMessage: "No email field" });
+        When.waitFor({ id: "signInButton", viewName: VIEW, actions: new Press(), errorMessage: "No sign-in button" });
+    }
+    function termsOpen() {
+        return !!document.querySelector(".sapMDialogOpen[id$='termsAcceptanceDialog']");
+    }
+
+    opaTest("Signing in with the current terms accepted goes straight to the app", function (Given, When, Then) {
+        var iSince = 0;
+        signIn(Given, When, "1.0");
+        Then.waitFor({
+            id: "dashboardPage", viewName: "helphub.view.Dashboard", searchOpenDialogs: false, visible: false,
+            // The app checks the terms shortly after the dashboard appears: give it time to be wrong.
+            check: function (oPage) {
+                if (!oPage.getDomRef()) { return false; }
+                iSince = iSince || Date.now();
+                return termsOpen() || Date.now() - iSince > 1500;
+            },
+            success: function () { Opa5.assert.notOk(termsOpen(), "Terms that were accepted are not asked for again"); },
+            errorMessage: "The dashboard did not open"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Signing in with older terms accepted still asks again", function (Given, When, Then) {
+        signIn(Given, When, "0.9");
+        Then.waitFor({
+            id: "dashboardPage", viewName: "helphub.view.Dashboard", visible: false,
+            check: termsOpen,
+            success: function () { Opa5.assert.ok(true, "New terms have to be accepted"); },
+            errorMessage: "The terms dialog did not open"
+        });
         Then.iTeardownMyUIComponent();
     });
 });

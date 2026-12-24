@@ -33,6 +33,7 @@ sap.ui.define([
             this._notifInterval = setInterval(function () {
                 that._loadNotificationCount();
                 that._loadUnreadDmCount();
+                that._refreshBookingTimes();
             }, 30000);
         },
 

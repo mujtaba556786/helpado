@@ -288,8 +288,12 @@ sap.ui.define([
 
     QUnit.test("a booking is past once its day is over, or once it is closed", function (assert) {
         var past = function (sStatus, sDate) { return BookingMixin._isBookingPast({ status: sStatus, scheduled_date: sDate }); };
+        assert.strictEqual(BookingMixin._isBookingPast({ status: "confirmed", scheduled_date: day(0), scheduled_time: "00:00" }), true, "today, start reached");
+        assert.strictEqual(BookingMixin._isBookingExpired({ status: "pending", scheduled_date: day(-1) }), true, "asked, not answered, over");
+        assert.strictEqual(BookingMixin._isBookingExpired({ status: "confirmed", scheduled_date: day(-1) }), false, "confirmed is not expired");
+        assert.strictEqual(BookingMixin._isBookingExpired({ status: "pending", scheduled_date: day(1) }), false, "still ahead");
         assert.strictEqual(past("confirmed", day(-1)), true, "yesterday");
-        assert.strictEqual(past("confirmed", day(0)), false, "today still counts as upcoming");
+        assert.strictEqual(past("confirmed", day(0)), false, "today without a time counts until midnight");
         assert.strictEqual(past("pending", day(1)), false, "tomorrow");
         assert.strictEqual(past("pending", null), false, "no date set");
         assert.strictEqual(past("declined", day(5)), true, "declined, although its day is ahead");

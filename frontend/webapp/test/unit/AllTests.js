@@ -12,6 +12,7 @@ sap.ui.define([
     "helphub/test/unit/mixins/ProfileMixin.qunit",
     "helphub/test/unit/mixins/ProfileTrustFacts.qunit",
     "helphub/test/unit/model/CategorySearch.qunit",
+    "helphub/test/unit/model/BookingRules.qunit",
     "helphub/test/unit/i18n/i18nCoverage.qunit",
     "helphub/test/unit/css/safeArea.qunit",
     "helphub/test/unit/css/borders.qunit",

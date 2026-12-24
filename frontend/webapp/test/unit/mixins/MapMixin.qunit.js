@@ -161,6 +161,47 @@ sap.ui.define([
         assert.strictEqual(result, "Available", "all_day → Available");
     });
 
+    QUnit.test("only a paused helper is 'Unavailable'; outside the hours it says so differently", function (assert) {
+        // An hour that is certainly not now, so the result does not depend on the clock.
+        var iHour = new Date().getHours(), sOther = iHour >= 6 && iHour < 12 ? "evening" : "morning";
+        assert.strictEqual(oEn.formatAvailabilityStatus({ availability: sOther }), "Not right now");
+        assert.strictEqual(oEn.formatAvailabilityStatus({ availability: "all_day", accepts_bookings: false }), "Unavailable", "hours do not matter when paused");
+        assert.strictEqual(oEn.formatAvailabilityState({ availability: "all_day", accepts_bookings: false }), "Error");
+        assert.strictEqual(oEn._isPaused({ availability: "all_day" }), false, "older data without the field");
+    });
+
+    QUnit.test("a location answer that comes after the screen is gone is ignored", function (assert) {
+        var oGeo = navigator.geolocation, fnReal = oGeo.getCurrentPosition, fnFound, fnDenied;
+        oGeo.getCurrentPosition = function (fnOk, fnError) { fnFound = fnOk; fnDenied = fnError; };
+        try {
+            var oView = { bIsDestroyed: false }, mSet = {}, iNotes = 0, iFilters = 0;
+            var oCtx = {
+                getView: function () { return oView; },
+                getModel: function () { return { getProperty: function () {}, setProperty: function (sPath, v) { mSet[sPath] = v; } }; },
+                _refreshLocationNote: function () { iNotes++; },
+                _refreshCurrentFilters: function () { iFilters++; }
+            };
+            var oPos = { coords: { latitude: 52.5, longitude: 13.4 } };
+            MapMixin._locateUser.call(oCtx);
+            fnFound(oPos);
+            assert.deepEqual([mSet["/user/locationSource"], iNotes, iFilters], ["gps", 2, 1], "In time: used");
+            fnDenied();
+            assert.strictEqual(iNotes, 3, "In time: a refusal updates the note");
+
+            oView.bIsDestroyed = true; mSet = {};
+            fnFound(oPos);
+            fnDenied();
+            assert.deepEqual([mSet, iNotes, iFilters], [{}, 3, 1], "Too late: nothing is touched");
+        } finally { oGeo.getCurrentPosition = fnReal; }
+    });
+
+    QUnit.test("formatHours names what the helper set", function (assert) {
+        assert.strictEqual(oEn.formatHours("weekdays,morning"), "Weekdays \u00b7 Morning (6\u201312)");
+        assert.strictEqual(oEn.formatHours("weekends,all_day"), "All Day");
+        assert.strictEqual(oEn.formatHours("weekends,morning,afternoon,evening,night"), "Weekends", "all parts of the day say nothing");
+        assert.strictEqual(oEn.formatHours("Available Now"), "", "old free text");
+    });
+
     QUnit.test("formatAvailabilityState returns 'Success' for all_day", function (assert) {
         var oCtx = Object.assign({}, MapMixin);
         var result = MapMixin.formatAvailabilityState.call(oCtx, { availability: "all_day" });
@@ -392,6 +433,7 @@ sap.ui.define([
     QUnit.test("a new position refreshes the list even though the map is closed", function (assert) {
         var mData = {}, iRefreshed = 0, fnReal = navigator.geolocation.getCurrentPosition;
         var oCtx = {
+            getView: function () { return {}; },
             getModel: function () { return { setProperty: function (k, v) { mData[k] = v; } }; },
             _refreshLocationNote: function () {},
             _refreshCurrentFilters: function () { iRefreshed++; }
