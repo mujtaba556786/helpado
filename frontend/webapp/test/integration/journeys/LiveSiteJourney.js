@@ -64,7 +64,7 @@ sap.ui.define([
             success: function (oPage) {
                 Opa5.assert.ok(oPage.getDomRef().querySelector(".hhExpertEmpty"), "the helpful empty message is there");
                 Opa5.assert.notOk(oPage.getDomRef().querySelector(".hhExpertList .sapMListNoData"), "and no second 'No data' line");
-                var sMap = oPage.findAggregatedObjects(true, function (c) { return /mapToggleBtn$/.test(c.getId()); })[0].getText();
+                var sMap = oPage.findAggregatedObjects(true, function (c) { return /mapToggleBtn$/.test(c.getId()); })[0].getTooltip();
                 Opa5.assert.ok(/(Hide|Show) map$/.test(sMap), "map button text comes from the language file: " + sMap);
             }
         });

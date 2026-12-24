@@ -243,7 +243,7 @@ sap.ui.define([
             message: ""
         },
 
-        mapExpanded: true,
+        mapExpanded: false,   // set by MapMixin._watchMapWidth
 
         filters: {
             distance: 10,
