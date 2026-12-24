@@ -2,103 +2,107 @@
     xmlns="sap.m"
     xmlns:core="sap.ui.core">
 
-    <Dialog id="taskDetailDialog" title="{i18n>taskDetails}"
-        class="hhDialogWithSubHeader"
+    <!-- initialFocus on a non-focusable title: otherwise the first button gets a focus frame on opening. -->
+    <Dialog id="taskDetailDialog" title="{appData>/selectedTask/title}"
+        class="hhActionDialog"
         verticalScrolling="true"
         stretch="{device>/system/phone}"
-        contentWidth="38rem">
+        contentWidth="38rem"
+        initialFocus="taskDetailTitle">
 
-        <!-- Task title pinned below header — never hidden -->
-        <subHeader>
+        <customHeader>
             <Bar>
-                <contentLeft>
-                    <Title text="{appData>/selectedTask/title}" level="H4" class="sapUiTinyMarginBegin"/>
-                </contentLeft>
+                <contentMiddle>
+                    <Title text="{i18n>taskDetails}" level="H4"/>
+                </contentMiddle>
+                <contentRight>
+                    <Button icon="sap-icon://decline" tooltip="{i18n>close}" type="Transparent" press="onCloseTaskDetail"/>
+                </contentRight>
             </Bar>
-        </subHeader>
+        </customHeader>
 
         <content>
-            <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
+            <VBox class="sapUiMediumMarginBeginEnd sapUiMediumMarginTopBottom">
 
-                <!-- Status + budget row -->
-                <HBox alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                    <ObjectStatus text="{path:'appData>/selectedTask/category', formatter:'.formatServiceList'}" state="Information" class="sapUiTinyMarginEnd"/>
-                    <ObjectStatus text="{path:'appData>/selectedTask/status', formatter:'.formatTaskStatusLabel'}" state="{path:'appData>/selectedTask/status', formatter:'.formatTaskState'}" class="sapUiTinyMarginEnd"/>
-                    <Text text="{path:'appData>/selectedTask/budget', formatter:'.formatTaskBudget'}" class="fontBold"/>
+                <!-- What, and for how much -->
+                <HBox renderType="Bare" class="hhTaskHero sapUiSmallMarginBottom">
+                    <Avatar src="{path:'appData>/selectedTask/category', formatter:'.formatTaskIcon'}" displayShape="Square" displaySize="S"
+                        imageFitType="Contain" decorative="true" class="hhTaskIcon"/>
+                    <VBox renderType="Bare" class="hhTaskMain">
+                        <Title id="taskDetailTitle" text="{appData>/selectedTask/title}" level="H3" wrapping="true"/>
+                        <Text text="{path:'appData>/selectedTask/category', formatter:'.formatServiceList'}" class="hhTaskMeta"/>
+                        <Text id="taskDetailPrice" text="{path:'appData>/selectedTask/budget', formatter:'.formatTaskBudget'}" class="hhProfilePrice"/>
+                    </VBox>
+                    <ObjectStatus visible="{= ${appData>/isOwnTask} || ${appData>/selectedTask/status} !== 'open' }" class="hhTaskStatus"
+                        text="{path:'appData>/selectedTask/status', formatter:'.formatTaskStatusLabel'}"
+                        state="{path:'appData>/selectedTask/status', formatter:'.formatTaskState'}"/>
                 </HBox>
 
-                <!-- Description -->
                 <Text text="{appData>/selectedTask/description}" class="sapUiSmallMarginBottom" visible="{= !!${appData>/selectedTask/description}}"/>
 
-                <!-- Date -->
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom">
-                    <core:Icon src="sap-icon://date-time" class="sapUiTinyMarginEnd"/>
-                    <Text text="{path:'appData>/selectedTask/task_date', formatter:'.formatTaskDate'}" class="smallText"/>
+                    <core:Icon src="sap-icon://appointment-2" size="1.125rem" color="#2E8B57" class="sapUiTinyMarginEnd"/>
+                    <Text text="{path:'appData>/selectedTask/task_date', formatter:'.formatTaskDate'}"/>
+                    <ObjectStatus text="{i18n>taskDueOverdue}" state="Error" class="sapUiTinyMarginBegin"
+                        visible="{= ${parts:['appData>/selectedTask/task_date','appData>/selectedTask/status'], formatter:'.formatTaskWhenState'} === 'Error' }"/>
+                </HBox>
+                <HBox alignItems="Center" class="sapUiSmallMarginBottom">
+                    <core:Icon src="sap-icon://map" size="1.125rem" color="#2E8B57" class="sapUiTinyMarginEnd"/>
+                    <Text text="{path:'appData>/selectedTask/location', formatter:'.formatTaskLocation'}"/>
                 </HBox>
 
-                <!-- Location -->
-                <HBox alignItems="Center" class="sapUiSmallMarginBottom">
-                    <core:Icon src="sap-icon://map" class="sapUiTinyMarginEnd"/>
-                    <Text text="{path:'appData>/selectedTask/location', formatter:'.formatTaskLocation'}" class="smallText"/>
-                </HBox>
-
-                <!-- Posted by -->
-                <HBox alignItems="Center" class="sapUiSmallMarginBottom">
-                    <Avatar displaySize="XS" src="{appData>/selectedTask/poster_avatar}" initials="{path:'appData>/selectedTask/poster_name', formatter:'.formatInitials'}" backgroundColor="Accent3" class="sapUiTinyMarginEnd"/>
+                <HBox alignItems="Center" class="sapUiSmallMarginBottom" visible="{appData>/isOtherTask}">
+                    <Avatar displaySize="XS" src="{appData>/selectedTask/poster_avatar}" initials="{path:'appData>/selectedTask/poster_name', formatter:'.formatInitials'}" class="hhMsgAvatar sapUiTinyMarginEnd"/>
                     <Text text="{path:'appData>/selectedTask/poster_name', formatter:'.formatPostedBy'}" class="smallText grayText"/>
                 </HBox>
 
-                <!-- Action buttons (providers viewing others' tasks) -->
-                <HBox visible="{appData>/isOtherTask}" class="sapUiSmallMarginBottom" wrap="Wrap">
-                    <Button text="{i18n>applyForTask}" icon="sap-icon://paper-plane" type="Emphasized" press="onApplyToTask" class="sapUiTinyMarginEnd sapUiTinyMarginBottom"
-                        visible="{= ${appData>/selectedTask/status} === 'open'}"/>
-                    <Button text="{i18n>messagePoster}" icon="sap-icon://discussion" type="Default" press="onMessageTaskPoster" class="sapUiTinyMarginBottom"/>
-                </HBox>
-
                 <!-- Applicants (visible to poster) -->
-                <VBox visible="{= ${appData>/isOwnTask} &amp;&amp; ${appData>/taskApplications}.length > 0}">
-                    <Title text="{i18n>applicants}" level="H4" class="sapUiSmallMarginBottom"/>
+                <VBox visible="{= ${appData>/isOwnTask} &amp;&amp; (${appData>/selectedTask/status} === 'open' || ${appData>/taskApplications}.length > 0) }">
+                    <Title text="{i18n>applicants}" level="H4" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
                     <List id="taskApplicantsList" items="{appData>/taskApplications}" noDataText="{i18n>noApplicantsYet}">
                         <CustomListItem>
-                            <HBox class="sapUiSmallMargin" justifyContent="SpaceBetween" alignItems="Center">
-                                <HBox alignItems="Center">
-                                    <Avatar displaySize="S" src="{appData>provider_avatar}" initials="{path:'appData>provider_name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="sapUiTinyMarginEnd"/>
-                                    <VBox>
-                                        <Title text="{appData>provider_name}" level="H5"/>
-                                        <HBox alignItems="Center">
-                                            <RatingIndicator value="{appData>provider_rating}" visible="{= ${appData>provider_rating} > 0 }" displayOnly="true" iconSize="12px" class="sapUiTinyMarginEnd"/>
+                            <VBox class="sapUiSmallMarginTopBottom">
+                                <HBox renderType="Bare" class="hhTaskHero">
+                                    <Avatar displaySize="S" src="{appData>provider_avatar}" initials="{path:'appData>provider_name', formatter:'.formatInitials'}" class="hhMsgAvatar"/>
+                                    <VBox renderType="Bare" class="hhTaskMain">
+                                        <Title text="{appData>provider_name}" level="H5" wrapping="true"/>
+                                        <HBox alignItems="Center" visible="{= ${appData>provider_rating} > 0 }">
+                                            <core:Icon src="sap-icon://favorite" size="0.875rem" color="#D27700" decorative="true" class="sapUiTinyMarginEnd"/>
+                                            <Text text="{path:'appData>provider_rating', formatter:'.formatTaskRating'}" class="smallText"/>
                                         </HBox>
-                                        <Text text="{appData>message}" class="smallText grayText" visible="{= !!${appData>message}}"/>
+                                        <Text text="{appData>message}" class="hhTaskMeta" visible="{= !!${appData>message}}"/>
                                     </VBox>
                                 </HBox>
-                                <VBox alignItems="End">
-                                    <Button text="{i18n>assign}" icon="sap-icon://employee" type="Emphasized" press="onAssignProvider" class="sapUiTinyMarginBottom"
-                                        visible="{= ${appData>/selectedTask/status} === 'open'}"/>
+                                <HBox renderType="Bare" class="hhTaskApplicantActions">
                                     <Button text="{i18n>messageHelper}" icon="sap-icon://discussion" type="Default" press="onMessageApplicant"/>
-                                </VBox>
-                            </HBox>
+                                    <Button text="{i18n>assign}" icon="sap-icon://employee" type="Emphasized" press="onAssignProvider"
+                                        visible="{= ${appData>/selectedTask/status} === 'open'}"/>
+                                </HBox>
+                            </VBox>
                         </CustomListItem>
                     </List>
                 </VBox>
 
-                <!-- Complete task (poster, when assigned) -->
-                <Button text="{i18n>markAsCompleted}" icon="sap-icon://accept" type="Accept" press="onCompleteTask"
-                    class="sapUiSmallMarginTop"
-                    visible="{= ${appData>/selectedTask/status} === 'assigned' &amp;&amp; ${appData>/isOwnTask}}"/>
-
-                <!-- Delete task moved to the dialog footer (beginButton): in a stretched
-                     dialog with a long description it sat below the fold and was missed. -->
-
             </VBox>
         </content>
 
-        <beginButton>
-            <Button id="taskDeleteBtn" text="{i18n>deleteTask}" icon="sap-icon://delete" type="Reject"
-                press="onDeleteTask" visible="{appData>/isOwnTask}"/>
-        </beginButton>
-        <endButton>
-            <Button text="{i18n>close}" press="onCloseTaskDetail"/>
-        </endButton>
+        <!-- In the footer, not in the content: with a long description the buttons
+             sat below the fold and were missed. -->
+        <footer>
+            <Toolbar class="hhActionFooter">
+                <HBox renderType="Bare" visible="{appData>/isOtherTask}">
+                    <Button id="taskMessageBtn" text="{i18n>messageAction}" tooltip="{i18n>messagePoster}" icon="sap-icon://discussion" type="Default" press="onMessageTaskPoster"/>
+                    <Button id="taskApplyBtn" text="{i18n>taskApplyShort}" tooltip="{i18n>applyForTask}" icon="sap-icon://paper-plane" type="Emphasized" press="onApplyToTask"
+                        visible="{= ${appData>/isOtherTask} &amp;&amp; ${appData>/selectedTask/status} === 'open' }"/>
+                </HBox>
+                <HBox renderType="Bare" visible="{appData>/isOwnTask}">
+                    <Button id="taskDeleteBtn" text="{i18n>delete}" tooltip="{i18n>deleteTask}" icon="sap-icon://delete" type="Reject"
+                        press="onDeleteTask" visible="{appData>/isOwnTask}"/>
+                    <Button id="taskCompleteBtn" text="{i18n>taskDoneShort}" tooltip="{i18n>markAsCompleted}" icon="sap-icon://accept" type="Emphasized" press="onCompleteTask"
+                        visible="{= ${appData>/selectedTask/status} === 'assigned' &amp;&amp; ${appData>/isOwnTask} }"/>
+                </HBox>
+            </Toolbar>
+        </footer>
 
     </Dialog>
 

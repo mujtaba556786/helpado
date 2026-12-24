@@ -231,7 +231,7 @@ sap.ui.define([
                     .bindPopup(this._popupContent([
                         t.title,
                         this.formatServiceList(t.category),
-                        t.budget ? "€" + t.budget : this._mapText("openBudget"),
+                        t.budget ? this.formatCurrency(t.budget) : this._mapText("openBudget"),
                         t.location
                     ]));
                 this._aTaskMarkers.push(oMarker);
@@ -292,7 +292,10 @@ sap.ui.define([
 
         formatCurrency: function (vAmount, sCode) {
             var sSym = this.CURRENCY_SYMBOLS[(sCode || "EUR").toUpperCase()] || "\u20ac";
-            return sSym + (vAmount || 0);
+            var fAmount = Number(vAmount) || 0;       // the API sends decimals as text
+            return sSym + (fAmount % 1
+                ? NumberFormat.getFloatInstance({ minFractionDigits: 2, maxFractionDigits: 2 }).format(fAmount)
+                : fAmount);
         },
 
         /** "4,9 (27)": the number the stars can only hint at, and how many people gave it. */

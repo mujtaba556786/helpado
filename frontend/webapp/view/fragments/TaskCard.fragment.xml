@@ -1,0 +1,36 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <!-- One task in a list. "Browse" and "My tasks" share it: my own list adds the
+         status and the delete button and leaves out the poster, who is me. -->
+    <CustomListItem type="Active" press="onTaskPress" class="hhTaskCardItem">
+        <HBox renderType="Bare" class="hhTaskCard">
+            <Avatar src="{path:'appData>category', formatter:'.formatTaskIcon'}" displayShape="Square" displaySize="S"
+                imageFitType="Contain" decorative="true" class="hhTaskIcon"/>
+            <VBox renderType="Bare" class="hhTaskMain">
+                <HBox renderType="Bare" class="hhTaskCardTop">
+                    <Title text="{appData>title}" level="H4" wrapping="true" class="hhTaskTitle"/>
+                    <Text text="{path:'appData>budget', formatter:'.formatTaskBudget'}" wrapping="false" class="hhTaskPrice">
+                        <customData><core:CustomData key="hhopen" writeToDom="true" value="{= ${appData>budget} > 0 ? 'false' : 'true' }"/></customData>
+                    </Text>
+                </HBox>
+                <Text text="{parts:['appData>category','appData>location'], formatter:'.formatTaskPlace'}" class="hhTaskMeta"/>
+                <Text text="{parts:['appData>poster_name','appData>created_at','appData>application_count','appData>/taskViewMode'], formatter:'.formatTaskByline'}" class="hhTaskMeta"/>
+                <HBox renderType="Bare" class="hhTaskFooter">
+                    <ObjectStatus icon="sap-icon://appointment-2" class="hhTaskWhen"
+                        text="{parts:['appData>task_date','appData>status'], formatter:'.formatTaskWhen'}"
+                        state="{parts:['appData>task_date','appData>status'], formatter:'.formatTaskWhenState'}"/>
+                    <ObjectStatus class="hhTaskStatus" visible="{= ${appData>/taskViewMode} === 'mine' }"
+                        text="{path:'appData>status', formatter:'.formatTaskStatusLabel'}"
+                        state="{path:'appData>status', formatter:'.formatTaskState'}"/>
+                    <Text text="{path:'appData>application_count', formatter:'.formatApplicantCount'}" wrapping="false" class="hhTaskApplicants"
+                        visible="{= ${appData>/taskViewMode} !== 'mine' }"/>
+                    <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>deleteTask}"
+                        press="onDeleteTaskFromList" visible="{= ${appData>/taskViewMode} === 'mine' }" class="hhTaskDeleteBtn"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </CustomListItem>
+
+</core:FragmentDefinition>

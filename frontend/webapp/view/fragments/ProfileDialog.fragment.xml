@@ -8,7 +8,8 @@
         verticalScrolling="true"
         stretch="{device>/system/phone}"
         contentWidth="38rem"
-        class="hhProfileDialog">
+        class="hhProfileDialog hhActionDialog"
+        initialFocus="profileName">
 
         <customHeader>
             <Bar>
@@ -244,7 +245,7 @@
         <!-- Always in view, however far the reviews are scrolled. One of the three
              shows; ✕ in the title bar closes. -->
         <footer>
-            <Toolbar class="hhProfileFooter">
+            <Toolbar class="hhActionFooter">
                 <HBox renderType="Bare" visible="{appData>/isOtherUnblockedProfile}">
                     <Button text="{i18n>messageAction}" icon="sap-icon://discussion" type="Default" press="onStartDm"/>
                     <Button text="{i18n>book}" icon="sap-icon://appointment-2" type="Emphasized" press="onOpenBooking"/>

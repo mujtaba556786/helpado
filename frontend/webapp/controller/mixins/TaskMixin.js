@@ -11,9 +11,12 @@ sap.ui.define([
     "sap/ui/core/Icon",
     "helphub/config",
     "sap/ui/core/format/DateFormat",
-    "helphub/model/RelativeTime"
+    "helphub/model/RelativeTime",
+    "helphub/model/ServiceConstants",
+    "sap/ui/core/format/NumberFormat",
+    "sap/ui/core/Locale"
 ], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime) {
+            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -50,9 +53,9 @@ sap.ui.define([
                 .then(function(r) { return r.json(); })
                 .then(function(oData) {
                     if (oData.success) {
-                        oModel.setProperty("/myTasks", oData.tasks);
+                        oModel.setProperty("/myTasks", this._sortTasks(oData.tasks));
                     }
-                })
+                }.bind(this))
                 .catch(function() { /* silent */ });
         },
 
@@ -154,10 +157,87 @@ sap.ui.define([
 
         onOpenPostTask: function() {
             var oModel = this.getModel("appData");
+            var oToday  = new Date(), oTomorrow = new Date();
+            oToday.setHours(0, 0, 0, 0);
+            oTomorrow.setHours(0, 0, 0, 0);
+            oTomorrow.setDate(oTomorrow.getDate() + 1);
+            var oFormat = DateFormat.getDateInstance({ pattern: "yyyy-MM-dd" }, new Locale("en"));
+            oModel.setProperty("/today", oToday);   // the calendar starts here
             oModel.setProperty("/taskForm", {
-                title: "", description: "", category: "", budget: "", task_date: "", location: ""
+                title: "", description: "", category: "", budget: "", task_date: "", location: "",
+                today: oFormat.format(oToday), tomorrow: oFormat.format(oTomorrow)
             });
             this._getPostTaskDialog().then(function(d) { d.open(); }.bind(this));
+        },
+
+        /** "Today" / "Tomorrow" under the date field; a second tap clears the date again. */
+        onPickTaskDay: function(oEvent) {
+            var oModel = this.getModel("appData"), oBtn = oEvent.getSource();
+            oModel.setProperty("/taskForm/task_date",
+                oBtn.getPressed() ? oModel.getProperty("/taskForm/" + oBtn.data("day")) : "");
+        },
+
+        _taskText: function(sKey, aArgs) {
+            return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey, aArgs);
+        },
+
+        /** Whole days from today to the task's date; null without a (valid) date. */
+        _daysUntil: function(sDate) {
+            var oDue = sDate ? this._toCalendarDate(sDate) : null;
+            if (!oDue) { return null; }
+            var oToday = new Date();
+            oToday.setHours(0, 0, 0, 0);
+            return Math.round((oDue - oToday) / 86400000);
+        },
+
+        /** Only a task that still waits to be done can be overdue. */
+        _isTaskOverdue: function(sDate, sStatus) {
+            var iDays = this._daysUntil(sDate);
+            return (sStatus === "open" || sStatus === "assigned") && iDays !== null && iDays < 0;
+        },
+
+        /** What is still ahead first, then overdue, then closed. */
+        _sortTasks: function(aTasks) {
+            var that = this;
+            function rank(t) {
+                if (t.status !== "open" && t.status !== "assigned") { return 2; }
+                return that._isTaskOverdue(t.task_date, t.status) ? 1 : 0;
+            }
+            return (aTasks || []).slice().sort(function(a, b) { return rank(a) - rank(b); });
+        },
+
+        formatTaskIcon: function(sCategory) {
+            var oSvc = ServiceConstants.find(function(o) { return o.name === sCategory; }) ||
+                       ServiceConstants.find(function(o) { return o.name === "Other"; });
+            return oSvc.img ? sap.ui.require.toUrl("helphub/" + oSvc.img) : oSvc.icon;
+        },
+
+        /** "Cleaning · Berlin Mitte" */
+        formatTaskPlace: function(sCategory, sLocation) {
+            return [this.formatServiceList(sCategory), sLocation].filter(Boolean).join(" \u00b7 ");
+        },
+
+        /** "Max Weber · 3 h ago"; in my own list "3 h ago · 2 applicants". */
+        formatTaskByline: function(sName, sCreatedAt, iApplicants, sMode) {
+            var sTime = this.formatPostedTime(sCreatedAt);
+            return (sMode === "mine" ? [sTime, this.formatApplicantCount(iApplicants)] : [sName, sTime]).filter(Boolean).join(" \u00b7 ");
+        },
+
+        formatTaskWhen: function(sDate, sStatus) {
+            if (!sDate) { return this._taskText("taskFlexible"); }
+            var iDays = this._daysUntil(sDate);
+            if (iDays !== null && iDays < 0 && !this._isTaskOverdue(sDate, sStatus)) {
+                return DateFormat.getDateInstance({ style: "medium" }).format(this._toCalendarDate(sDate));
+            }
+            return this.formatTaskDue(sDate);
+        },
+
+        formatTaskWhenState: function(sDate, sStatus) {
+            return this._isTaskOverdue(sDate, sStatus) ? "Error" : "None";
+        },
+
+        formatTaskRating: function(fRating) {
+            return NumberFormat.getFloatInstance({ minFractionDigits: 1, maxFractionDigits: 1 }).format(fRating);
         },
 
         // ── Inline label formatters ──────────────────────────────────────────
@@ -219,7 +299,7 @@ sap.ui.define([
             // The ✕ signals "tap to clear" and stays out of the bundle so
             // translators cannot lose it.
             return sCategory
-                ? oBundle.getText("taskFilterCategoryPrefix", [sCategory]) + " \u2715"
+                ? oBundle.getText("taskFilterCategoryPrefix", [this.formatServiceList(sCategory)]) + " \u2715"
                 : oBundle.getText("taskFilterCategory");
         },
 
@@ -228,9 +308,9 @@ sap.ui.define([
             var oForm   = oModel.getProperty("/taskForm");
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
-            if (!oForm.title || !oForm.title.trim()) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskErrNoTitle")); return; }
-            if (!oForm.category) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskErrNoCategory")); return; }
-            if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
+            if (!oForm.title || !oForm.title.trim()) { MessageToast.show(this._taskText("taskErrNoTitle")); return; }
+            if (!oForm.category) { MessageToast.show(this._taskText("taskErrNoCategory")); return; }
+            if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
 
             var that     = this;
             // The app promises that a GPS position never leaves the device, so
@@ -256,7 +336,7 @@ sap.ui.define([
             .then(function(oData) {
                 if (oData.success) {
                     that._getPostTaskDialog().then(function(d) { d.close(); });
-                    MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskPosted"));
+                    MessageToast.show(that._taskText("taskPosted"));
                     that._loadTasksFeed();
                     that._loadMyTasks();
                 } else {
@@ -264,7 +344,7 @@ sap.ui.define([
                         .getText("errFailed", [oData.error || ""]));
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+            .catch(function() { MessageToast.show(that._taskText("errNoServer")); });
         },
 
         onClosePostTask: function() {
@@ -297,7 +377,7 @@ sap.ui.define([
             var sTaskId = oModel.getProperty("/selectedTask/id");
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
-            if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
+            if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
 
             var that = this;
             fetch(API_BASE + "/api/tasks/" + encodeURIComponent(sTaskId) + "/apply", {
@@ -308,18 +388,18 @@ sap.ui.define([
             .then(function(r) { return r.json(); })
             .then(function(oData) {
                 if (oData.success) {
-                    MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskApplied"));
+                    MessageToast.show(that._taskText("taskApplied"));
                     that._getTaskDetailDialog().then(function(d) { d.close(); });
                     that._loadTasksFeed();
                 } else {
-                    MessageToast.show(oData.error || "Could not apply.");
+                    MessageToast.show(that._taskText("errFailed", [oData.error || ""]));
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+            .catch(function() { MessageToast.show(that._taskText("errNoServer")); });
         },
 
         onAssignProvider: function(oEvent) {
-            var oCtx = oEvent.getSource().getParent().getParent().getBindingContext("appData");
+            var oCtx = oEvent.getSource().getBindingContext("appData");
             if (!oCtx) return;
             var sProviderId = oCtx.getObject().provider_id;
             var oModel      = this.getModel("appData");
@@ -334,13 +414,13 @@ sap.ui.define([
             .then(function(r) { return r.json(); })
             .then(function(oData) {
                 if (oData.success) {
-                    MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskAssigned"));
+                    MessageToast.show(that._taskText("taskAssigned"));
                     that._getTaskDetailDialog().then(function(d) { d.close(); });
                     that._loadTasksFeed();
                     that._loadMyTasks();
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskAssignFailed")); });
+            .catch(function() { MessageToast.show(that._taskText("taskAssignFailed")); });
         },
 
         onCompleteTask: function() {
@@ -356,13 +436,13 @@ sap.ui.define([
             .then(function(r) { return r.json(); })
             .then(function(oData) {
                 if (oData.success) {
-                    MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskCompleted"));
+                    MessageToast.show(that._taskText("taskCompleted"));
                     that._getTaskDetailDialog().then(function(d) { d.close(); });
                     that._loadTasksFeed();
                     that._loadMyTasks();
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskUpdateFailed")); });
+            .catch(function() { MessageToast.show(that._taskText("taskUpdateFailed")); });
         },
 
         onDeleteTask: function() {
@@ -432,8 +512,8 @@ sap.ui.define([
             var sPosterId   = oModel.getProperty("/selectedTask/poster_id");
             var sPosterName = oModel.getProperty("/selectedTask/poster_name") || "Task Poster";
 
-            if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
-            if (sUserId === sPosterId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("taskOwnTask")); return; }
+            if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
+            if (sUserId === sPosterId) { MessageToast.show(this._taskText("taskOwnTask")); return; }
 
             var that = this;
             this._getTaskDetailDialog().then(function(d) { d.close(); }.bind(this));
@@ -451,11 +531,11 @@ sap.ui.define([
                     that._openDmChatForConversation(oData.conversation.id, sPosterName);
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed")); });
+            .catch(function() { MessageToast.show(that._taskText("dmStartFailed")); });
         },
 
         onMessageApplicant: function(oEvent) {
-            var oCtx = oEvent.getSource().getParent().getParent().getParent().getBindingContext("appData");
+            var oCtx = oEvent.getSource().getBindingContext("appData");
             if (!oCtx) return;
             var oApplicant    = oCtx.getObject();
             var oModel        = this.getModel("appData");
@@ -463,7 +543,7 @@ sap.ui.define([
             var sProviderId   = oApplicant.provider_id;
             var sProviderName = oApplicant.provider_name || "Applicant";
 
-            if (!sUserId) { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errLoginFirst")); return; }
+            if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
 
             var that = this;
             this._getTaskDetailDialog().then(function(d) { d.close(); }.bind(this));
@@ -481,7 +561,7 @@ sap.ui.define([
                     that._openDmChatForConversation(oData.conversation.id, sProviderName);
                 }
             })
-            .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed")); });
+            .catch(function() { MessageToast.show(that._taskText("dmStartFailed")); });
         },
 
         formatTaskState: function(sStatus) {
@@ -507,9 +587,7 @@ sap.ui.define([
             // Compare whole days, not instants: "today" must stay today all day,
             // and the old (oDue - oNow) subtraction flipped to "Overdue" the
             // moment the clock passed midnight-relative-to-now.
-            var oToday = new Date();
-            oToday.setHours(0, 0, 0, 0);
-            var iDiff = Math.round((oDue - oToday) / 86400000);
+            var iDiff = this._daysUntil(sDate);
 
             if (iDiff === 0) { return oBundle.getText("taskDueToday"); }
             if (iDiff === 1) { return oBundle.getText("taskDueTomorrow"); }
@@ -604,7 +682,8 @@ sap.ui.define([
                 aAll.sort(function(a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
             }
 
-            oModel.setProperty("/tasksFeed", aAll);
+            // Array.sort is stable, so the order chosen above survives in each group.
+            oModel.setProperty("/tasksFeed", this._sortTasks(aAll));
         }
 
     };

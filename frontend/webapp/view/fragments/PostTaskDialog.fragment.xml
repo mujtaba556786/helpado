@@ -2,7 +2,7 @@
     xmlns="sap.m"
     xmlns:core="sap.ui.core">
 
-    <Dialog id="postTaskDialog" title="{i18n>postTaskTitle}"
+    <Dialog id="postTaskDialog" title="{i18n>postTaskTitle}" class="hhActionDialog"
         verticalScrolling="true"
         stretch="{device>/system/phone}"
         contentWidth="38rem">
@@ -10,28 +10,41 @@
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
                 <Label text="{i18n>whatNeedHelp}" required="true"/>
-                <Input value="{appData>/taskForm/title}" placeholder="{i18n>taskTitlePlaceholder}" width="100%" class="sapUiTinyMarginBottom"/>
+                <Input value="{appData>/taskForm/title}" placeholder="{i18n>taskTitlePlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>description}"/>
-                <TextArea value="{appData>/taskForm/description}" rows="3" width="100%" placeholder="{i18n>taskDescriptionPlaceholder}" class="sapUiTinyMarginBottom"/>
+                <TextArea value="{appData>/taskForm/description}" rows="3" width="100%" placeholder="{i18n>taskDescriptionPlaceholder}" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>category}" required="true"/>
-                <Select id="taskCategorySelect" selectedKey="{appData>/taskForm/category}" width="100%" class="sapUiTinyMarginBottom" items="{appData>/services}">
+                <!-- No preselection: the first category was sent when nobody had chosen one. -->
+                <Select id="taskCategorySelect" forceSelection="false" selectedKey="{appData>/taskForm/category}" width="100%" class="sapUiSmallMarginBottom" items="{appData>/services}">
                     <core:ListItem key="{appData>name}" text="{appData>label}" icon="{appData>display}"/>
                 </Select>
                 <Label text="{i18n>budgetEur}"/>
-                <Input value="{appData>/taskForm/budget}" type="Number" placeholder="{i18n>budgetPlaceholder}" width="100%" class="sapUiTinyMarginBottom"/>
+                <Input value="{appData>/taskForm/budget}" type="Number" placeholder="{i18n>budgetPlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>when}"/>
-                <DatePicker value="{appData>/taskForm/task_date}" minDate="{appData>/today}" valueFormat="yyyy-MM-dd" displayFormat="MMM dd, yyyy" width="100%" class="sapUiTinyMarginBottom"/>
+                <HBox class="sapUiTinyMarginBottom">
+                    <ToggleButton id="taskTodayBtn" text="{i18n>taskDueToday}" press="onPickTaskDay" class="sapUiTinyMarginEnd"
+                        pressed="{= !!${appData>/taskForm/task_date} &amp;&amp; ${appData>/taskForm/task_date} === ${appData>/taskForm/today} }">
+                        <customData><core:CustomData key="day" value="today"/></customData>
+                    </ToggleButton>
+                    <ToggleButton id="taskTomorrowBtn" text="{i18n>taskDueTomorrow}" press="onPickTaskDay"
+                        pressed="{= !!${appData>/taskForm/task_date} &amp;&amp; ${appData>/taskForm/task_date} === ${appData>/taskForm/tomorrow} }">
+                        <customData><core:CustomData key="day" value="tomorrow"/></customData>
+                    </ToggleButton>
+                </HBox>
+                <DatePicker id="taskDate" value="{appData>/taskForm/task_date}" minDate="{appData>/today}" valueFormat="yyyy-MM-dd" displayFormat="medium" width="100%" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>location}"/>
-                <Input value="{appData>/taskForm/location}" placeholder="{i18n>locationPlaceholder}" width="100%" class="sapUiTinyMarginBottom"/>
+                <Input value="{appData>/taskForm/location}" placeholder="{i18n>locationPlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
             </VBox>
         </content>
 
-        <beginButton>
-            <Button text="{i18n>postTaskBtn}" icon="sap-icon://paper-plane" type="Emphasized" press="onConfirmPostTask"/>
-        </beginButton>
-        <endButton>
-            <Button text="{i18n>cancel}" press="onClosePostTask"/>
-        </endButton>
+        <footer>
+            <Toolbar class="hhActionFooter">
+                <HBox renderType="Bare">
+                    <Button text="{i18n>cancel}" type="Default" press="onClosePostTask"/>
+                    <Button id="taskPublishBtn" text="{i18n>taskPublishShort}" tooltip="{i18n>postTaskBtn}" icon="sap-icon://paper-plane" type="Emphasized" press="onConfirmPostTask"/>
+                </HBox>
+            </Toolbar>
+        </footer>
 
     </Dialog>
 

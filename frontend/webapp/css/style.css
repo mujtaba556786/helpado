@@ -211,16 +211,17 @@ header .sapMBar .sapMFlexItem {
 [dir="rtl"] [data-hhstar="half"] { background-image: linear-gradient(to left, #D27700 50%, #ecd9bd 50%); }
 /* UI5 makes the glyph inline-block to mirror it, which hides it from the clip. */
 [dir="rtl"] [data-hhstar="half"]::before { display: inline !important; }
-.sapMDialog.hhProfileDialog > .sapMDialogFooter { height: auto; flex: 0 0 auto; }
+.sapMDialog.hhActionDialog > .sapMDialogFooter { height: auto; flex: 0 0 auto; }
 /* full screen on an iPhone: stay above the home bar */
-.sapMDialog.sapMDialogStretched.hhProfileDialog > .sapMDialogFooter { padding-bottom: env(safe-area-inset-bottom); }
-.hhProfileFooter.sapMTB { height: 60px; padding: 0 16px; }
+.sapMDialog.sapMDialogStretched.hhActionDialog > .sapMDialogFooter { padding-bottom: env(safe-area-inset-bottom); }
+.hhActionFooter.sapMTB { height: 60px; padding: 0 16px; }
 /* A toolbar strips the frame of a standard button. */
-.hhProfileFooter .sapMBtnInner.sapMBtnDefault { border: 1px solid var(--sapButton_BorderColor) !important; background: var(--sapButton_Background) !important; }
-.hhProfileFooter > .sapMFlexBox { flex: 1 1 auto; justify-content: flex-end; gap: 8px; margin: 0; }
-.hhProfileFooter > .sapMFlexBox > .sapMBtn { margin: 0; min-width: 9rem; }
+.hhActionFooter .sapMBtnInner.sapMBtnReject { border: 1px solid var(--sapButton_Reject_BorderColor, currentColor) !important; background: var(--sapButton_Background) !important; }
+.hhActionFooter .sapMBtnInner.sapMBtnDefault { border: 1px solid var(--sapButton_BorderColor) !important; background: var(--sapButton_Background) !important; }
+.hhActionFooter > .sapMFlexBox { flex: 1 1 auto; justify-content: flex-end; gap: 8px; margin: 0; }
+.hhActionFooter > .sapMFlexBox > .sapMBtn { margin: 0; min-width: 9rem; }
 @media (max-width: 599px) {
-    .hhProfileFooter > .sapMFlexBox > .sapMBtn { flex: 1 1 0; min-width: 0; }
+    .hhActionFooter > .sapMFlexBox > .sapMBtn { flex: 1 1 0; min-width: 0; }
 }
 /* Dialogs that ALSO have a subHeader need to clear both bars. Measured: the
    title group occupies 0-44px and the subHeader 44-92px, while the section only
@@ -722,46 +723,32 @@ header .sapMBar .sapMFlexItem {
 .hhTaskCardItem.sapMLIB:focus { background: transparent !important; }
 
 .hhTaskCard {
+    display: flex; gap: 12px;
     border-radius: 14px;
     border: 1px solid var(--hhLine);
     background: var(--sapTile_Background, #fff);
     padding: 14px 16px;
-    transition: box-shadow 0.2s ease, transform 0.18s ease;
+    transition: box-shadow 0.2s ease;
     cursor: pointer; margin-bottom: 4px;
 }
-.hhTaskCardItem:hover .hhTaskCard {
-    box-shadow: 0 4px 16px rgba(15,23,42,0.08);
-}
-
-.hhTaskCardTop  { margin-bottom: 8px; gap: 8px; align-items: flex-start; }
-.hhTaskTitle .sapMTitle { font-size: 0.97rem !important; font-weight: 700 !important; line-height: 1.35 !important; }
-.hhTaskStatusBadge { flex-shrink: 0; }
-.hhTaskStatusBadge .sapMObjStatusText { font-size: 0.8125rem !important; font-weight: 600 !important; }
-
-.hhTaskBudgetRow { gap: 5px; margin-bottom: 6px; align-items: center; flex-wrap: nowrap; }
-.hhBudgetIcon.sapUiIcon { font-size: 0.8rem !important; flex-shrink: 0; }
-.hhBudgetText.sapMText  { font-weight: 700 !important; font-size: 0.85rem !important; white-space: nowrap; }
-.hhMetaDot.sapMText     { font-size: 0.8rem !important; }
-.hhTimeIcon.sapUiIcon   { font-size: 0.78rem !important; flex-shrink: 0; }
-.hhTimeText.sapMText    { font-size: 0.8rem !important; white-space: nowrap; }
-.hhDueText.sapMText     { font-weight: 600 !important; font-size: 0.8rem !important; white-space: nowrap; }
-
-.hhTaskLocRow  { gap: 5px; margin-bottom: 8px; }
-.hhLocIcon.sapUiIcon { font-size: 0.78rem !important; flex-shrink: 0; }
-.hhLocText.sapMText  { font-size: 0.8rem !important; }
-
-.hhTaskDivider { height: 1px; margin: 4px 0 10px; }
-.hhTaskFooter  { align-items: center; }
-.hhTaskPosterRow { gap: 5px; align-items: center; }
-.hhPosterIcon.sapUiIcon   { font-size: 0.85rem !important; flex-shrink: 0; }
-.hhTaskPosterName.sapMText { font-size: 0.8rem !important; font-weight: 500 !important; }
-
-.hhApplicantPill {
-    gap: 4px; border-radius: 20px;
-    padding: 3px 10px; align-items: center;
-}
-.hhApplicantIcon.sapUiIcon { font-size: 0.75rem !important; }
-.hhApplicantText.sapMText  { font-size: 0.75rem !important; font-weight: 600 !important; white-space: nowrap; }
+.hhTaskCardItem:hover .hhTaskCard { box-shadow: 0 4px 16px rgba(15,23,42,0.08); }
+.hhTaskIcon.sapFAvatar { flex: 0 0 auto; background: var(--hhBrandTint); color: var(--hhBrand); border-radius: 12px; }
+.hhTaskIcon .sapFAvatarIcon { color: var(--hhBrand); font-size: 1.375rem; }
+.hhTaskIcon .sapFAvatarImageHolder { background-size: 66%; background-position: center; }
+.hhTaskMain     { flex: 1 1 0; min-width: 0; gap: 2px; }
+.hhTaskCardTop  { gap: 12px; align-items: flex-start; }
+.hhTaskCardTop .hhTaskTitle.sapMTitle { flex: 1 1 0; min-width: 0; font-size: 1rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.hhTaskPrice.sapMText { flex: 0 0 auto; font-size: 1.125rem; font-weight: 700; color: var(--hhBrand); }
+.hhTaskPrice.sapMText[data-hhopen="true"] { font-size: 0.875rem; font-weight: 600; color: var(--hhMuted); line-height: 1.5rem; }
+.hhTaskMeta.sapMText  { font-size: 0.8125rem; color: var(--hhMuted); }
+.hhTaskFooter   { align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; min-height: 1.5rem; }
+.hhTaskFooter > .hhTaskApplicants { margin-inline-start: auto; font-size: 0.8125rem; color: var(--hhMuted); }
+.hhTaskFooter > .hhTaskDeleteBtn { margin-block: -8px; margin-inline: auto -8px; }
+.hhTaskWhen, .hhTaskStatus { flex: 0 0 auto; }
+.hhTaskHero     { gap: 12px; align-items: flex-start; }
+.hhTaskHero > .sapFAvatar { flex: 0 0 auto; }
+.hhTaskApplicantActions { gap: 8px; margin-top: 12px; }
+.hhTaskApplicantActions > .sapMBtn { flex: 1 1 0; min-width: 0; }
 
 /* ── Find Help tab ────────────────────────────────────────────── */
 .fiTabContent   { padding: 24px 16px 0; }
