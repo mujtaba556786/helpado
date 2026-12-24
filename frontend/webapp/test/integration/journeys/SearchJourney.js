@@ -165,6 +165,8 @@ sap.ui.define([
 
         When.onTheDashboard.iPressServiceTile("Cleaning");
 
+        if (window.innerWidth < 1024) { When.onTheSearchPage.iPressMapToggle(); }
+
         Then.waitFor({
             id: "mapContainer", viewName: "helphub.view.Dashboard",
             check: function (oBox) {
@@ -177,7 +179,7 @@ sap.ui.define([
                     "Map div (" + Math.round(oMapRect.height) + "px) and its box (" + Math.round(oBoxRect.height) + "px) are the same height");
                 Opa5.assert.ok(oMapRect.height >= 180, "Map is at least 180px tall (" + Math.round(oMapRect.height) + "px)");
                 var bWide = window.innerWidth >= 1024;
-                Opa5.assert.ok(Math.abs(oMapRect.height - Math.max(bWide ? window.innerHeight - 190 : window.innerHeight * 0.26, 180)) <= 1,
+                Opa5.assert.ok(Math.abs(oMapRect.height - Math.max(bWide ? window.innerHeight - 76 : window.innerHeight * 0.26, 180)) <= 1,
                     bWide ? "Beside the list the map uses the window's height" : "Map height tracks the viewport (26vh, min 180px)");
             },
             errorMessage: "Map container is not rendered on the search page"

@@ -89,7 +89,7 @@ sap.ui.define([
             this._getBookingDialog();
             this._getAiChatDialog();
             this._getDmChatDialog();
-            if (!this._bDmWidthWatched) { this._bDmWidthWatched = true; this._watchDmWidth(); }
+            if (!this._bDmWidthWatched) { this._bDmWidthWatched = true; this._watchDmWidth(); this._watchMapWidth(); }
             this._getPostTaskDialog();
             this._getTaskDetailDialog();
             this._getNotificationsDialog();
@@ -304,6 +304,9 @@ sap.ui.define([
         onBottomNavSelect: function(oEvent) {
             var sKey = oEvent.getSource().data("tab");
             this.getModel("appData").setProperty("/currentTab", sKey);
+            // The panels live on the dashboard page; the menu is on the search page too.
+            var oNav = this.byId("navContainer"), oHome = this.byId("dashboardPage");
+            if (oNav && oHome && oNav.getCurrentPage() !== oHome) { oNav.backToPage(oHome.getId()); }
             if (sKey === "mySchedule") {
                 this._markBookingsSeen();
             } else if (sKey === "messages") {
@@ -671,21 +674,10 @@ sap.ui.define([
 
             var oNav = this.byId("navContainer");
             if (oNav) {
-                oNav.to(this.byId("searchPage"));
-                if (!this._mapInitialized) {
-                    setTimeout(function() {
-                        this._initMap();
-                        this._mapInitialized = true;
-                        this._updateProviderMarkers(aFiltered);
-                        if (this._oMap) {
-                            setTimeout(function() {
-                                this._oMap.invalidateSize();
-                            }.bind(this), 200);
-                        }
-                    }.bind(this), 400);
-                } else {
-                    this._updateProviderMarkers(aFiltered);
-                }
+                // Beside the side menu only the content changes, so nothing slides.
+                oNav.to(this.byId("searchPage"), oModel.getProperty("/mapWide") ? "show" : "slide");
+                this._locateUser();
+                this._showMap();
             }
         },
 
@@ -808,6 +800,7 @@ sap.ui.define([
             var oModel = this.getModel("appData");
             var bExpanded = oModel.getProperty("/mapExpanded");
             oModel.setProperty("/mapExpanded", !bExpanded);
+            this._showMap();
         },
 
         onNavBack: function() {

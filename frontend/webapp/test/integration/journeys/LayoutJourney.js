@@ -12,8 +12,9 @@ sap.ui.define([
     "sap/ui/test/Opa5",
     "sap/ui/test/actions/Press",
     "helphub/test/integration/pages/DashboardPage",
+    "helphub/test/integration/pages/SearchPage",
     "helphub/test/mockserver/MockServer"
-], function (opaTest, Opa5, Press, DashboardPage, MockServer) {
+], function (opaTest, Opa5, Press, DashboardPage, SearchPage, MockServer) {
     "use strict";
 
     var VIEW = "helphub.view.Dashboard";
@@ -78,13 +79,146 @@ sap.ui.define([
                 var aMid = Array.prototype.slice.call(document.querySelector(".hhExpertActions").querySelectorAll(".sapMBtnInner"))
                     .filter(function (el) { return rect(el).width > 0; })
                     .map(function (el) { return (rect(el).top + rect(el).bottom) / 2; });
-                Opa5.assert.ok(aMid.length >= 4 && Math.max.apply(null, aMid) - Math.min.apply(null, aMid) <= 1,
+                Opa5.assert.ok(aMid.length === 3 && Math.max.apply(null, aMid) - Math.min.apply(null, aMid) <= 1,
                     "Button centres line up (" + aMid.map(Math.round).join(", ") + ")");
                 if (!isWide()) { return; }
                 var oCard = rect(document.querySelector(".hhExpertCard")), oMap = rect(document.querySelector("#googleMap"));
                 Opa5.assert.ok(oMap.left >= oCard.right, "Map starts right of the helper cards");
                 Opa5.assert.ok(oCard.top < window.innerHeight / 2, "First helper is in the upper half of the window (" + Math.round(oCard.top) + "px)");
+                Opa5.assert.ok(oCard.left >= 232, "The list starts beside the menu");
             }
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    // Leaflet comes from a CDN and is not loaded here. This records each map that
+    // is created and, like the real one, fails when its element is not on the page.
+    function fakeLeaflet() {
+        var aMaps = [];
+        function layer() {
+            var o = {};
+            ["addTo", "bindPopup", "openPopup", "setLatLng", "setRadius", "remove"].forEach(function (k) { o[k] = function () { return o; }; });
+            return o;
+        }
+        window.L = {
+            map: function (sId) {
+                var oDiv = document.getElementById(sId);
+                if (!oDiv) { throw new Error("Map container not found."); }
+                var o = { getContainer: function () { return oDiv; }, remove: function () {}, invalidateSize: function () {}, setView: function () { return o; } };
+                if (sId === "googleMap") { aMaps.push(rect(oDiv)); }
+                return o;
+            },
+            tileLayer: layer, marker: layer, circle: layer
+        };
+        return aMaps;
+    }
+
+    opaTest("Search: helpers come first, and the map opens on request on a phone", function (Given, When, Then) {
+        var oRealL = window.L, aMaps = fakeLeaflet();
+        start(Given);
+        When.onTheDashboard.iPressServiceTile("Cleaning");
+        Then.waitFor({
+            id: "searchPage", viewName: VIEW,
+            check: function () { var c = document.querySelector(".hhExpertCard"); return !!c && rect(c).width > 0; },
+            success: function () {
+                Opa5.assert.ok(rect(document.querySelector(".hhExpertCard")).top < 400, "First helper starts at " + Math.round(rect(document.querySelector(".hhExpertCard")).top) + "px");
+                var aRow = Array.prototype.slice.call(document.querySelector(".hhFilterRow").children).map(rect);
+                Opa5.assert.ok(aRow.every(function (r) { return Math.abs((r.top + r.bottom) / 2 - (aRow[0].top + aRow[0].bottom) / 2) <= 2; }), "Distance, language and filter share one row");
+                if (!isWide()) { Opa5.assert.notOk(document.querySelector("#googleMap"), "The map is closed at first"); }
+            }
+        });
+        if (!isWide()) {
+            When.waitFor({ id: "mapToggleBtn", viewName: VIEW, actions: new Press() });
+        }
+        Then.waitFor({
+            id: "mapContainer", viewName: VIEW,
+            check: function () { return aMaps.length > 0; },
+            success: function () {
+                var oMap = rect(document.querySelector("#googleMap")), oCard = rect(document.querySelector(".hhExpertCard"));
+                Opa5.assert.ok(oMap.height >= 180 && oMap.width > 150, "The map is drawn once it is visible (" + Math.round(oMap.width) + "x" + Math.round(oMap.height) + ")");
+                if (!isWide()) { Opa5.assert.ok(oMap.bottom <= oCard.top + 1, "It opens above the list"); }
+            },
+            errorMessage: "The map was not drawn"
+        });
+        if (!isWide()) {
+            When.waitFor({ id: "mapToggleBtn", viewName: VIEW, actions: new Press() });
+            Then.waitFor({
+                id: "searchPage", viewName: VIEW,
+                check: function (oPage) { return !oPage.getDomRef().querySelector("#googleMap"); },
+                success: function () { Opa5.assert.ok(true, "A second tap closes it"); }
+            });
+        }
+        if (!isWide()) {
+            When.waitFor({ id: "mapToggleBtn", viewName: VIEW, actions: new Press() });
+        }
+        Then.waitFor({
+            id: "mapContainer", viewName: VIEW,
+            check: function () { return !!document.querySelector("#googleMap"); },
+            success: function () {
+                Opa5.assert.strictEqual(aMaps.length, 1, "Opening it again reuses the same map");
+                window.L = oRealL;
+            }
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Search: the desktop menu stays and leads back; a phone keeps its back button", function (Given, When, Then) {
+        start(Given);
+        When.onTheDashboard.iPressServiceTile("Cleaning");
+        Then.waitFor({
+            id: "searchPage", viewName: VIEW,
+            check: function () { var c = document.querySelector(".hhExpertCard"); return !!c && rect(c).width > 0; },
+            success: function (oPage) {
+                var oNav = oPage.getDomRef().querySelector(".hhBottomNav");
+                Opa5.assert.strictEqual(!!oNav && rect(oNav).width > 0, isWide(), "Menu on the search page only on desktop");
+            }
+        });
+        if (isWide()) {
+            When.onTheDashboard.iPressNavTab("messages");
+        } else {
+            When.onTheSearchPage.iPressNavBack();
+        }
+        Then.waitFor({
+            id: "navContainer", viewName: VIEW,
+            check: function (oNav) { return /dashboardPage$/.test(oNav.getCurrentPage().getId()); },
+            success: function (oNav) {
+                Opa5.assert.strictEqual(oNav.getModel("appData").getProperty("/currentTab"), isWide() ? "messages" : "findHelp", "The right tab is open");
+            },
+            errorMessage: "Did not get back to the main screen"
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Search: tapping a card opens that helper's profile, its buttons do not", function (Given, When, Then) {
+        start(Given);
+        When.onTheDashboard.iPressServiceTile("Cleaning");
+        When.waitFor({
+            controlType: "sap.m.Button", viewName: VIEW,
+            matchers: function (b) { return b.hasStyleClass("hhExpertSaveBtn") && b.getBindingContext("appData").getProperty("id") === "p4"; },
+            actions: new Press()
+        });
+        Then.waitFor({
+            controlType: "sap.m.Button", viewName: VIEW,
+            matchers: function (b) { return b.hasStyleClass("hhExpertSaveBtn") && b.getBindingContext("appData").getProperty("id") === "p4"; },
+            success: function (a) {
+                Opa5.assert.ok(a[0].getTooltip(), "The save icon says what it does: " + a[0].getTooltip());
+                var aOpen = sap.ui.core.Element.registry.filter(function (e) { return e.isA("sap.m.Dialog") && e.isOpen(); });
+                Opa5.assert.strictEqual(aOpen.length, 0, "Saving opened no dialog");
+            }
+        });
+        When.waitFor({
+            controlType: "sap.m.CustomListItem", viewName: VIEW,
+            matchers: function (i) { return i.hasStyleClass("hhExpertCardItem") && i.getBindingContext("appData").getProperty("id") === "p4"; },
+            actions: new Press()
+        });
+        Then.waitFor({
+            controlType: "sap.m.Dialog", searchOpenDialogs: true,
+            success: function (a) {
+                Opa5.assert.ok(/profileDialog$/.test(a[0].getId()), "The profile opened");
+                Opa5.assert.strictEqual(a[0].getModel("appData").getProperty("/selectedProfile/id"), "p4", "of the helper that was tapped");
+                a[0].close();
+            },
+            errorMessage: "Tapping the card opened nothing"
         });
         Then.iTeardownMyUIComponent();
     });

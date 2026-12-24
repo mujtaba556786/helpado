@@ -74,22 +74,68 @@ sap.ui.define([
             }).addTo(this._oMap);
 
             this._aProviderMarkers = [];
-            this._refreshLocationNote();
+        },
 
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(function (pos) {
-                    var oRealLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    oModel.setProperty("/user/location", oRealLoc);
-                    oModel.setProperty("/user/locationSource", "gps");
-                    this._oMap.setView([oRealLoc.lat, oRealLoc.lng], 13);
-                    this._oUserMarker.setLatLng([oRealLoc.lat, oRealLoc.lng]);
-                    this._oRadiusCircle.setLatLng([oRealLoc.lat, oRealLoc.lng]);
-                    this._refreshLocationNote();
-                }.bind(this), function () {
-                    // Denied or unavailable: keep the saved-address fallback, or Berlin if there is none
-                    this._refreshLocationNote();
-                }.bind(this));
-            }
+        /** On desktop the map is always beside the list; on a phone it opens on request. */
+        _watchMapWidth: function () {
+            var that = this, oView = this.getView(), oModel = this.getModel("appData");
+            var oQuery = window.matchMedia("(min-width: 1024px)");
+            var fnApply = function () {
+                if (oView.bIsDestroyed) { oQuery.removeListener(fnApply); return; }
+                oModel.setProperty("/mapWide", oQuery.matches);
+                oModel.setProperty("/mapExpanded", oQuery.matches);
+                var oNav = that.byId("navContainer");
+                if (oNav && oNav.getCurrentPage() === that.byId("searchPage")) { that._showMap(); }
+            };
+            oQuery.addListener(fnApply);   // addEventListener is missing in older WebViews
+            fnApply();
+        },
+
+        /**
+         * Draws the map if it is open. Leaflet needs its element on the page, and
+         * a closed map has none, so it is created the first time it is shown.
+         */
+        _showMap: function () {
+            var that = this, oModel = this.getModel("appData"), nTry = 0;
+            clearTimeout(this._iMapTimer);
+            if (!oModel.getProperty("/mapExpanded")) { return; }
+            var fnTry = function () {
+                var oDiv = document.getElementById("googleMap");
+                if (!oDiv || !oDiv.offsetWidth) {
+                    if (nTry++ < 20) { that._iMapTimer = setTimeout(fnTry, 100); }
+                    return;
+                }
+                if (that._oMap && that._oMap.getContainer() !== oDiv) { that._oMap.remove(); that._oMap = null; }
+                if (!that._oMap) { that._initMap(); }
+                if (!that._oMap) { return; }
+                that._oMap.invalidateSize();
+                that._updateProviderMarkers(oModel.getProperty("/filteredProviders"));
+            };
+            this._iMapTimer = setTimeout(fnTry, 100);
+        },
+
+        /** Asks for the position whether or not the map is open: distances depend on it. */
+        _locateUser: function () {
+            var oModel = this.getModel("appData");
+            this._refreshLocationNote();
+            if (this._bLocated || !navigator.geolocation) { return; }
+            this._bLocated = true;
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                var oLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                oModel.setProperty("/user/location", oLoc);
+                oModel.setProperty("/user/locationSource", "gps");
+                if (this._oMap) {
+                    this._oMap.setView([oLoc.lat, oLoc.lng], 13);
+                    this._oUserMarker.setLatLng([oLoc.lat, oLoc.lng]);
+                    this._oRadiusCircle.setLatLng([oLoc.lat, oLoc.lng]);
+                }
+                this._refreshLocationNote();
+                // The list was filtered and sorted by the old position.
+                this._refreshCurrentFilters();
+            }.bind(this), function () {
+                // Denied or unavailable: keep the saved-address fallback, or Berlin if there is none
+                this._refreshLocationNote();
+            }.bind(this));
         },
 
         /**
@@ -247,6 +293,12 @@ sap.ui.define([
         formatCurrency: function (vAmount, sCode) {
             var sSym = this.CURRENCY_SYMBOLS[(sCode || "EUR").toUpperCase()] || "\u20ac";
             return sSym + (vAmount || 0);
+        },
+
+        /** "4,9 (27)": the number the stars can only hint at, and how many people gave it. */
+        formatRatingSummary: function (fRating, iCount) {
+            if (!(iCount > 0)) { return ""; }
+            return NumberFormat.getFloatInstance({ minFractionDigits: 1, maxFractionDigits: 1 }).format(fRating) + " (" + iCount + ")";
         },
 
         formatPriceDisplay: function (oProvider) {

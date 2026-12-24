@@ -1,0 +1,86 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <!-- Main menu: a bar at the bottom on phones, a side menu from 1024px.
+         Used by the dashboard page and, on desktop, by the search page.
+         No ids in here: it exists once per page. -->
+    <Bar class="hhBottomNav">
+        <contentMiddle>
+            <HBox width="100%" justifyContent="SpaceAround" alignItems="Center" class="hhBottomNavRow">
+
+                <!-- Find Help -->
+                <Button icon="sap-icon://search" text="{i18n>findHelp}" press="onBottomNavSelect"
+                    type="Transparent"
+                    class="hhNavBtn">
+                    <customData>
+                        <core:CustomData key="tab" value="findHelp"/>
+                        <!-- writeToDom renders data-hhsel; a class="{= }" binding
+                             silently renders nothing in UI5. -->
+                        <core:CustomData key="hhsel" writeToDom="true"
+                            value="{= ${appData>/currentTab} === 'findHelp' ? 'true' : 'false' }"/>
+                    </customData>
+                </Button>
+
+                <!-- Tasks (with count badge) -->
+                <HBox width="100%" class="hhNavBtnWrap" alignItems="Center" justifyContent="Center">
+                    <Button icon="sap-icon://task" text="{i18n>tasks}" press="onBottomNavSelect"
+                        type="Transparent"
+                        class="hhNavBtn">
+                        <customData>
+                        <core:CustomData key="tab" value="tasks"/>
+                        <!-- writeToDom renders data-hhsel; a class="{= }" binding
+                             silently renders nothing in UI5. -->
+                        <core:CustomData key="hhsel" writeToDom="true"
+                            value="{= ${appData>/currentTab} === 'tasks' ? 'true' : 'false' }"/>
+                    </customData>
+                    </Button>
+                    <core:HTML content="{= ${appData>/openTaskCount} > 0 ? '&lt;span class=&quot;hhNavBadge&quot;&gt;' + (${appData>/openTaskCount} > 9 ? &apos;9+&apos; : ${appData>/openTaskCount}) + '&lt;/span&gt;' : ''}"/>
+                </HBox>
+
+                <!-- Messages (with unread badge) -->
+                <HBox width="100%" class="hhNavBtnWrap" alignItems="Center" justifyContent="Center">
+                    <Button icon="sap-icon://discussion" text="{i18n>messages}" press="onBottomNavSelect"
+                        type="Transparent"
+                        class="hhNavBtn">
+                        <customData>
+                        <core:CustomData key="tab" value="messages"/>
+                        <!-- writeToDom renders data-hhsel; a class="{= }" binding
+                             silently renders nothing in UI5. -->
+                        <core:CustomData key="hhsel" writeToDom="true"
+                            value="{= ${appData>/currentTab} === 'messages' ? 'true' : 'false' }"/>
+                    </customData>
+                    </Button>
+                    <core:HTML content="{= ${appData>/unreadDmCount} > 0 ? '&lt;span class=&quot;hhNavBadge&quot;&gt;' + (${appData>/unreadDmCount} > 9 ? &apos;9+&apos; : ${appData>/unreadDmCount}) + '&lt;/span&gt;' : ''}"/>
+                </HBox>
+
+                <!-- Schedule -->
+                <Button icon="sap-icon://calendar" text="{i18n>mySchedule}" press="onBottomNavSelect"
+                    type="Transparent"
+                    class="hhNavBtn">
+                    <customData>
+                        <core:CustomData key="tab" value="mySchedule"/>
+                        <!-- writeToDom renders data-hhsel; a class="{= }" binding
+                             silently renders nothing in UI5. -->
+                        <core:CustomData key="hhsel" writeToDom="true"
+                            value="{= ${appData>/currentTab} === 'mySchedule' ? 'true' : 'false' }"/>
+                    </customData>
+                </Button>
+
+                <!-- Saved -->
+                <Button icon="sap-icon://heart-2" text="{i18n>saved}" press="onBottomNavSelect"
+                    type="Transparent"
+                    class="hhNavBtn">
+                    <customData>
+                        <core:CustomData key="tab" value="saved"/>
+                        <!-- writeToDom renders data-hhsel; a class="{= }" binding
+                             silently renders nothing in UI5. -->
+                        <core:CustomData key="hhsel" writeToDom="true"
+                            value="{= ${appData>/currentTab} === 'saved' ? 'true' : 'false' }"/>
+                    </customData>
+                </Button>
+
+            </HBox>
+        </contentMiddle>
+    </Bar>
+</core:FragmentDefinition>

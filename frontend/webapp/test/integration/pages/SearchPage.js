@@ -109,13 +109,15 @@ sap.ui.define([
                 },
 
                 iSeeMapToggleButton: function () {
+                    // From 1024px the map is always beside the list and needs no button.
+                    var bWide = window.innerWidth >= 1024;
                     return this.waitFor({
-                        id: "mapToggleBtn",
+                        id: bWide ? "mapContainer" : "mapToggleBtn",
                         viewName: DASHBOARD_VIEW,
                         success: function () {
-                            Opa5.assert.ok(true, "Map-toggle button is present on search page");
+                            Opa5.assert.ok(true, bWide ? "The map is open beside the list" : "Map button is present on search page");
                         },
-                        errorMessage: "Map-toggle button not found"
+                        errorMessage: "Neither map nor map button found"
                     });
                 },
 
@@ -199,15 +201,15 @@ sap.ui.define([
                 },
 
                 iSeeInlineDistanceAndLanguage: function () {
-                    // Distance preset chips and Language select live inline on the search
+                    // Distance and Language selects live inline on the search
                     // page, outside the popover.
                     this.waitFor({
-                        id: "distanceSeg",
+                        id: "distanceSelect",
                         viewName: DASHBOARD_VIEW,
                         success: function () {
-                            Opa5.assert.ok(true, "Distance preset chips are present inline on the search page");
+                            Opa5.assert.ok(true, "Distance select is present inline on the search page");
                         },
-                        errorMessage: "Inline distance preset chips not found on the search page"
+                        errorMessage: "Inline distance select not found on the search page"
                     });
                     return this.waitFor({
                         id: "languageSelect",

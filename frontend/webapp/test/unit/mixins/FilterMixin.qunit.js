@@ -26,6 +26,7 @@ sap.ui.define([
         var sPlan      = (oOverrides && oOverrides.plan) || "free";
 
         return Object.assign({}, FilterMixin, MapMixin, {
+            formatServiceList: function (s) { return s.replace("Gardening", "Gartenarbeit"); },
             getModel: function () {
                 return {
                     getProperty: function (sPath) {
@@ -217,6 +218,15 @@ sap.ui.define([
             aResult.some(function (p) { return p.name.toLowerCase().indexOf("sarah") >= 0; }),
             "Sarah appears in results"
         );
+    });
+
+    QUnit.test("search finds a skill by the name shown in the app's language", function (assert) {
+        // Only the stored English name was searched, so "garten" found nobody.
+        ["garten", "gardening"].forEach(function (sQuery) {
+            var aResult = FilterMixin._applyFiltersForService.call(makeCtx({ searchQuery: sQuery }), "Gardening");
+            assert.ok(aResult.length > 0, "'" + sQuery + "' finds gardeners");
+        });
+        assert.strictEqual(FilterMixin._applyFiltersForService.call(makeCtx({ searchQuery: "zzz" }), "Gardening").length, 0, "nonsense finds nobody");
     });
 
     QUnit.test("results are sorted by distance ascending", function (assert) {

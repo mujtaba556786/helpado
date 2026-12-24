@@ -294,4 +294,29 @@ sap.ui.define([
         assert.strictEqual(oDe.formatInitials("  ada "), "A");
         assert.strictEqual(oDe.formatInitials(null), "");
     });
+
+    QUnit.module("MapMixin — rating summary and position");
+
+    QUnit.test("the rating is written out with the number of reviews", function (assert) {
+        assert.strictEqual(oEn.formatRatingSummary(4.7, 7), "4.7 (7)");
+        assert.strictEqual(oEn.formatRatingSummary(5, 1), "5.0 (1)");
+        assert.strictEqual(oEn.formatRatingSummary(5, 0), "", "nothing without reviews");
+        assert.strictEqual(oEn.formatRatingSummary(null, undefined), "", "nothing for missing data");
+    });
+
+    QUnit.test("a new position refreshes the list even though the map is closed", function (assert) {
+        var mData = {}, iRefreshed = 0, fnReal = navigator.geolocation.getCurrentPosition;
+        var oCtx = {
+            getModel: function () { return { setProperty: function (k, v) { mData[k] = v; } }; },
+            _refreshLocationNote: function () {},
+            _refreshCurrentFilters: function () { iRefreshed++; }
+        };
+        navigator.geolocation.getCurrentPosition = function (fnOk) { fnOk({ coords: { latitude: 48.1, longitude: 11.5 } }); };
+        try {
+            MapMixin._locateUser.call(oCtx);
+            MapMixin._locateUser.call(oCtx);
+        } finally { navigator.geolocation.getCurrentPosition = fnReal; }
+        assert.deepEqual(mData["/user/location"], { lat: 48.1, lng: 11.5 }, "position stored");
+        assert.strictEqual(iRefreshed, 1, "list refreshed once; the position is asked for once");
+    });
 });

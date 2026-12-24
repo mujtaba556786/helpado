@@ -72,9 +72,7 @@ sap.ui.define([
         },
 
         onViewProfile: function(oEvent) {
-            // Button → HBox(hhExpertActions) → VBox(hhExpertCard) → CustomListItem
-            var oListItem = oEvent.getSource().getParent().getParent().getParent();
-            var oCtx = oListItem.getBindingContext("appData");
+            var oCtx = oEvent.getSource().getBindingContext("appData");
             if (!oCtx) return;
 
             var oProvider = Object.assign({}, oCtx.getObject());

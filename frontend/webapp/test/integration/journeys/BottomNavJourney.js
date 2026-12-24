@@ -37,8 +37,9 @@ sap.ui.define([
         return "rgb(255, 255, 255)";
     }
 
+    // The main screen's menu; the search page carries its own copy for desktop.
     function navButtons(oView) {
-        return oView.findAggregatedObjects(true, function (c) {
+        return oView.byId("dashboardPage").findAggregatedObjects(true, function (c) {
             return c.isA("sap.m.Button") && c.hasStyleClass && c.hasStyleClass("hhNavBtn");
         });
     }

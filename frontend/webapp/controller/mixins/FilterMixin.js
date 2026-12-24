@@ -27,9 +27,9 @@ sap.ui.define([], function () {
             return iCount > 0 ? sBase + " (" + iCount + ")" : sBase;
         },
 
-        // Distance preset chips (5/10/25/50 km) — key is the radius in km.
+        // Distance (5/10/25/50 km) — key is the radius in km.
         onDistancePreset: function (oEvent) {
-            var iVal = parseInt(oEvent.getParameter("item").getKey(), 10);
+            var iVal = parseInt(oEvent.getParameter("selectedItem").getKey(), 10);
             var oModel = this.getModel("appData");
             oModel.setProperty("/filters/distance", iVal);
             oModel.setProperty("/filters/distanceLabel", "Within " + iVal + " km");
@@ -138,7 +138,8 @@ sap.ui.define([], function () {
 
                 if (sQuery) {
                     var sName = (p.name || "").toLowerCase();
-                    var sType = (p.serviceType || "").toLowerCase();
+                    // The stored English name and the one the person actually sees.
+                    var sType = (p.serviceType + "," + that.formatServiceList(p.serviceType)).toLowerCase();
                     if (!sName.includes(sQuery) && !sType.includes(sQuery)) { return false; }
                 }
 

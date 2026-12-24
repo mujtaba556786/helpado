@@ -877,29 +877,27 @@ header .sapMBar .sapMFlexItem {
 /* Map */
 .hhMapWrap      { position: relative; }
 .hhMapBox       { width: 100%; overflow: hidden; }   /* height comes from .mapDiv */
-.hhMapToggleBtn.sapMBtn {
-    width: 100% !important; border-radius: 0 !important;
-    height: 32px !important; font-size: 0.78rem !important;
 
-}
-
-/* Filter bar */
-.hhExpertFilters  { padding: 12px 14px 4px; gap: 8px; }
-.hhExpertFilters .hhCatDropWrap { padding: 0; }
-.hhExpertPills    { gap: 6px; flex-wrap: wrap; padding-bottom: 4px; }
-.hhFilterPill.sapMBtn { border-radius: 20px !important; height: 30px !important; padding: 0 12px !important; font-size: 0.8rem !important; }
-
-.hhExpertSliderRow { gap: 8px; align-items: center; padding: 4px 0; }
-.hhDistanceSlider  { flex: 1 !important; }
-.hhSliderIcon      { font-size: 1rem !important; flex-shrink: 0; }
-.hhSliderLabel     { font-size: 0.8rem !important; min-width: 80px; text-align: right; flex-shrink: 0; }
-
-.hhExpertLangRow  { gap: 8px; align-items: center; padding: 2px 0 8px; }
-.hhLangInput.sapMInput { border-radius: 8px !important; height: 34px !important; }
-.hhResetBtn.sapMBtn    { font-size: 0.78rem !important; }
+/* Search and filters */
+.hhExpertFilters  { padding: 12px 14px 4px; }
+.hhFilterRow      { gap: 8px; margin-top: 8px; }
+.hhFilterRow > .hhFilterDistance { flex: 0 0 auto; width: 98px; min-width: 0; }
+.hhFilterRow > .hhFilterLanguage { flex: 1 1 0; width: auto; min-width: 0; max-width: 220px; }
+.hhFilterRow > .hhFilterBtn      { flex: 0 0 auto; margin-inline-start: auto; }
 
 /* Heading */
-.hhExpertHeading { padding: 8px 14px 4px; }
+.hhExpertHeading { padding: 12px 14px 4px; gap: 12px; }
+.hhExpertHeading > .hhMapToggleBtn { flex: 0 0 auto; }
+.hhLocationNote { gap: 6px; padding: 0 14px 8px; }
+.hhLocationNote > .sapUiIcon { flex: 0 0 auto; color: var(--hhMuted); font-size: 0.875rem; margin-top: 2px; }
+.hhLocationNote .sapMText { color: var(--hhMuted); font-size: 0.8125rem; line-height: 1.4; }
+.hhLocationNote .sapMLnk { font-size: 0.8125rem; font-weight: 600; }
+/* On a phone the side menu does not exist, and search has its own way back. */
+@media (max-width: 1023px) {
+    .sapMPage[id$="searchPage"] > footer { display: none; }
+    .sapMPage[id$="searchPage"] > section { bottom: 0 !important; }
+    .hhSearchLayout .hhMapBox { width: auto; margin: 4px 14px 8px; border-radius: 14px; }
+}
 
 /* Ad slot */
 .hhAdSlot  { margin: 6px 14px; border-radius: 8px; overflow: hidden; min-height: 52px; background: #f8f8f8; display: flex; align-items: center; justify-content: center; position: relative; }
@@ -917,6 +915,8 @@ header .sapMBar .sapMFlexItem {
     border: none !important;
     padding: 4px 14px !important;
 }
+.hhExpertCardItem.sapMLIBActive .hhExpertCard { background: var(--hhBrandTint); }
+.hhExpertCardItem.sapMLIBTypeActive .hhExpertCard { cursor: pointer; }
 
 /* Card */
 .hhExpertCard {
@@ -949,18 +949,11 @@ header .sapMBar .sapMFlexItem {
 .hhExpertTagPlain.sapMText { color: var(--hhMuted); }
 
 /* Actions row */
-/* Action row. Message used to wrap onto a line of its own — odd, since on a
-   marketplace it is at least as important as Book. Keep the row on one line:
-   the favourite star stays icon-sized, Profile shrinks to its icon-plus-label
-   minimum, and Book/Message share the remaining width. */
-.hhExpertActions  { gap: 6px; align-items: center; flex-wrap: nowrap; padding-top: 10px; border-top: 1px solid var(--hhLine); }
-/* All four are plain UI5 buttons at the cozy 44px touch size, so they share one
-   baseline. The old fixed 34px heights plus padding on the button ROOT pushed
-   each label to a different height. */
-.hhExpertIconBtn.sapMBtn   { flex: 0 0 auto; }
-.hhExpertProfileBtn.sapMBtn { flex: 0 0 auto; }
-.hhExpertBookBtn.sapMBtn    { flex: 1 1 0; min-width: 0 !important; }
-.hhExpertMsgBtn.sapMBtn     { flex: 1 1 0; min-width: 0 !important; }
+/* Book is the main action; message and save are icons of the same height. */
+.hhExpertActions  { gap: 8px; align-items: center; }
+.hhExpertIconBtn.sapMBtn { flex: 0 0 auto; }
+.hhExpertActions > .sapMFlexItem:first-child { flex: 1 1 0 !important; min-width: 0; }
+.hhExpertBookBtn.sapMBtn { width: 100%; }
 
 /* Availability/price column: "Unavailable" is wider than "Available" and was
    squeezing the left column until "1.5 km away" wrapped, so cards had uneven
@@ -1207,7 +1200,8 @@ section { -webkit-overflow-scrolling: touch; }
     .hhBottomNav .hhNavBtn[data-hhsel="true"] .sapMBtnInner { background: var(--hhBrandTint) !important; }
     .hhBottomNav .hhNavBadge { top: 13px; left: auto; right: auto; inset-inline-end: 12px; height: 18px; min-width: 18px; box-shadow: none; }
 
-    .sapMPage > section[id$="dashboardPage-cont"] { inset-inline-start: 232px; inset-inline-end: 0; width: auto; bottom: 0 !important; }
+    .sapMPage > section[id$="dashboardPage-cont"],
+    .sapMPage > section[id$="searchPage-cont"] { inset-inline-start: 232px; inset-inline-end: 0; width: auto; bottom: 0 !important; }
     .fiTabContent, .hhTasksTab, .hhMsgTab, .fiScheduleTab, .fiSavedTab {
         max-width: 960px;
         margin-inline: auto !important;
@@ -1243,18 +1237,21 @@ section { -webkit-overflow-scrolling: touch; }
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) 42%;
         /* the last row takes the map's spare height, so the filters don't spread */
-        grid-template-rows: auto auto auto auto 1fr;
+        grid-template-rows: auto auto auto auto auto 1fr;
         column-gap: 24px;
         max-width: 1360px;
         margin-inline: auto;
         padding: 16px 24px;
     }
     .hhSearchLayout > * { grid-column: 1; min-width: 0; }
-    .hhSearchLayout > .hhMapWrap { grid-column: 2; grid-row: 1 / span 5; position: sticky; top: 16px; align-self: start; }
-    .hhSearchLayout .mapDiv { height: calc(100vh - 190px); }
+    .hhSearchLayout > .hhMapWrap { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 16px; align-self: start; }
+    .hhSearchLayout .mapDiv { height: calc(100vh - 2.75rem - 32px); }
+    .hhSearchLayout .hhMapToggleBtn { display: none; }
     .hhSearchLayout .hhMapBox { border-radius: 14px; }
     .hhSearchLayout .hhExpertFilters { padding: 0; }
-    .hhSearchLayout .hhExpertHeading { padding: 12px 0 4px; }
+    .hhSearchLayout .hhExpertHeading { padding: 16px 0 4px; }
+    .hhSearchLayout .hhLocationNote { padding: 0 0 8px; }
+    .hhSearchLayout .hhExpertActions > .sapMFlexItem:first-child { flex: 0 0 180px !important; }
     .hhSearchLayout .hhExpertCardItem.sapMLIB { padding: 6px 0 !important; }
 
     .hhFormColumn { max-width: 720px; margin-inline: auto !important; }
