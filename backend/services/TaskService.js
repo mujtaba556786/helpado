@@ -53,6 +53,9 @@ async function listTasks({ category, status, poster_id, search }, viewerId) {
     // Tasks from people blocked either way do not appear in the feed.
     const excl = blockExclusion('t.poster_id', viewerId);
     sql += excl.sql; params.push(...excl.params);
+    // Nor do tasks from test/dummy accounts while the admin switch is off.
+    const hidden = await require('./SettingsService').hiddenTestFilter('t.poster_id', viewerId);
+    sql += hidden.sql; params.push(...hidden.params);
     sql += ' ORDER BY t.created_at DESC LIMIT 50';
 
     const [rows] = await pool.query(sql, params);

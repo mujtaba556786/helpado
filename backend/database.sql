@@ -3,6 +3,7 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS app_settings;
 DROP TABLE IF EXISTS device_tokens;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS user_blocks;
@@ -59,6 +60,14 @@ CREATE TABLE users (
     featured_category VARCHAR(100) NULL,
     monthly_booking_value DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     monthly_booking_reset_date DATE NULL
+);
+
+-- ─── APP SETTINGS (admin switches) ───────────────────────────────────────────
+
+CREATE TABLE app_settings (
+    name VARCHAR(50) PRIMARY KEY,
+    value VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- ─── REFRESH TOKENS ───────────────────────────────────────────────────────────

@@ -205,6 +205,9 @@ async function getProviders(category, viewerId) {
     // other in the list, the map or search (which all come from this query).
     const excl = blockExclusion('users.id', viewerId);
     sql += excl.sql; params.push(...excl.params);
+    // Test/dummy accounts disappear while the admin switch is off.
+    const hidden = await require('./SettingsService').hiddenTestFilter('users.id', viewerId);
+    sql += hidden.sql; params.push(...hidden.params);
     // Ranking: featured (1000) → Pro (+20) → hero category (+15) → rating×10
     const heroBoost  = category === HERO_CATEGORY ? 15 : 0;
     const catParam   = category || '';

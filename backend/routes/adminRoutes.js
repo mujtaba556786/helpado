@@ -14,6 +14,11 @@ router.put('/admin/users/:id/reject',     requireAdmin, validate(s.helperDecisio
 router.post('/admin/users/export',        requireAdmin, validate(s.exportUsers),    handleAsync(ctrl.logUserExport));
 router.put('/admin/users/:id/test',      requireAdmin, validate(s.setTestFlag), handleAsync(require('../controllers/userController').setTestFlag));
 
+// ── Test / dummy accounts ─────────────────────────────────────────────────────
+router.get('/admin/test-accounts',             requireAdmin, handleAsync(ctrl.getTestAccounts));
+router.put('/admin/test-accounts/visibility',  requireAdmin, validate(s.setTestVisibility), handleAsync(ctrl.setTestVisibility));
+router.post('/admin/test-accounts/dummies',    requireAdmin, handleAsync(ctrl.createDummies));
+
 // ── Reviews ───────────────────────────────────────────────────────────────────
 router.get('/admin/reviews',             requireAdmin, handleAsync(ctrl.getReviews));
 router.put('/admin/reviews/:id/approve', requireAdmin, handleAsync(ctrl.approveReview));

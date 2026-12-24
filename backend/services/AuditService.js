@@ -1,5 +1,5 @@
 /**
- * Admin audit log: one row per admin action that changes a user.
+ * Admin audit log: one row per admin action that changes a user or a setting.
  *
  * Stores the target's user id, never their name or email: after a GDPR
  * erasure the log must not keep the personal data the erasure removed.
@@ -9,7 +9,7 @@ const pool = require('../db/pool');
 
 const ACTIONS = new Set([
     'user.erased', 'user.status_changed', 'user.approved', 'user.rejected', 'user.test_flag', 'user.updated',
-    'users.exported'
+    'users.exported', 'test.visibility', 'test.dummies_created'
 ]);
 
 async function migrate(conn) {

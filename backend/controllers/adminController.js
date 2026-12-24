@@ -47,6 +47,27 @@ async function getUserDetail(req, res) {
     res.json(await AdminUsers.getDetail(req.params.id));
 }
 
+// ── Test / dummy accounts ─────────────────────────────────────────────────────
+const Settings = require('../services/SettingsService');
+const Dummies  = require('../services/DummyService');
+
+async function getTestAccounts(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, show: await Settings.getShowTestAccounts() });
+}
+
+async function setTestVisibility(req, res) {
+    await Settings.setShowTestAccounts(req.body.show);
+    await Audit.log(req, 'test.visibility', null, { show: req.body.show });
+    res.json({ success: true, show: req.body.show });
+}
+
+async function createDummies(req, res) {
+    const created = await Dummies.createDummies();
+    await Audit.log(req, 'test.dummies_created', null, created);
+    res.json({ success: true, ...created });
+}
+
 async function approveHelper(req, res) {
     await AdminUsers.approveHelper(req.params.id);
     await Audit.log(req, 'user.approved', req.params.id, { reason: req.body.reason });
@@ -154,6 +175,7 @@ async function unfeatureProvider(req, res) {
 }
 
 module.exports = {
+    getTestAccounts, setTestVisibility, createDummies,
     getUserDetail, approveHelper, rejectHelper, logUserExport,
     getAuditLog,
     getOverview,

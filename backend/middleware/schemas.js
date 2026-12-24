@@ -75,6 +75,7 @@ const updateProfile = z.object({
 });
 
 const setTestFlag = z.object({ isTest: z.boolean() });
+const setTestVisibility = z.object({ show: z.boolean() });
 // Approving or declining a helper always needs a reason (audit log; emailed on decline).
 const helperDecision = z.object({ reason: z.string().trim().min(5).max(500) });
 const exportUsers = z.object({
@@ -192,7 +193,7 @@ module.exports = {
     // auth
     googleLogin, facebookLogin, passwordlessLogin, sendMagicLink, verifyOtp, adminLogin, refreshToken, logout,
     // users
-    updateUser, onboardUser, updateProfile, updateStatus, setTestFlag, helperDecision, exportUsers, adminEraseUser,
+    updateUser, onboardUser, updateProfile, updateStatus, setTestFlag, setTestVisibility, helperDecision, exportUsers, adminEraseUser,
     // ratings
     createRating,
     // bookings
