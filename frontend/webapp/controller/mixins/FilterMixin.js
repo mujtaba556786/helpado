@@ -245,6 +245,11 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             this._navigateToResults(oSvc || { name: "" }, oSvc ? "" : sText);
         },
 
+        /** Back on the home screen no search is running, so its field starts empty. */
+        onHomeShown: function () {
+            this.byId("homeSearch").setValue("");
+        },
+
         onHelperSearch: function (oEvent) {
             var sQuery = oEvent.getParameter("query") || oEvent.getParameter("newValue") || "";   // Enter / typing
             this.getModel("appData").setProperty("/searchQuery", sQuery.trim().toLowerCase());

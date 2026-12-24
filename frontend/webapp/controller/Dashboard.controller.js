@@ -304,6 +304,7 @@ sap.ui.define([
         onBottomNavSelect: function(oEvent) {
             var sKey = oEvent.getSource().data("tab");
             this.getModel("appData").setProperty("/currentTab", sKey);
+            this.onHomeShown();
             // The panels live on the dashboard page; the menu is on the search page too.
             var oNav = this.byId("navContainer"), oHome = this.byId("dashboardPage");
             if (oNav && oHome && oNav.getCurrentPage() !== oHome) { oNav.backToPage(oHome.getId()); }

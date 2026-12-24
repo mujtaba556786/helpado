@@ -14,9 +14,10 @@ sap.ui.define([
     "helphub/model/RelativeTime",
     "helphub/model/ServiceConstants",
     "sap/ui/core/format/NumberFormat",
-    "sap/ui/core/Locale"
-], function(MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale) {
+    "sap/ui/core/Locale",
+    "helphub/model/PersonName"
+], function (MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
+            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale, PersonName) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -314,7 +315,7 @@ sap.ui.define([
         /** "Max Weber · 3 h ago"; in my own list "3 h ago · 2 applicants". */
         formatTaskByline: function(sName, sCreatedAt, iApplicants, sMode) {
             var sTime = this.formatPostedTime(sCreatedAt);
-            return (sMode === "mine" ? [sTime, this.formatApplicantCount(iApplicants)] : [sName, sTime]).filter(Boolean).join(" \u00b7 ");
+            return (sMode === "mine" ? [sTime, this.formatApplicantCount(iApplicants)] : [this.formatPersonName(sName), sTime]).filter(Boolean).join(" \u00b7 ");
         },
 
         formatTaskWhen: function(sDate, sStatus) {
@@ -383,9 +384,13 @@ sap.ui.define([
             return sLocation || oBundle.getText("taskNotSpecified");
         },
 
+        formatPersonName: function (sName) {
+            return PersonName.label(sName, this.getOwnerComponent().getModel("i18n").getResourceBundle());
+        },
+
         formatPostedBy: function (sName) {
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
-            return oBundle.getText("taskPostedBy", [sName || ""]);
+            return oBundle.getText("taskPostedBy", [this.formatPersonName(sName)]);
         },
 
         formatTaskCategoryFilter: function (sCategory) {
@@ -604,7 +609,7 @@ sap.ui.define([
             var oModel      = this.getModel("appData");
             var sUserId     = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sPosterId   = oModel.getProperty("/selectedTask/poster_id");
-            var sPosterName = oModel.getProperty("/selectedTask/poster_name") || "Task Poster";
+            var sPosterName = this.formatPersonName(oModel.getProperty("/selectedTask/poster_name"));
 
             if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
             if (sUserId === sPosterId) { MessageToast.show(this._taskText("taskOwnTask")); return; }
@@ -635,7 +640,7 @@ sap.ui.define([
             var oModel        = this.getModel("appData");
             var sUserId       = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             var sProviderId   = oApplicant.provider_id;
-            var sProviderName = oApplicant.provider_name || "Applicant";
+            var sProviderName = this.formatPersonName(oApplicant.provider_name);
 
             if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
 

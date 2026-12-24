@@ -1,13 +1,8 @@
-<!-- Elder Care: a person with a walking cane. Was sap-icon://heart, which reads
-     as favourites or health generally, not care for an older person. The cane
-     sits against the figure so the two read as one subject at tile size. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="1.87 1.31 63.76 63.76" width="14" height="14" role="img" aria-label="Elder Care">
-    <g fill="#10b981">
-        <circle cx="25" cy="13" r="8.5"/>
-        <!-- torso and legs -->
-        <path d="M25 24c-6.2 0-11 4.8-11 11v10a3.6 3.6 0 0 0 7.2 0v-6h1v19a3.8 3.8 0 0 0 7.6 0V43h1.4v15a3.8 3.8 0 0 0 7.6 0V35c0-6.2-4.8-11-11-11z"/>
-        <!-- cane: shaft plus a clear crook -->
-        <rect x="42" y="30" width="4.4" height="29" rx="2.2"/>
-        <path d="M42 32v-3a6.5 6.5 0 0 1 11.4-4.3l-3.9 3.4A2.9 2.9 0 0 0 46.4 29v3z"/>
+<!-- Elder Care: person with a walking cane, drawn as an outline like the SAP icon-font glyphs beside it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 .6 22.6 22.6" width="14" height="14" role="img" aria-label="Elder Care">
+    <g stroke="#1c7449" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <circle cx="9.5" cy="4.4" r="2.6"/>
+        <path d="M9.5 10c-2.6 0-4 1.7-4 4v3h2.200V22h3.800v-5h1.900v-3c0-2.3-1.3-4-3.9-4z"/>
+        <path d="M17 22V13.200a1.9 1.9 0 0 1 3.8 0"/>
     </g>
 </svg>

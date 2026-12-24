@@ -502,12 +502,13 @@ header .sapMBar .sapMFlexItem {
     border-radius: 16px;
 }
 /* A message removed by moderation or unsent by its sender: the reader sees the
-   i18n placeholder in a secondary colour. On the own (green) bubble grey was
-   unreadable, so it is translucent white there. */
+   i18n placeholder in a secondary colour. */
 .hhBubble .sapMText[data-hhremoved="true"] { color: #556b82; font-style: italic; }
 /* sap.m.Text sets its own dark colour, so the bubble's colour never reached it. */
 .hhBubble[data-hhown="true"] .sapMText { color: var(--sapButton_Emphasized_TextColor, #fff); }
-.hhBubble[data-hhown="true"] .sapMText[data-hhremoved="true"] { color: rgba(255,255,255,.85); }
+/* A deleted message is a light grey bubble on either side, not a green one. */
+.hhBubble.hhBubble[data-hhgone="true"] { background: #eef1f4; color: #55606c; }
+.hhBubble.hhBubble[data-hhgone="true"] .sapMText { color: #55606c; }
 
 /* The dots beside an own message: faint on a touch screen, on hover with a mouse. */
 .hhBubbleMore.sapMBtn { flex: 0 0 auto; opacity: .55; }
@@ -771,8 +772,9 @@ header .sapMBar .sapMFlexItem {
 }
 .hhTaskCardItem:hover .hhTaskCard { box-shadow: 0 4px 16px rgba(15,23,42,0.08); }
 .hhTaskIcon.sapFAvatar { flex: 0 0 auto; background: var(--hhBrandTint); color: var(--hhBrand); border-radius: 12px; }
-.hhTaskIcon .sapFAvatarIcon { color: var(--hhBrand); font-size: 1.375rem; }
-.hhTaskIcon .sapFAvatarImageHolder { background-size: 66%; background-position: center; }
+/* Glyph and drawing in one size. UI5 puts .sapFAvatarIcon on the avatar itself. */
+.hhTaskIcon.sapFAvatarIcon .sapUiIcon.sapUiIcon { color: var(--hhBrand); font-size: 1.625rem; }
+.hhTaskIcon .sapFAvatarImageHolder { background-size: 1.625rem; background-position: center; }
 .hhTaskMain     { flex: 1 1 0; min-width: 0; gap: 2px; }
 .hhTaskCardTop  { gap: 12px; align-items: flex-start; }
 .hhTaskCardTop .hhTaskTitle.sapMTitle { flex: 1 1 0; min-width: 0; font-size: 1rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
@@ -818,7 +820,7 @@ header .sapMBar .sapMFlexItem {
     border-color: var(--hhBrand) !important;
 }
 .fiSvcCard:hover .fiSvcIconWrap {
-    background: #10b981 !important;
+    background: var(--hhBrand) !important;
 }
 .fiSvcCard:hover .fiSvcIcon { color: #fff !important; }
 /* The SVG tiles are <img>, so no color to inherit: turn every painted pixel
@@ -842,7 +844,7 @@ header .sapMBar .sapMFlexItem {
     margin-bottom: 4px !important;
 }
 .fiSvcIcon.sapUiIcon {
-    color: #10b981 !important;   /* the SVG tiles are drawn in this same green */
+    color: var(--hhBrand) !important;   /* the SVG tiles are drawn in this same green */
     font-size: 1.25rem !important;
     transition: color 0.2s ease !important;
 }
@@ -858,7 +860,7 @@ header .sapMBar .sapMFlexItem {
    the SVG via the same filter the tiles use on hover. */
 .hhCatPicker .sapMSelectListItemIcon.sapUiIcon,
 .hhInterestChip .sapMBtnIcon.sapUiIcon,
-.hhCatMenuIcon.sapUiIcon { color: #10b981 !important; }
+.hhCatMenuIcon.sapUiIcon { color: var(--hhBrand) !important; }
 /* UI5 puts the type class on .sapMBtnInner, not on the button root. */
 .hhInterestChip .sapMBtnInner.sapMBtnEmphasized .sapMBtnIcon.sapUiIcon { color: #fff !important; }
 .hhInterestChip .sapMBtnInner.sapMBtnEmphasized img.sapMBtnIcon { filter: brightness(0) invert(1); }

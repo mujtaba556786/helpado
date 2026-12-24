@@ -65,7 +65,7 @@
                                 <HBox renderType="Bare" class="hhTaskHero">
                                     <Avatar displaySize="S" src="{appData>provider_avatar}" initials="{path:'appData>provider_name', formatter:'.formatInitials'}" class="hhMsgAvatar"/>
                                     <VBox renderType="Bare" class="hhTaskMain">
-                                        <Title text="{appData>provider_name}" level="H5" wrapping="true"/>
+                                        <Title text="{path:'appData>provider_name', formatter:'.formatPersonName'}" level="H5" wrapping="true"/>
                                         <HBox alignItems="Center" visible="{= ${appData>provider_rating} > 0 }">
                                             <core:Icon src="sap-icon://favorite" size="0.875rem" color="#D27700" decorative="true" class="sapUiTinyMarginEnd"/>
                                             <Text text="{path:'appData>provider_rating', formatter:'.formatTaskRating'}" class="smallText"/>
