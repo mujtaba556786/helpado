@@ -98,7 +98,8 @@ sap.ui.define([
     function isAt(oMenu, oAnchor) {
         var m = rect(oMenu), a = rect(oAnchor);
         var bTouches = Math.min(Math.abs(m.top - a.bottom), Math.abs(a.top - m.bottom)) <= 12;
-        return bTouches && m.left <= a.right && m.right >= a.left
+        // The test page can push the app partly out of a narrow window; the menu stays inside.
+        return bTouches && m.left <= a.right && m.right >= Math.min(a.left, window.innerWidth - 12)
             && m.left >= 0 && m.right <= window.innerWidth && m.top >= 0 && m.bottom <= window.innerHeight;
     }
     function dotsOf(oItem) {
@@ -357,10 +358,14 @@ sap.ui.define([
             id: "dmScrollContainer", viewName: VIEW,
             check: function (oScroll) {
                 var o = oScroll.getDomRef(), aBubbles = o.querySelectorAll(".hhBubble"), oLast = aBubbles[aBubbles.length - 1].getBoundingClientRect();
-                return o.scrollHeight > o.clientHeight + 100 && oLast.bottom <= document.querySelector(".hhComposer").getBoundingClientRect().top + 1;
+                return o.scrollHeight > o.clientHeight + 100 && oLast.bottom <= document.querySelector(".hhComposer").getBoundingClientRect().top + 1
+                    && document.querySelector(".hhComposer").getBoundingClientRect().bottom <= window.innerHeight
+                    // Focus on the oldest message scrolls up to it, sooner or later. Phones
+                    // keep UI5's default, or the keyboard would open with the chat.
+                    && (window.innerWidth <= 820 || !o.contains(document.activeElement));
             },
-            success: function () { Opa5.assert.ok(true, "A long chat scrolls and starts at its newest message"); },
-            errorMessage: "A long chat cannot be scrolled"
+            success: function () { Opa5.assert.ok(true, "A long chat scrolls, starts at its newest message and keeps the text field on screen"); },
+            errorMessage: "A long chat cannot be scrolled, or its text field is off the screen"
         });
         var oDots, iTop;
         iPressDotsOf(When, "S38");
