@@ -152,6 +152,9 @@ sap.ui.define([
             this._sDmShown = null;
             this._iDmShown = 0;
             oModel.setProperty("/dmMessages", []);
+            oModel.setProperty("/dmEmpty", false);   // not known before the answer is here
+            oModel.setProperty("/dmEmptyHint", sOtherName
+                ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmEmptyHint", [sOtherName]) : "");
 
             this._showDmChat(!!oPaneConvo).then(function () {
                 that._swapDmDraft(sConvoId);
@@ -249,6 +252,7 @@ sap.ui.define([
             if (sShown === this._sDmShown) return;
             this._sDmShown = sShown;
             oModel.setProperty("/dmMessages", aMessages);
+            oModel.setProperty("/dmEmpty", !aMessages.length);
             if (aMessages.length !== this._iDmShown) { this._scrollDmToBottom(); }
             this._iDmShown = aMessages.length;
         },
@@ -319,8 +323,10 @@ sap.ui.define([
         },
 
         // ── Own-message menu: Bearbeiten / Löschen ───────────────────────────
+        // From the message itself or from the dots beside it; opens at what was pressed.
         onDmBubblePress: function (oEvent) {
-            var oCtx = oEvent.getSource().getBindingContext("appData");
+            var oSource = oEvent.getSource();
+            var oCtx = oSource.getBindingContext("appData");
             var oMsg = oCtx && oCtx.getObject();
             if (!oMsg || !oMsg.isOwn || !oMsg.canUnsend) return;   // other people's and gone messages: no menu
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
@@ -332,7 +338,10 @@ sap.ui.define([
             }
             aActions.push({ id: "unsend", text: oBundle.getText("dmUnsend"), icon: "sap-icon://delete", danger: true,
                 press: function () { that._confirmUnsend(oMsg); } });
-            this._openSheet({ id: "messageMenu", actions: aActions, cancelText: oBundle.getText("cancel") });
+            // The row is as wide as the chat, so the menu goes to the bubble in it.
+            var oAnchor = oSource.isA("sap.m.Button") ? oSource
+                : oSource.findAggregatedObjects(true, function (c) { return c.hasStyleClass && c.hasStyleClass("hhBubble"); })[0];
+            this._openMenu(oAnchor, { id: "messageMenu", actions: aActions });
         },
 
         _startEdit: function (oMsg) {
@@ -397,14 +406,13 @@ sap.ui.define([
         },
 
         // ── Chat header ⋮ : Chat löschen (for me) ────────────────────────────
-        onDmChatMenu: function () {
+        onDmChatMenu: function (oEvent) {
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             var that = this;
-            this._openSheet({
+            this._openMenu(oEvent.getSource(), {
                 id: "chatMenu",
                 actions: [{ id: "deleteChat", text: oBundle.getText("dmDeleteChat"), icon: "sap-icon://delete", danger: true,
-                    press: function () { that._confirmDeleteChat(); } }],
-                cancelText: oBundle.getText("cancel")
+                    press: function () { that._confirmDeleteChat(); } }]
             });
         },
 
@@ -459,6 +467,7 @@ sap.ui.define([
             this._currentConvoId = null;
             this._dmMessages = [];
             oModel.setProperty("/dmMessages", []);
+            oModel.setProperty("/dmEmpty", false);
             oModel.setProperty("/dmEditing", null);
             oModel.setProperty("/dmPaneOpen", false);
             oModel.setProperty("/currentDm", {});

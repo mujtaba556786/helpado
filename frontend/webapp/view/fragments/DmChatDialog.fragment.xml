@@ -29,13 +29,23 @@
             <FlexBox id="dmChatBody" direction="Column" height="100%" fitContainer="true" class="hhDmBody">
                 <items>
                     <!-- Messages — real UI5 controls so they follow the theme and are matchable in OPA5 -->
-                    <ScrollContainer id="dmScrollContainer" vertical="true" horizontal="false" width="100%">
+                    <VBox id="dmEmptyChat" visible="{appData>/dmEmpty}" height="100%" justifyContent="Center">
+                        <layoutData><FlexItemData growFactor="1" shrinkFactor="1" baseSize="0"/></layoutData>
+                        <VBox renderType="Bare" class="hhEmpty">
+                            <core:Icon src="sap-icon://discussion" decorative="true" class="hhEmptyIcon"/>
+                            <Title text="{i18n>noMessagesYet}" level="H4" wrapping="true" textAlign="Center"/>
+                            <Text text="{appData>/dmEmptyHint}" textAlign="Center"/>
+                        </VBox>
+                    </VBox>
+                    <!-- Without a height it grew with its messages instead of scrolling them. -->
+                    <ScrollContainer id="dmScrollContainer" vertical="true" horizontal="false" width="100%" height="100%"
+                        visible="{= !${appData>/dmEmpty} }">
                         <layoutData><FlexItemData growFactor="1" shrinkFactor="1" baseSize="0"/></layoutData>
                         <List id="dmMessageList"
                             items="{appData>/dmMessages}"
                             showSeparators="None"
                             backgroundDesign="Transparent"
-                            noDataText="{i18n>noMessagesYet}"
+                            showNoData="false"
                             width="100%">
                             <!-- Own bubbles open Bearbeiten / Löschen (onDmBubblePress ignores
                                  other people's messages and ones already gone). -->
@@ -43,8 +53,10 @@
                                 <Text text="{appData>dayLabel}" visible="{= !!${appData>dayLabel} }"
                                     textAlign="Center" width="100%" class="hhDayLabel"/>
                                 <HBox width="100%"
-                                    justifyContent="{= ${appData>isOwn} ? 'End' : 'Start' }"
+                                    justifyContent="{= ${appData>isOwn} ? 'End' : 'Start' }" alignItems="Center"
                                     class="sapUiTinyMarginTop">
+                                    <Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>dmMessageOptions}"
+                                        visible="{appData>canUnsend}" press="onDmBubblePress" class="hhBubbleMore"/>
                                     <VBox class="hhBubble">
                                         <customData>
                                             <core:CustomData key="hhown" value="{appData>isOwnStr}" writeToDom="true"/>

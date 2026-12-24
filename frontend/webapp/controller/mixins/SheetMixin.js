@@ -1,74 +1,87 @@
 sap.ui.define([
     "sap/m/Dialog",
+    "sap/m/Popover",
     "sap/m/Button",
     "sap/m/Text",
     "sap/m/VBox",
     "sap/m/HBox",
     "sap/ui/core/HTML"
-], function (Dialog, Button, Text, VBox, HBox, HTML) {
+], function (Dialog, Popover, Button, Text, VBox, HBox, HTML) {
     "use strict";
 
     /**
-     * Bottom sheets, the way a phone messenger does them.
+     * The app's small menus and its "are you sure?" questions.
      *
-     * The stock pair — sap.m.ActionSheet on the bubble, then sap.m.MessageBox —
-     * rendered a blank title band, a pink "Reject" button with green text and a
-     * question-mark confirm whose only emphasised button was Cancel. Both are
-     * replaced by ONE sap.m.Dialog carrying the class hhSheet, which the theme
-     * CSS pins to the bottom edge with rounded top corners (see style.css).
+     *   _openMenu(oAnchor, { id, actions: [{ id, text, icon, danger, press }] })
+     *   _confirmSheet({ id, title, text, confirmText, cancelText, onConfirm })
      *
-     *   _openSheet({ actions: [{ text, icon, danger, press }], cancelText })
-     *   _confirmSheet({ title, text, confirmText, cancelText, onConfirm })
+     * A menu opens at the control that was pressed, on every screen size. It used
+     * to be a sheet at the bottom edge, which on a wide window put a single row far
+     * away from the button and dimmed the whole screen for it.
      *
-     * Every sheet is created on open and destroyed on close: nothing to keep in
-     * sync, nothing to leak. Destructive rows/buttons carry hhSheetDanger and are
-     * the only coloured element on the sheet.
+     * A question is a sap.m.Dialog with the class hhSheet: at the bottom edge on a
+     * phone, a box in the middle of the screen on anything wider (style.css).
+     *
+     * Both are created on open and destroyed on close: nothing to keep in sync,
+     * nothing to leak. Only the destructive row or button is red.
      */
     return {
 
-        _openSheet: function (oOpts) {
-            var oDialog;
-            var aRows = (oOpts.actions || []).map(function (oAct) {
+        _openMenu: function (oAnchor, oOpts) {
+            // Pressing the same button again closes its menu.
+            if (this._oMenu) {
+                var bSame = this._oMenuAnchor === oAnchor;
+                this._oMenu.close();
+                if (bSame) { return null; }
+            }
+            var that = this, fnChosen = null, oMenu;
+            var aRows = oOpts.actions.map(function (oAct) {
                 var oBtn = new Button({
                     text: oAct.text,
                     icon: oAct.icon,
                     type: "Transparent",
                     width: "100%",
-                    press: function () {
-                        oDialog.close();
-                        if (oAct.press) { oAct.press(); }
-                    }
-                }).addStyleClass("hhSheetRow");
-                if (oAct.danger) { oBtn.addStyleClass("hhSheetDanger"); }
-                if (oAct.id) { oBtn.data("sheet", oAct.id); }
+                    press: function () { fnChosen = oAct.press; oMenu.close(); }
+                }).addStyleClass("hhMenuRow");
+                if (oAct.danger) { oBtn.addStyleClass("hhMenuDanger"); }
+                oBtn.data("menu", oAct.id);
                 return oBtn;
             });
-            var oCancel = new Button({
-                text: oOpts.cancelText,
-                type: "Transparent",
-                width: "100%",
-                press: function () { oDialog.close(); }
-            }).addStyleClass("hhSheetRow hhSheetCancel");
-
-            oDialog = new Dialog({
+            // A menu must not stay behind when the thing it belongs to scrolls away.
+            // UI5 sees to that on a page, but not inside a dialog on a phone.
+            var fnScrolled = function (oEvent) {
+                var oDom = oMenu.getDomRef();
+                if (!oDom || !oDom.contains(oEvent.target)) { oMenu.close(); }
+            };
+            oMenu = new Popover({
                 showHeader: false,
+                showArrow: true,   // hidden in style.css; with it UI5 keeps a margin to the screen edge
+                placement: "VerticalPreferredBottom",
                 horizontalScrolling: false,
-                verticalScrolling: false,
-                content: [
-                    new HTML({ content: "<div class='hhSheetHandle'></div>" }),
-                    new VBox({ items: aRows }).addStyleClass("hhSheetRows"),
-                    oCancel
-                ],
-                afterClose: function () { oDialog.destroy(); }
-            }).addStyleClass("hhSheet sapUiNoContentPadding");
-            if (oOpts.id) { oDialog.data("sheet", oOpts.id); }
-            this.getView().addDependent(oDialog);
-            oDialog.open();
-            return oDialog;
+                content: aRows,
+                afterOpen: function () { document.addEventListener("scroll", fnScrolled, true); },
+                afterClose: function () {
+                    document.removeEventListener("scroll", fnScrolled, true);
+                    if (that._oMenu === oMenu) { that._oMenu = that._oMenuAnchor = null; }
+                    if (!oAnchor.bIsDestroyed) { oAnchor.removeStyleClass("hhMenuOpen"); }
+                    oMenu.destroy();
+                    // Only now: closing gives the focus back to the anchor, which would
+                    // take it away from whatever the action opens.
+                    if (fnChosen) { fnChosen(); }
+                }
+            }).addStyleClass("hhMenu");
+            oMenu.data("menu", oOpts.id);
+            this._oMenu = oMenu;
+            this._oMenuAnchor = oAnchor;
+            oAnchor.addStyleClass("hhMenuOpen");
+            this.getView().addDependent(oMenu);
+            oMenu.openBy(oAnchor);
+            return oMenu;
         },
 
         _confirmSheet: function (oOpts) {
             var oDialog;
+            var oTitle = new Text({ text: oOpts.title }).addStyleClass("hhSheetTitle");
             var oConfirm = new Button({
                 text: oOpts.confirmText,
                 type: "Transparent",
@@ -76,7 +89,7 @@ sap.ui.define([
                     oDialog.close();
                     if (oOpts.onConfirm) { oOpts.onConfirm(); }
                 }
-            }).addStyleClass("hhSheetDanger hhSheetConfirmBtn");
+            }).addStyleClass("hhSheetConfirmBtn");
             var oCancel = new Button({
                 text: oOpts.cancelText,
                 type: "Transparent",
@@ -85,13 +98,14 @@ sap.ui.define([
 
             oDialog = new Dialog({
                 showHeader: false,
+                ariaLabelledBy: oTitle,
                 horizontalScrolling: false,
                 verticalScrolling: false,
                 content: [
                     new HTML({ content: "<div class='hhSheetHandle'></div>" }),
                     new VBox({
                         items: [
-                            new Text({ text: oOpts.title }).addStyleClass("hhSheetTitle"),
+                            oTitle,
                             new Text({ text: oOpts.text }).addStyleClass("hhSheetText"),
                             new HBox({ justifyContent: "End", items: [oCancel, oConfirm] }).addStyleClass("hhSheetButtons")
                         ]
