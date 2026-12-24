@@ -133,6 +133,7 @@ async function initDb() {
         // Test/QA/demo accounts (users.is_test) and the admin audit log.
         await require('./services/TestAccountService').migrate(connection);
         await require('./services/AuditService').migrate(connection);
+        await require('./services/SettingsService').migrate(connection);
         await require('./services/MetricsService').migrate(connection);
 
         await connection.query(`

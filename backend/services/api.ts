@@ -313,6 +313,36 @@ export const apiService = {
         } catch { return false; }
     },
 
+    // Are test accounts visible in the public app? null = could not load.
+    async getTestVisibility(): Promise<boolean | null> {
+        try {
+            const res = await adminFetch(`${BASE_URL}/admin/test-accounts`);
+            if (res.ok) return (await res.json()).show === true;
+        } catch { }
+        return null;
+    },
+
+    async setTestVisibility(show: boolean): Promise<boolean> {
+        try {
+            const res = await adminFetch(`${BASE_URL}/admin/test-accounts/visibility`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ show })
+            });
+            return res.ok;
+        } catch { return false; }
+    },
+
+    // Adds the dummy helpers and tasks, or refreshes them if they exist.
+    // The numbers count only what is new.
+    async createDummies(): Promise<{ helpers: number; tasks: number } | null> {
+        try {
+            const res = await adminFetch(`${BASE_URL}/admin/test-accounts/dummies`, { method: 'POST' });
+            if (res.ok) return await res.json();
+        } catch { }
+        return null;
+    },
+
     async getAuditLog(): Promise<AuditEntry[]> {
         return (await apiService.loadAuditLog()) || [];
     },

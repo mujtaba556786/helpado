@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { User, UserStatus } from '../types';
+import TestAccountsCard from './TestAccountsCard';
 import { ICONS } from '../constants';
 import { apiService } from '../services/api';
 import { t, fmtDate } from '../i18n';
@@ -169,6 +170,8 @@ const UserManagementView: React.FC<UserManagementProps> = ({ users, setUsers, st
     </div>
   );
 
+  const testCount = users.filter(u => u.isTest && u.status !== UserStatus.DELETED).length;
+
   const activity = (user: User) => (
     <div className="space-y-1">
       {user.createdAt && <p className="text-xs text-slate-600">{t.users.joined} {fmtDate(user.createdAt)}</p>}
@@ -201,6 +204,9 @@ const UserManagementView: React.FC<UserManagementProps> = ({ users, setUsers, st
         </div>
         <button onClick={exportCsv} disabled={!matching.length} title={t.users.exportHint} aria-label={t.users.exportCsv} className={btn.secondary}>{t.users.exportCsv}</button>
       </div>
+
+      {/* New dummies would stay invisible behind the default "hide test accounts" filter. */}
+      <TestAccountsCard count={testCount} onCreated={() => { setF({ test: 'SHOW' }); onRetry?.(); }} />
 
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label={t.users.filterStatus} className={select} value={filters.status} onChange={e => setF({ status: e.target.value as StatusFilter })}>
