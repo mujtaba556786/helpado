@@ -633,7 +633,7 @@ header .sapMBar .sapMFlexItem {
 .hhMsgItemInner   { padding: 8px 12px; gap: 12px; min-width: 0; }
 .hhMsgAvatar      { flex-shrink: 0; }
 .hhMsgAvatar.sapFAvatar { background: var(--hhBrandTint); }
-.hhMsgAvatar.sapFAvatar, .hhMsgAvatar .sapFAvatarInitialsHolder { color: var(--hhBrand) !important; }
+.hhMsgAvatar.sapFAvatar, .hhMsgAvatar .sapFAvatarInitialsHolder, .hhExpertAvatar .sapFAvatarInitialsHolder { color: var(--hhBrand) !important; }
 .hhMsgContent     { flex: 1; min-width: 0; gap: 2px; }
 .hhMsgName.sapMText    { font-size: 15px !important; font-weight: 500 !important; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Unread conversation styling. Driven by data-hhunread (sap.ui.core.CustomData

@@ -4,6 +4,13 @@ sap.ui.define([
 ], function (Config, NumberFormat) {
     "use strict";
 
+    // The person's own position: a blue dot, so it is not taken for a helper's pin.
+    // A picture rather than a drawn circle, so it can still be reached by keyboard.
+    var OWN_PIN = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">' +
+        '<circle cx="12" cy="12" r="11" fill="#1a73e8" fill-opacity=".25"/>' +
+        '<circle cx="12" cy="12" r="7" fill="#1a73e8" stroke="#fff" stroke-width="2.5"/></svg>');
+
     return {
 
         _mapText: function (sKey, aArgs) {
@@ -51,7 +58,7 @@ sap.ui.define([
             if (!window.L) return;
 
             var oModel = this.getModel("appData");
-            var oUserLoc = oModel.getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
+            var oUserLoc = this._mapCentre();
             var iRadius = (oModel.getProperty("/filters/distance") || 10) * 1000;
 
             this._oMap = L.map("googleMap", { zoomControl: true }).setView(
@@ -60,10 +67,15 @@ sap.ui.define([
 
             this._createTileLayer().addTo(this._oMap);
 
-            this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng])
+            // The label opens on tap only: left open, it covered the helpers around it.
+            var sHere = this._mapText("mapYouAreHere");
+            this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng], {
+                icon: L.icon({ iconUrl: OWN_PIN, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -10] }),
+                alt: sHere,
+                title: sHere
+            })
                 .addTo(this._oMap)
-                .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]))
-                .openPopup();
+                .bindPopup(this._popupContent([sHere]));
 
             this._oRadiusCircle = L.circle([oUserLoc.lat, oUserLoc.lng], {
                 radius: iRadius,
@@ -74,6 +86,30 @@ sap.ui.define([
             }).addTo(this._oMap);
 
             this._aProviderMarkers = [];
+            this._sMapFit = "";
+        },
+
+        /** Where the person is; the centre of Berlin while that is unknown. */
+        _mapCentre: function () {
+            return this.getModel("appData").getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
+        },
+
+        /**
+         * Shows the person and every helper in the list at once. Only when one of
+         * them changed: a map the person moved themselves stays where it is.
+         */
+        _fitMap: function () {
+            // A closed map has no size to fit into; _showMap comes back here.
+            if (!this._oMap.getContainer().offsetWidth) { return; }
+            var oUserLoc = this._mapCentre();
+            var aPoints = [[oUserLoc.lat, oUserLoc.lng]].concat(this._aMapPoints);
+            var sFit = JSON.stringify(aPoints);
+            if (sFit === this._sMapFit) { return; }
+            this._sMapFit = sFit;
+            // More room at the top: a pin stands above the point it marks.
+            this._oMap.fitBounds(aPoints, {
+                paddingTopLeft: [30, 48], paddingBottomRight: [30, 20], maxZoom: 14, animate: false
+            });
         },
 
         /** On desktop the map is always beside the list; on a phone it opens on request. */
@@ -124,13 +160,8 @@ sap.ui.define([
                 var oLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                 oModel.setProperty("/user/location", oLoc);
                 oModel.setProperty("/user/locationSource", "gps");
-                if (this._oMap) {
-                    this._oMap.setView([oLoc.lat, oLoc.lng], 13);
-                    this._oUserMarker.setLatLng([oLoc.lat, oLoc.lng]);
-                    this._oRadiusCircle.setLatLng([oLoc.lat, oLoc.lng]);
-                }
                 this._refreshLocationNote();
-                // The list was filtered and sorted by the old position.
+                // The list was filtered and sorted by the old position; the map follows it.
                 this._refreshCurrentFilters();
             }.bind(this), function () {
                 // Denied or unavailable: keep the saved-address fallback, or Berlin if there is none
@@ -165,12 +196,16 @@ sap.ui.define([
 
             (this._aProviderMarkers || []).forEach(function (m) { m.remove(); });
             this._aProviderMarkers = [];
+            this._aMapPoints = [];
 
             var oModel = this.getModel("appData");
+            var oUserLoc = this._mapCentre();
             var iRadius = (oModel.getProperty("/filters/distance") || 10) * 1000;
             if (this._oRadiusCircle) {
                 this._oRadiusCircle.setRadius(iRadius);
+                this._oRadiusCircle.setLatLng([oUserLoc.lat, oUserLoc.lng]);
             }
+            if (this._oUserMarker) { this._oUserMarker.setLatLng([oUserLoc.lat, oUserLoc.lng]); }
 
             (aProviders || []).forEach(function (p) {
                 // Ad slots and helpers without coordinates have no place on the map.
@@ -183,7 +218,9 @@ sap.ui.define([
                         this.formatPriceDisplay(p) + (p.review_count > 0 ? " • ⭐ " + p.rating : "")
                     ]));
                 this._aProviderMarkers.push(oMarker);
+                this._aMapPoints.push([p.lat, p.lng]);
             }.bind(this));
+            this._fitMap();
         },
 
         _initTaskMap: function () {

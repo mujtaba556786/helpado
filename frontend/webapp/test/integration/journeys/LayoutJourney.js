@@ -110,11 +110,12 @@ sap.ui.define([
             map: function (sId) {
                 var oDiv = document.getElementById(sId);
                 if (!oDiv) { throw new Error("Map container not found."); }
-                var o = { getContainer: function () { return oDiv; }, remove: function () {}, invalidateSize: function () {}, setView: function () { return o; } };
+                var o = { getContainer: function () { return oDiv; }, remove: function () {}, invalidateSize: function () {}, setView: function () { return o; },
+                    fitBounds: function (aPoints) { aMaps.fit = aPoints; } };
                 if (sId === "googleMap") { aMaps.push(rect(oDiv)); }
                 return o;
             },
-            tileLayer: layer, marker: layer, circle: layer
+            tileLayer: layer, marker: layer, circle: layer, icon: function (o) { return o; }
         };
         return aMaps;
     }
@@ -126,7 +127,8 @@ sap.ui.define([
         Then.waitFor({
             id: "searchPage", viewName: VIEW,
             check: function () { var c = document.querySelector(".hhExpertCard"); return !!c && rect(c).width > 0; },
-            success: function () {
+            success: function (oPage) {
+                this.getContext().helpers = oPage.getModel("appData").getProperty("/filteredProviders").filter(function (p) { return !p.isAd; });
                 Opa5.assert.ok(rect(document.querySelector(".hhExpertCard")).top < 400, "First helper starts at " + Math.round(rect(document.querySelector(".hhExpertCard")).top) + "px");
                 var aRow = Array.prototype.slice.call(document.querySelector(".hhFilterRow").children).map(rect);
                 Opa5.assert.ok(aRow.every(function (r) { return Math.abs((r.top + r.bottom) / 2 - (aRow[0].top + aRow[0].bottom) / 2) <= 2; }), "Distance, language and filter share one row");
@@ -143,6 +145,10 @@ sap.ui.define([
                 var oMap = rect(document.querySelector("#googleMap")), oCard = rect(document.querySelector(".hhExpertCard"));
                 Opa5.assert.ok(oMap.height >= 180 && oMap.width > 150, "The map is drawn once it is visible (" + Math.round(oMap.width) + "x" + Math.round(oMap.height) + ")");
                 if (!isWide()) { Opa5.assert.ok(oMap.bottom <= oCard.top + 1, "It opens above the list"); }
+                var aShown = this.getContext().helpers;
+                Opa5.assert.ok(aShown.length > 0 && aShown.every(function (p) {
+                    return (aMaps.fit || []).some(function (a) { return a[0] === p.lat && a[1] === p.lng; });
+                }), "All " + aShown.length + " helpers in the list are inside the map");
             },
             errorMessage: "The map was not drawn"
         });
