@@ -193,6 +193,34 @@ header .sapMBar .sapMFlexItem {
 .sapMDialog:not(.sapMDialogStretched):not(.hhSheet) > .sapMDialogSection {
     border-start-start-radius: 0.75rem;
     border-start-end-radius: 0.75rem;
+    clip-path: inset(0 round 0.75rem 0.75rem 0 0);   /* a radius does not round the scrollbar */
+}
+
+/* ── Helper profile ─────────────────────────────────────────── */
+.hhProfileHero     { gap: 16px; }
+.hhProfileHeroText { flex: 1 1 0; min-width: 0; gap: 2px; }
+.hhProfileHero > .sapFAvatar { flex: 0 0 auto; }
+.hhProfilePrice.sapMText { font-size: 1.125rem; font-weight: 700; margin: 4px 0 2px; }
+/* Half star: the glyph is the mask, so it follows any font scaling. */
+[data-hhstar="half"] {
+    background: linear-gradient(to right, #D27700 50%, #ecd9bd 50%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+}
+[dir="rtl"] [data-hhstar="half"] { background-image: linear-gradient(to left, #D27700 50%, #ecd9bd 50%); }
+/* UI5 makes the glyph inline-block to mirror it, which hides it from the clip. */
+[dir="rtl"] [data-hhstar="half"]::before { display: inline !important; }
+.sapMDialog.hhProfileDialog > .sapMDialogFooter { height: auto; flex: 0 0 auto; }
+/* full screen on an iPhone: stay above the home bar */
+.sapMDialog.sapMDialogStretched.hhProfileDialog > .sapMDialogFooter { padding-bottom: env(safe-area-inset-bottom); }
+.hhProfileFooter.sapMTB { height: 60px; padding: 0 16px; }
+/* A toolbar strips the frame of a standard button. */
+.hhProfileFooter .sapMBtnInner.sapMBtnDefault { border: 1px solid var(--sapButton_BorderColor) !important; background: var(--sapButton_Background) !important; }
+.hhProfileFooter > .sapMFlexBox { flex: 1 1 auto; justify-content: flex-end; gap: 8px; margin: 0; }
+.hhProfileFooter > .sapMFlexBox > .sapMBtn { margin: 0; min-width: 9rem; }
+@media (max-width: 599px) {
+    .hhProfileFooter > .sapMFlexBox > .sapMBtn { flex: 1 1 0; min-width: 0; }
 }
 /* Dialogs that ALSO have a subHeader need to clear both bars. Measured: the
    title group occupies 0-44px and the subHeader 44-92px, while the section only

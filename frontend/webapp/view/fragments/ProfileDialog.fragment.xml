@@ -7,12 +7,13 @@
         title="{appData>/selectedProfile/name}"
         verticalScrolling="true"
         stretch="{device>/system/phone}"
-        contentWidth="38rem">
+        contentWidth="38rem"
+        class="hhProfileDialog">
 
         <customHeader>
             <Bar>
                 <contentMiddle>
-                    <Title text="{appData>/selectedProfile/name}" level="H4"/>
+                    <Title text="{i18n>profile}" level="H4"/>
                 </contentMiddle>
                 <!-- A customHeader replaces the default one, which took the close
                      affordance with it — the only way out was a text link below all
@@ -27,16 +28,18 @@
         <content>
             <VBox>
 
-                <!-- ── Hero ── -->
-                <HBox alignItems="Center"
-                    class="sapUiMediumMarginBeginEnd sapUiMediumMarginTop sapUiSmallMarginBottom">
+                <!-- ── Hero: who, how good, how much ── -->
+                <HBox renderType="Bare" alignItems="Start"
+                    class="hhProfileHero sapUiMediumMarginBeginEnd sapUiMediumMarginTop sapUiSmallMarginBottom">
                     <Avatar
                         src="{appData>/selectedProfile/photo}"
                         initials="{appData>/selectedProfile/initials}"
                         displaySize="L"
-                        class="sapUiMediumMarginEnd"/>
-                    <VBox>
-                        <Text text="{path:'appData>/selectedProfile/serviceType', formatter:'.formatServiceList'}" class="smallText"/>
+                        class="hhMsgAvatar"/>
+                    <VBox class="hhProfileHeroText">
+                        <Title id="profileName" text="{appData>/selectedProfile/name}" level="H3" wrapping="true"/>
+                        <Text text="{path:'appData>/selectedProfile/serviceType', formatter:'.formatServiceList'}" class="smallText"
+                            visible="{= !!${appData>/selectedProfile/serviceType} }"/>
                         <HBox alignItems="Center" class="sapUiTinyMarginTop">
                             <!-- Five plain Icons rather than a rating control. sap.m.RatingIndicator
                                  lays its stars out in slots sized from the unscaled iconSize, while
@@ -54,33 +57,46 @@
                                  size stays in rem so the stars still follow the user's font-size
                                  preference.
 
-                                 The icon font has favorite and unfavorite but no half star, so the
-                                 thresholds below round to the nearest whole one. The exact value is
-                                 never lost — it is printed next to the stars. -->
+                                 The icon font has no half star, so the glyph itself is painted
+                                 half in colour: style.css, [data-hhstar="half"]. -->
                             <HBox alignItems="Center" class="sapUiTinyMarginEnd"
-                                  visible="{= ${appData>/selectedProfile/rating} > 0 }">
-                                <core:Icon src="{= ${appData>/selectedProfile/rating} >= 0.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                                           size="0.875rem" color="#D27700" decorative="true"/>
-                                <core:Icon src="{= ${appData>/selectedProfile/rating} >= 1.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                                           size="0.875rem" color="#D27700" decorative="true"/>
-                                <core:Icon src="{= ${appData>/selectedProfile/rating} >= 2.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                                           size="0.875rem" color="#D27700" decorative="true"/>
-                                <core:Icon src="{= ${appData>/selectedProfile/rating} >= 3.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                                           size="0.875rem" color="#D27700" decorative="true"/>
-                                <core:Icon src="{= ${appData>/selectedProfile/rating} >= 4.5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                                           size="0.875rem" color="#D27700" decorative="true"/>
+                                  visible="{= ${appData>/selectedProfile/starRating} > 0 }">
+                                <core:Icon src="{= ${appData>/selectedProfile/starRating} >= 0.25 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+                                           size="0.875rem" color="#D27700" decorative="true">
+                                    <core:customData><core:CustomData key="hhstar" writeToDom="true"
+                                        value="{= ${appData>/selectedProfile/starRating} >= 0.25 &amp;&amp; ${appData>/selectedProfile/starRating} &lt; 0.75 ? 'half' : 'whole' }"/></core:customData>
+                                </core:Icon>
+                                <core:Icon src="{= ${appData>/selectedProfile/starRating} >= 1.25 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+                                           size="0.875rem" color="#D27700" decorative="true">
+                                    <core:customData><core:CustomData key="hhstar" writeToDom="true"
+                                        value="{= ${appData>/selectedProfile/starRating} >= 1.25 &amp;&amp; ${appData>/selectedProfile/starRating} &lt; 1.75 ? 'half' : 'whole' }"/></core:customData>
+                                </core:Icon>
+                                <core:Icon src="{= ${appData>/selectedProfile/starRating} >= 2.25 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+                                           size="0.875rem" color="#D27700" decorative="true">
+                                    <core:customData><core:CustomData key="hhstar" writeToDom="true"
+                                        value="{= ${appData>/selectedProfile/starRating} >= 2.25 &amp;&amp; ${appData>/selectedProfile/starRating} &lt; 2.75 ? 'half' : 'whole' }"/></core:customData>
+                                </core:Icon>
+                                <core:Icon src="{= ${appData>/selectedProfile/starRating} >= 3.25 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+                                           size="0.875rem" color="#D27700" decorative="true">
+                                    <core:customData><core:CustomData key="hhstar" writeToDom="true"
+                                        value="{= ${appData>/selectedProfile/starRating} >= 3.25 &amp;&amp; ${appData>/selectedProfile/starRating} &lt; 3.75 ? 'half' : 'whole' }"/></core:customData>
+                                </core:Icon>
+                                <core:Icon src="{= ${appData>/selectedProfile/starRating} >= 4.25 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
+                                           size="0.875rem" color="#D27700" decorative="true">
+                                    <core:customData><core:CustomData key="hhstar" writeToDom="true"
+                                        value="{= ${appData>/selectedProfile/starRating} >= 4.25 &amp;&amp; ${appData>/selectedProfile/starRating} &lt; 4.75 ? 'half' : 'whole' }"/></core:customData>
+                                </core:Icon>
                             </HBox>
                             <Text text="{appData>/selectedProfile/ratingLabel}" class="smallText"/>
                         </HBox>
+                        <Text id="profilePrice" text="{appData>/selectedProfile/rateDisplay}" class="hhProfilePrice"
+                            visible="{= ${appData>/selectedProfile/rate} > 0 }"/>
                         <!-- Facts, not a badge. This slot used to show
                              "Verified User" from an internal moderation score;
                              nothing in the product verifies identity. -->
                         <Text text="{path:'appData>/selectedProfile/created_at', formatter:'.formatMemberSince'}"
                             visible="{= !!${appData>/selectedProfile/created_at} }"
                             class="smallText grayText sapUiTinyMarginTop"/>
-                        <Text text="{path:'appData>/selectedProfile/completed_jobs', formatter:'.formatJobsCompleted'}"
-                            visible="{= ${appData>/selectedProfile/completed_jobs} > 0 }"
-                            class="smallText grayText"/>
                     </VBox>
                 </HBox>
 
@@ -88,26 +104,6 @@
                 <MessageStrip id="profileBlockedStrip" text="{i18n>profileBlockedNote}" type="Warning"
                     showIcon="true" class="sapUiMediumMarginBeginEnd sapUiSmallMarginBottom"
                     visible="{appData>/isBlockedProfile}"/>
-
-                <!-- ── Action buttons (only for other, unblocked people) ── -->
-                <HBox justifyContent="SpaceAround"
-                    class="sapUiMediumMarginBeginEnd sapUiSmallMarginBottom"
-                    visible="{appData>/isOtherUnblockedProfile}">
-                    <Button text="{i18n>book}"    icon="sap-icon://appointment-2" type="Emphasized" press="onOpenBooking"/>
-                    <Button text="{i18n>messageAction}" icon="sap-icon://discussion"    type="Default"    press="onStartDm"/>
-                    <!-- Ask AI hidden until the feature is ready: /api/chat has no ANTHROPIC_API_KEY
-                         set, so every tap fails. Re-enable by removing visible="false" once the key is
-                         configured and the route has auth + rate limiting. -->
-                    <Button text="Ask AI"  icon="sap-icon://da"            type="Default"    press="onOpenChat" visible="false"/>
-                </HBox>
-
-                <!-- ── Edit Profile shortcut (only for own profile) ── -->
-                <HBox justifyContent="Center"
-                    class="sapUiMediumMarginBeginEnd sapUiSmallMarginBottom"
-                    visible="{appData>/isOwnProfile}">
-                    <Button text="{i18n>editProfile}" icon="sap-icon://edit" type="Emphasized"
-                        press="onEditProfileFromDialog" width="100%"/>
-                </HBox>
 
                 <!-- ── Info rows ──────────────────────────────────────────────────
                      Rebuilt off StandardListItem. It gave the icon a fixed 44px box but
@@ -129,11 +125,11 @@
                         <HBox alignItems="Center" justifyContent="SpaceBetween" width="100%"
                               class="sapUiTinyMarginTopBottom">
                             <HBox alignItems="Center">
-                                <core:Icon src="sap-icon://money-bills" size="1.25rem" width="1.75rem"
+                                <core:Icon src="sap-icon://complete" size="1.25rem" width="1.75rem"
                                            color="#2E8B57" class="sapUiTinyMarginEnd"/>
-                                <Text text="{i18n>bookingRate}"/>
+                                <Text text="{i18n>profileJobs}"/>
                             </HBox>
-                            <Text text="{appData>/selectedProfile/rateDisplay}"/>
+                            <Text text="{= ${appData>/selectedProfile/completed_jobs} > 0 ? ${appData>/selectedProfile/completed_jobs} : '—'}"/>
                         </HBox>
                     </CustomListItem>
                     <CustomListItem type="Inactive">
@@ -190,7 +186,7 @@
                         showSeparators="None">
                         <CustomListItem>
                             <HBox alignItems="Start" class="sapUiTinyMarginTopBottom">
-                                <Avatar initials="{appData>reviewer_initials}" displaySize="XS" class="sapUiSmallMarginEnd"/>
+                                <Avatar initials="{appData>reviewer_initials}" displaySize="XS" class="hhMsgAvatar sapUiSmallMarginEnd"/>
                                 <VBox width="100%">
                                     <HBox justifyContent="SpaceBetween" alignItems="Center">
                                         <Text text="{appData>reviewer_name}" class="fontBold smallText"/>
@@ -239,18 +235,32 @@
                     <Button id="profileBlockBtn" text="{i18n>blockThisHelper}" icon="sap-icon://cancel"
                         type="Transparent" width="100%" press="onBlockUser"
                         visible="{= !${appData>/isBlockedProfile} }"/>
-                    <Button id="profileUnblockBtn" text="{i18n>unblockThisUser}" icon="sap-icon://accept"
-                        type="Transparent" width="100%" press="onUnblockUser"
-                        visible="{appData>/isBlockedProfile}"/>
                 </VBox>
 
 
             </VBox>
         </content>
 
-        <endButton>
-            <Button text="{i18n>close}" press="onCloseProfile"/>
-        </endButton>
+        <!-- Always in view, however far the reviews are scrolled. One of the three
+             shows; ✕ in the title bar closes. -->
+        <footer>
+            <Toolbar class="hhProfileFooter">
+                <HBox renderType="Bare" visible="{appData>/isOtherUnblockedProfile}">
+                    <Button text="{i18n>messageAction}" icon="sap-icon://discussion" type="Default" press="onStartDm"/>
+                    <Button text="{i18n>book}" icon="sap-icon://appointment-2" type="Emphasized" press="onOpenBooking"/>
+                    <!-- Ask AI hidden until the feature is ready: /api/chat has no ANTHROPIC_API_KEY
+                         set, so every tap fails. Re-enable by removing visible="false" once the key is
+                         configured and the route has auth + rate limiting. -->
+                    <Button text="Ask AI" icon="sap-icon://da" type="Default" press="onOpenChat" visible="false"/>
+                </HBox>
+                <HBox renderType="Bare" visible="{appData>/isOwnProfile}">
+                    <Button text="{i18n>editProfile}" icon="sap-icon://edit" type="Emphasized" press="onEditProfileFromDialog"/>
+                </HBox>
+                <HBox renderType="Bare" visible="{appData>/isBlockedProfile}">
+                    <Button id="profileUnblockBtn" text="{i18n>unblockThisUser}" icon="sap-icon://accept" type="Default" press="onUnblockUser" visible="{appData>/isBlockedProfile}"/>
+                </HBox>
+            </Toolbar>
+        </footer>
 
     </Dialog>
 
