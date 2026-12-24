@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/m/MessageToast",
     "helphub/config",
-    "helphub/model/RelativeTime"
-], function (MessageToast, Config, RelativeTime) {
+    "helphub/model/RelativeTime",
+    "sap/ui/Device"
+], function (MessageToast, Config, RelativeTime, Device) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -111,6 +112,9 @@ sap.ui.define([
                     this.byId("dmPane").addItem(oBody);
                 } else {
                     oDialog.addContent(oBody);
+                    // By default the focus goes to the first, oldest message and scrolls
+                    // there. Not on phones and tablets: it would open the keyboard.
+                    if (Device.system.desktop) { oDialog.setInitialFocus(this.byId("dmInput")); }
                     oDialog.open();
                 }
             }.bind(this));
@@ -450,6 +454,11 @@ sap.ui.define([
             return this._getDmChatDialog().then(function (d) {
                 if (d.isOpen()) { d.close(); } else { this._endDmChat(); }
             }.bind(this));
+        },
+
+        // Messages can arrive before the dialog is open and could be scrolled.
+        onDmDialogOpened: function () {
+            this._scrollDmToBottom();
         },
 
         // Also reached with the Escape key, which used to leave the refresh running

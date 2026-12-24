@@ -7,6 +7,7 @@
         stretch="{device>/system/phone}"
         contentWidth="38rem"
         contentHeight="40rem"
+        afterOpen="onDmDialogOpened"
         afterClose="onDmDialogClosed">
 
         <customHeader>
@@ -40,7 +41,8 @@
                     <!-- Without a height it grew with its messages instead of scrolling them. -->
                     <ScrollContainer id="dmScrollContainer" vertical="true" horizontal="false" width="100%" height="100%"
                         visible="{= !${appData>/dmEmpty} }">
-                        <layoutData><FlexItemData growFactor="1" shrinkFactor="1" baseSize="0"/></layoutData>
+                        <!-- minHeight 0, or a long chat pushes the composer off the screen -->
+                        <layoutData><FlexItemData growFactor="1" shrinkFactor="1" baseSize="0" minHeight="0"/></layoutData>
                         <List id="dmMessageList"
                             items="{appData>/dmMessages}"
                             showSeparators="None"
