@@ -3,8 +3,9 @@ sap.ui.define([
     "helphub/config",
     "helphub/model/RelativeTime",
     "sap/ui/Device",
-    "helphub/model/PersonName"
-], function (MessageToast, Config, RelativeTime, Device, PersonName) {
+    "helphub/model/PersonName",
+    "helphub/model/KeyboardFit"
+], function (MessageToast, Config, RelativeTime, Device, PersonName, KeyboardFit) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -458,13 +459,19 @@ sap.ui.define([
         },
 
         // Messages can arrive before the dialog is open and could be scrolled.
-        onDmDialogOpened: function () {
+        onDmDialogOpened: function (oEvent) {
             this._scrollDmToBottom();
+            if (this._fnStopKeyboardFit) { this._fnStopKeyboardFit(); }
+            this._fnStopKeyboardFit = KeyboardFit.follow(oEvent.getSource(), this._scrollDmToBottom.bind(this));
         },
 
         // Also reached with the Escape key, which used to leave the refresh running
         // and new messages marked as read behind the user's back.
         onDmDialogClosed: function (oEvent) {
+            if (this._fnStopKeyboardFit && !oEvent.getSource().isOpen()) {
+                this._fnStopKeyboardFit();
+                this._fnStopKeyboardFit = null;
+            }
             if (oEvent.getSource().isOpen() || this.getModel("appData").getProperty("/dmPaneOpen")) return;
             this._endDmChat();
         },

@@ -158,6 +158,10 @@ sap.ui.define([
 
         Then.waitFor({
             id: "dashboardPage", viewName: VIEW,
+            check: function () {   // not halfway through the colour fade
+                var oBar = Opa5.getWindow().document.querySelector(".hhBottomNav");
+                return !!oBar && oBar.getAnimations({ subtree: true }).length === 0;
+            },
             success: function (oPage) {
                 var oView = oPage.getParent();
                 while (!oView.isA("sap.ui.core.mvc.View")) { oView = oView.getParent(); }
