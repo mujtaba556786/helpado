@@ -18,9 +18,11 @@ sap.ui.define([
     "sap/ui/test/opaQunit",
     "sap/ui/test/Opa5",
     "sap/ui/test/actions/Press",
+    "sap/ui/core/Element",
+    "sap/m/InstanceManager",
     "helphub/test/integration/pages/DashboardPage",
     "helphub/test/mockserver/MockServer"
-], function (opaTest, Opa5, Press, DashboardPage, MockServer) {
+], function (opaTest, Opa5, Press, Element, InstanceManager, DashboardPage, MockServer) {
     "use strict";
 
     var VIEW = "helphub.view.Dashboard";
@@ -67,8 +69,16 @@ sap.ui.define([
                 // with the NaN bug the style attribute stayed empty.
                 Opa5.assert.ok(/left|right/.test(oArrow.getAttribute("style") || ""),
                     sLabel + " arrow has an inline position (UI5 positioned it)");
+                Element.closestTo(oArrow).close();
             },
             errorMessage: sLabel + " popover arrow not rendered"
+        });
+        // Taking the app down with an open popover makes UI5's auto-close timer stumble over it.
+        Then.waitFor({
+            id: sOpenerId,
+            viewName: VIEW,
+            check: function () { return !openPopoverArrow(Opa5.getWindow().document) && !InstanceManager.hasOpenPopover(); },
+            errorMessage: sLabel + " popover did not close"
         });
     }
 

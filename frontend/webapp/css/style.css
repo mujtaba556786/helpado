@@ -194,6 +194,13 @@ header .sapMBar .sapMFlexItem {
 .sapMDialog.sapMDialogStretched {
     max-height: 100% !important;
 }
+/* iPhone with the keyboard open: only the visible part of the screen (model/KeyboardFit.js). */
+.sapMDialog.sapMDialogStretched.hhKeyboardFit[data-hhkeyboard] {
+    top: var(--hhVisibleTop) !important;
+    bottom: auto !important;
+    height: var(--hhVisibleHeight) !important;
+    max-height: none !important;
+}
 /* SAP positions the dialog title bar (.sapMDialogTitleGroup) absolutely at top:0
    (~40px). The scrollable content had no matching top padding, so the title
    overlapped and hid the first field/label. Offset the content so it clears the title. */

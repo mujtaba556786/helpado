@@ -430,6 +430,22 @@ sap.ui.define([
         assert.strictEqual(oEn.formatRatingSummary(null, undefined), "", "nothing for missing data");
     });
 
+    QUnit.test("the map of the tasks uses the known position and does not ask for it", function (assert) {
+        var fnReal = navigator.geolocation.getCurrentPosition, L = window.L, iAsked = 0, aCentre;
+        var oDiv = document.createElement("div"); oDiv.id = "taskMap"; document.body.appendChild(oDiv);
+        var oMap = { setView: function (a) { aCentre = a; return this; }, invalidateSize: function () {} };
+        var oMarker = { addTo: function () { return this; }, bindPopup: function () { return this; } };
+        window.L = { map: function () { return oMap; }, marker: function () { return oMarker; } };
+        navigator.geolocation.getCurrentPosition = function () { iAsked++; };
+        try {
+            MapMixin._initTaskMap.call({
+                getModel: function () { return { getProperty: function (s) { return s === "/user/location" ? { lat: 48.1, lng: 11.5 } : []; } }; },
+                _createTileLayer: function () { return oMarker; }, _popupContent: function () {}, _mapText: function () {}, _updateTaskMarkers: function () {}
+            });
+        } finally { navigator.geolocation.getCurrentPosition = fnReal; window.L = L; oDiv.remove(); }
+        assert.deepEqual([aCentre, iAsked], [[48.1, 11.5], 0]);
+    });
+
     QUnit.test("a new position refreshes the list even though the map is closed", function (assert) {
         var mData = {}, iRefreshed = 0, fnReal = navigator.geolocation.getCurrentPosition;
         var oCtx = {

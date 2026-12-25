@@ -7,6 +7,7 @@
         stretch="{device>/system/phone}"
         contentWidth="38rem"
         contentHeight="40rem"
+        class="hhKeyboardFit"
         afterOpen="onDmDialogOpened"
         afterClose="onDmDialogClosed">
 

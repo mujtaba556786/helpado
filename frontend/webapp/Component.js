@@ -50,6 +50,7 @@ sap.ui.define([
         try { _sAccessToken = localStorage.getItem("helpado_access_token"); } catch (e) { /* ignore */ }
     }
     var _fnRefreshSession = function () { return Promise.resolve(null); };   // set once the fetch patch installs
+    var _fnBackKey = null;   // Android back key; replaced when the component starts again
 
     var StorageHelper = {
         set: function(k, v) {
@@ -300,21 +301,32 @@ sap.ui.define([
                 "sap/m/InstanceManager", "sap/ui/core/Element", "sap/m/MessageToast"
             ], function (InstanceManager, Element, MessageToast) {
                 var iLastBack = 0;
-                document.addEventListener("backbutton", function () {
+                // One handler only, also when the component starts again.
+                if (_fnBackKey) { document.removeEventListener("backbutton", _fnBackKey, false); }
+                _fnBackKey = function () {
                     if (InstanceManager.hasOpenDialog()) {
                         var aDlg = InstanceManager.getOpenDialogs();
                         aDlg[aDlg.length - 1].close();
                         return;
                     }
-                    if (InstanceManager.hasOpenPopover()) {
-                        InstanceManager.closeAllPopovers();
+                    // UI5 lists its short messages (MessageToast) here too. They are no controls, and
+                    // must not use up the press: "press back again" would never leave the app.
+                    var aPopovers = InstanceManager.getOpenPopovers().filter(function (o) {
+                        return o.isA && o.isA("sap.ui.core.Control");
+                    });
+                    if (aPopovers.length) {
+                        aPopovers.forEach(function (o) { o.close(); });
                         return;
                     }
+                    // There are more containers (the app itself, an empty one in App.view), and
+                    // which comes first depends on how the app started. Take the one with the pages,
+                    // and only if it is on the screen.
                     var oNav = Element.registry.filter(function (el) {
-                        return el.isA && el.isA("sap.m.NavContainer");
+                        return el.isA && el.isA("sap.m.NavContainer") && el.getDomRef() && el.getPages().some(function (oPage) {
+                            return /dashboardPage$/.test(oPage.getId());
+                        });
                     })[0];
-                    if (oNav && oNav.getCurrentPage() &&
-                        oNav.getCurrentPage().getId().indexOf("dashboardPage") === -1) {
+                    if (oNav && oNav.getCurrentPage() && !/dashboardPage$/.test(oNav.getCurrentPage().getId())) {
                         // The same as the arrow on the page, which asks about unsaved changes.
                         oNav.getCurrentPage().fireNavButtonPress();
                         return;
@@ -326,7 +338,8 @@ sap.ui.define([
                         iLastBack = iNow;
                         MessageToast.show(that.getModel("i18n").getResourceBundle().getText("pressBackAgain"));
                     }
-                }, false);
+                };
+                document.addEventListener("backbutton", _fnBackKey, false);
             });
 
             const oDeviceModel = models.createDeviceModel();
@@ -547,15 +560,19 @@ sap.ui.define([
                 });
             }
 
-            // Geolocation
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(function(pos) {
-                    oAppData.setProperty("/user/location", {
-                        lat: pos.coords.latitude,
-                        lng: pos.coords.longitude
-                    });
-                    oAppData.setProperty("/user/locationSource", "gps");
-                });
+            // Use the position from the start only if it was allowed before. The question
+            // itself comes with the helper search, where the reason is clear (MapMixin).
+            if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: "geolocation" }).then(function (oState) {
+                    if (oState.state !== "granted") { return; }
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        oAppData.setProperty("/user/location", {
+                            lat: pos.coords.latitude,
+                            lng: pos.coords.longitude
+                        });
+                        oAppData.setProperty("/user/locationSource", "gps");
+                    }, function () { /* the saved address stays */ });
+                }).catch(function () { /* not supported: asked in the search */ });
             }
         }
     });

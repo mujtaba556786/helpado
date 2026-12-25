@@ -231,6 +231,7 @@ sap.ui.define([
             if (!window.L) return;
             if (!document.getElementById("taskMap")) return;
             var oModel = this.getModel("appData");
+            // The position if it is known, else the saved address. Only the helper search asks for it.
             var oUserLoc = oModel.getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
 
             this._oTaskMap = L.map("taskMap", { zoomControl: true }).setView(
@@ -243,15 +244,6 @@ sap.ui.define([
                 .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]));
 
             this._aTaskMarkers = [];
-
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(function (pos) {
-                    var oLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    oModel.setProperty("/user/location", oLoc);
-                    oModel.setProperty("/user/locationSource", "gps");
-                    this._oTaskMap.setView([oLoc.lat, oLoc.lng], 13);
-                }.bind(this), function () { });
-            }
 
             var aTasks = oModel.getProperty("/tasksFeed") || [];
             this._updateTaskMarkers(aTasks);
