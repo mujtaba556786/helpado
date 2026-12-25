@@ -144,6 +144,24 @@ header .sapMBar .sapMFlexItem {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   LARGE TEXT (Android)
+   ══════════════════════════════════════════════════════════════ */
+/* Android enlarges font sizes AND line heights with the text size of the phone, but no
+   box heights. UI5 centres labels with a line height as tall as the box, so at 1.3x they
+   sat 5px too low. Here the box centres them, whatever the text size. */
+.sapMBtn > .sapMBtnInner { align-items: center; }
+.sapMBtn > .sapMBtnInner > .sapMBtnContent { height: auto; line-height: 1.25; }
+.sapMBtn > .sapMBtnInner > .sapMBtnIcon.sapUiIcon { height: auto; line-height: 1; }
+.sapMSegBBtn .sapMSegBBtnInner { display: flex; align-items: center; justify-content: center; line-height: 1.25; }
+.sapMSegBBtn .sapMSegBBtnInner > .sapUiIcon { height: auto; line-height: 1; }
+.sapMInputBaseIconContainer > .sapUiIcon.sapMInputBaseIcon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.sapMSF .sapMSFB, .sapMSlt > .sapMSltArrow { display: flex; align-items: center; justify-content: center; line-height: 1; }
+.sapMTPCNumber { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }   /* clock */
+.sapMPanelWrappingDiv { display: flex; align-items: center; min-height: 2.75rem; }
+.sapMPanelWrappingDiv > .sapMPanelHdr { flex: 1 1 auto; min-width: 0; height: auto; line-height: 1.25; }
+.sapMPanelWrappingDiv > .sapUiIcon { display: flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* ══════════════════════════════════════════════════════════════
    SAFE AREA — notch + home indicator
    ══════════════════════════════════════════════════════════════ */
 /* Pad the <header> element ONLY. UI5 puts sapMPageHeader on that element AND
@@ -231,8 +249,13 @@ header .sapMBar .sapMFlexItem {
 /* UI5 makes the glyph inline-block to mirror it, which hides it from the clip. */
 [dir="rtl"] [data-hhstar="half"]::before { display: inline !important; }
 .sapMDialog.hhActionDialog > .sapMDialogFooter { height: auto; flex: 0 0 auto; }
-/* full screen on an iPhone: stay above the home bar */
-.sapMDialog.sapMDialogStretched.hhActionDialog > .sapMDialogFooter { padding-bottom: env(safe-area-inset-bottom); }
+/* Full screen on an iPhone: the buttons stay above the home bar. The space below them
+   needs the colour of the bar, or the page behind shows through. */
+.sapMDialog.sapMDialogStretched > .sapMDialogFooter {
+    height: auto; flex: 0 0 auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--sapPageFooter_Background, #fff);
+}
 .hhActionFooter.sapMTB { height: 60px; padding: 0 16px; }
 /* A toolbar strips the frame of a standard button. */
 .hhActionFooter .sapMBtnInner.sapMBtnReject { border: 1px solid var(--sapButton_Reject_BorderColor, currentColor) !important; background: var(--sapButton_Background) !important; }
@@ -855,7 +878,9 @@ header .sapMBar .sapMFlexItem {
     font-size: 1.25rem !important;
     transition: color 0.2s ease !important;
 }
-.fiSvcImg { transition: filter 0.2s ease; }
+/* em, so the drawn icons grow with the text like the glyphs beside them */
+.fiSvcImg.sapMImg { font-size: 1.25rem; width: 1em !important; height: 1em !important; transition: filter 0.2s ease; }
+.fiSvcIconWrap > .sapMFlexItem { display: flex; }   /* no text line under the icon, which pushed it up */
 
 /* ── Category icons: one colour everywhere ──────────────────────────────
    Six categories are hand-drawn SVGs in the brand green; the rest are
@@ -946,7 +971,7 @@ header .sapMBar .sapMFlexItem {
 
 /* ── Empty screens: icon, what is missing, one thing to do ─────── */
 .hhEmpty { align-items: center; text-align: center; gap: 8px; max-width: 24rem; margin: 0 auto; padding: 48px 24px; }
-.hhEmptyIcon.sapUiIcon { flex: 0 0 auto; width: 72px; height: 72px; line-height: 72px; font-size: 1.875rem; border-radius: 50%; background: var(--hhBrandTint); color: var(--hhBrand); margin-bottom: 8px; }
+.hhEmptyIcon.sapUiIcon { flex: 0 0 auto; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 1.875rem; border-radius: 50%; background: var(--hhBrandTint); color: var(--hhBrand); margin-bottom: 8px; }
 .hhEmpty > .sapMText { color: var(--hhMuted); white-space: normal; }
 .hhEmpty > .sapMBtn { margin-top: 8px; }
 .sapMListNoData:has(.hhEmpty), .sapMListNoData:has(.hhEmpty) .sapMListNoDataText { background: transparent !important; border: 0 !important; padding: 0 !important; }
@@ -1061,7 +1086,10 @@ section { -webkit-overflow-scrolling: touch; }
 .hhFormGrid   { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-top: 16px; }
 .hhFormWide   { grid-column: 1 / -1; }
 /* the same room for a scrollbar as the page above, so both columns line up */
-.hhFormFooter.sapMTB { padding: 0; overflow: hidden; scrollbar-gutter: stable; }
+/* + the iPhone's home bar, under which the Save button could not be tapped safely */
+.hhFormFooter.sapMTB { height: calc(2.75rem + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); overflow: hidden; scrollbar-gutter: stable; }
+.sapMNav > .sapMPage[id$="editPage"] > footer { height: auto; }
+.sapMNav > .sapMPage[id$="editPage"] > section { bottom: calc(2.75rem + env(safe-area-inset-bottom)) !important; }
 .hhFormFooter > .hhFormColumn { flex: 1 1 auto; justify-content: flex-end; padding: 0 16px; box-sizing: border-box; }
 .hhFormFooter > .hhFormColumn > .sapMBtn { margin: 0; min-width: 12rem; }
 @media (max-width: 599px) {

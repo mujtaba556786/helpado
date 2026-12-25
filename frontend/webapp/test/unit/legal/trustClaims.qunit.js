@@ -23,11 +23,11 @@ sap.ui.define([], function () {
         /\b(Verified User|Trusted User)\b/,        // the removed badge names
         /\bexperts? nearby\b/i,                     // the old search heading ("Cleaning Experts Nearby")
         /\b(local |our )?experts\b/i,               // "expert" is a qualification nobody checks
-        /vertrauensw(ü|ue)rdige?n? (Helfer|Nachbarn|Anbieter)/i,   // de
+        /vertrauensw(ü|ue)rdige?n? (lokalen? )?(Helfer|Nachbarn|Anbieter)/i,   // de
         /(gepr(ü|ue)fte|verifizierte) (Helfer|Nachbarn|Anbieter)/i,
-        /g(ü|u)venilir (yardımcı|komşu|sağlayıcı)/i,                // tr
+        /g(ü|u)venilir (yerel )?(yardımcı|komşu|sağlayıcı)/i,                // tr
         /(doğrulanmış|onaylı) (yardımcı|komşu)/i,
-        /مساعد(ين|ون)? موثوق/,                                        // ar
+        /مساعد(ين|ون)?( محلي(ين|ون)?)? موثوق/,                                        // ar
         /جيران موثوق/
     ];
 
@@ -37,6 +37,9 @@ sap.ui.define([], function () {
         QUnit.test(sFile + " makes no trust or verification claim about helpers", function (assert) {
             var done = assert.async();
             fetch(BASE + sFile).then(function (r) { return r.text(); }).then(function (sText) {
+                // UI5 delivers .properties files with \\uXXXX for every letter outside ASCII;
+                // unread, no German, Turkish or Arabic phrase below could ever match.
+                sText = sText.replace(/\\u([0-9a-f]{4})/gi, function (s, sHex) { return String.fromCharCode(parseInt(sHex, 16)); });
                 var aHits = [];
                 CLAIMS.forEach(function (re) {
                     var m = sText.match(re);

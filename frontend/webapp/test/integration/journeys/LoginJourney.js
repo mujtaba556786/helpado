@@ -2,8 +2,10 @@ sap.ui.define([
     "sap/ui/test/opaQunit",
     "sap/ui/test/Opa5",
     "sap/ui/test/actions/Press",
+    "sap/ui/qunit/QUnitUtils",
+    "sap/ui/events/KeyCodes",
     "helphub/test/mockserver/MockServer"
-], function (opaTest, Opa5, Press, MockServer) {
+], function (opaTest, Opa5, Press, QUtils, KeyCodes, MockServer) {
     "use strict";
 
     var VIEW = "helphub.view.Login";
@@ -91,6 +93,8 @@ sap.ui.define([
             success: function (oAvatar) {
                 Opa5.assert.ok(/img\/logo\.png(\?.*)?$/.test(oAvatar.getSrc()),
                     "Logo resolves to img/logo.png (got " + oAvatar.getSrc() + ")");
+                Opa5.assert.strictEqual(getComputedStyle(oAvatar.getDomRef()).backgroundColor, "rgba(0, 0, 0, 0)",
+                    "No coloured corners behind the round logo");
             },
             errorMessage: "Brand logo is not rendered on the login page"
         });
@@ -148,7 +152,7 @@ sap.ui.define([
     // ── Terms after signing in ───────────────────────────────────────────────
     // The sign-in dropped the accepted version, so everyone who had accepted the
     // terms was told "Terms Updated" at every sign-in.
-    function signIn(Given, When, sTermsVersion) {
+    function signIn(Given, When, sTermsVersion, bEnter) {
         MockServer.override("/api/auth/send-magic-link", function () {
             return MockServer.respond({ success: true, directLogin: true, accessToken: "t", refreshToken: "r", user: {
                 id: "U_TEST_001", name: "Test User", email: "test@example.org",
@@ -157,6 +161,12 @@ sap.ui.define([
         });
         Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
         When.waitFor({ id: "emailInput", viewName: VIEW, success: function (o) { o.setValue("test@example.org"); }, errorMessage: "No email field" });
+        if (bEnter) {
+            When.waitFor({ id: "emailInput", viewName: VIEW, success: function (o) {
+                o.focus(); QUtils.triggerKeydown(o.getFocusDomRef(), KeyCodes.ENTER);
+            } });
+            return;
+        }
         When.waitFor({ id: "signInButton", viewName: VIEW, actions: new Press(), errorMessage: "No sign-in button" });
     }
     function termsOpen() {
@@ -177,6 +187,13 @@ sap.ui.define([
             success: function () { Opa5.assert.notOk(termsOpen(), "Terms that were accepted are not asked for again"); },
             errorMessage: "The dashboard did not open"
         });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("The Enter key signs in like the button", function (Given, When, Then) {
+        signIn(Given, When, "1.0", true);
+        Then.waitFor({ id: "dashboardPage", viewName: "helphub.view.Dashboard",
+            success: function () { Opa5.assert.ok(true, "Signed in with Enter"); }, errorMessage: "Enter did nothing" });
         Then.iTeardownMyUIComponent();
     });
 
