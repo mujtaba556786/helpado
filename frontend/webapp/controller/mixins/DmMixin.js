@@ -4,8 +4,9 @@ sap.ui.define([
     "helphub/model/RelativeTime",
     "sap/ui/Device",
     "helphub/model/PersonName",
-    "helphub/model/KeyboardFit"
-], function (MessageToast, Config, RelativeTime, Device, PersonName, KeyboardFit) {
+    "helphub/model/KeyboardFit",
+    "helphub/model/ChatMessages"
+], function (MessageToast, Config, RelativeTime, Device, PersonName, KeyboardFit, ChatMessages) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -175,8 +176,9 @@ sap.ui.define([
                     .then(function (oData) {
                         // A slow answer must not land in the chat opened since.
                         if (!oData.success || that._currentConvoId !== sConvoId) return;
-                        var iPrev = (that._dmMessages || []).length;
-                        that._dmMessages = oData.messages;
+                        var aShown = that._dmMessages || [];
+                        var iPrev = aShown.filter(function (m) { return !m.sending; }).length;
+                        that._dmMessages = ChatMessages.merge(aShown, oData.messages);
                         that._setDmMessages();
                         if (oData.messages.length > iPrev) {
                             fetch(API_BASE + "/api/messages/" + encodeURIComponent(sConvoId) + "/read", {
@@ -299,15 +301,25 @@ sap.ui.define([
             oInput.setValue("");
 
             if (!this._dmMessages) { this._dmMessages = []; }
-            this._dmMessages.push({
+            var oSent = {
                 sender_id: sUserId,
                 content: sText,
                 is_read: 0,
-                created_at: new Date().toISOString()
-            });
+                created_at: new Date().toISOString(),
+                sending: true   // until the server lists it, see ChatMessages.js
+            };
+            this._dmMessages.push(oSent);
             this._setDmMessages();
 
             var that = this;
+            // Not sent: it must not look sent. The text goes back, to be sent again.
+            var fnFailed = function (sKey) {
+                MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey));
+                if (that._currentConvoId !== sConvoId) return;
+                that._dmMessages = that._dmMessages.filter(function (m) { return m !== oSent; });
+                that._setDmMessages();
+                if (!oInput.getValue() && !oModel.getProperty("/dmEditing")) { oInput.setValue(sText); }
+            };
             fetch(API_BASE + "/api/messages", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -319,13 +331,14 @@ sap.ui.define([
             })
                 .then(function (r) { return r.json(); })
                 .then(function (oData) {
-                    if (!oData.success) {
-                        MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmSendFailed"));
-                    } else if (oModel.getProperty("/dmPaneOpen")) {
+                    if (!oData.success) { fnFailed("dmSendFailed"); return; }
+                    oSent.id = oData.messageId;
+                    if (that._currentConvoId === sConvoId) { that._setDmMessages(); }   // it can be edited and deleted now
+                    if (oModel.getProperty("/dmPaneOpen")) {
                         that._loadConversations();   // new preview and order in the list beside it
                     }
                 })
-                .catch(function () { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
+                .catch(function () { fnFailed("errNoServer"); });
         },
 
         // ── Own-message menu: Bearbeiten / Löschen ───────────────────────────

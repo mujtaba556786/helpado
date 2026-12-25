@@ -13,7 +13,7 @@
             <VBox/>
             <VBox width="90%" class="loginCard maxWidth400">
                 <VBox alignItems="Center" class="sapUiMediumMargin">
-                    <Avatar id="brandLogo" displaySize="XL" displayShape="Square" imageFitType="Contain"
+                    <Avatar id="brandLogo" displaySize="XL" displayShape="Square" imageFitType="Contain" backgroundColor="Transparent"
                         class="sapUiSmallMarginBottom" src="{appData>/logoUrl}" tooltip="{i18n>appTitle}"/>
                     <Title text="{i18n>loginTitle}" level="H1" class="sapUiTinyMarginBottom"/>
                     <Text id="brandSubtitle" text="{i18n>loginNeighborhoodNetwork}" width="100%"
@@ -32,7 +32,7 @@
                 <!-- Step 1: Enter Email — hidden while processing magic link -->
                 <VBox id="stepEmail" class="sapUiMediumMargin" visible="{= !${appData>/magicLinkProcessing} }">
                     <Label text="{i18n>loginEmailLabel}"/>
-                    <Input id="emailInput" type="Email" placeholder="{i18n>loginEmailPlaceholder}" class="sapUiSmallMarginBottom"/>
+                    <Input id="emailInput" type="Email" placeholder="{i18n>loginEmailPlaceholder}" submit="onSendMagicLink" class="sapUiSmallMarginBottom"/>
                     <Button id="signInButton" text="{i18n>loginSendLink}" type="Emphasized" width="100%" press="onSendMagicLink"/>
                 </VBox>
 

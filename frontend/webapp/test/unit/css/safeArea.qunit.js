@@ -76,4 +76,17 @@ sap.ui.define([], function () {
             done();
         });
     });
+
+    QUnit.test("buttons at the bottom stay above the iPhone's home bar, on a filled background", function (assert) {
+        return fetch("../../css/style.css").then(function (r) { return r.text(); }).then(function (sRaw) {
+            var aRules = rulesMentioning(stripComments(sRaw), "safe-area-inset-bottom");
+            function rule(s) { return (aRules.filter(function (o) { return o.selectors.indexOf(s) >= 0; })[0] || { body: "" }).body; }
+            var sDialog = rule(".sapMDialog.sapMDialogStretched > .sapMDialogFooter");
+            assert.ok(/padding-bottom/.test(sDialog), "every full-screen dialog, not only some");
+            assert.ok(/height:\s*auto/.test(sDialog), "the bar grows by it");
+            assert.ok(/background:\s*var\(--sapPageFooter_Background, #fff\)/.test(sDialog), "no strip of the page behind");
+            assert.ok(/height:\s*calc\(2\.75rem \+ env/.test(rule(".hhFormFooter.sapMTB")), "Save bar of the profile");
+            assert.ok(/bottom:\s*calc\(2\.75rem \+ env/.test(rule('.sapMNav > .sapMPage[id$="editPage"] > section')), "the form ends above it");
+        });
+    });
 });

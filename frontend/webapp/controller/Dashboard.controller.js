@@ -711,6 +711,7 @@ sap.ui.define([
 
             this._oProfileBefore = this._profileForm();
             this.byId("navContainer").to(this.byId("editPage"));
+            this.byId("editPage").scrollTo(0);   // the page keeps the position of the last visit
         },
 
         _aProfileKeys: ["name", "phone", "languages", "bio", "serviceCategories", "rate", "years", "availability", "availabilityFlags", "acceptsBookings", "address"],
