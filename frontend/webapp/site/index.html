@@ -3,9 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Hilfe von Nachbarn – in deiner Sprache, kostenlos. Putzhilfe, Babysitter, Einkaufen, Nachhilfe und mehr.">
+    <meta name="description" content="Hilfe von nebenan für Garten, Haushalt, Einkauf und mehr. Sieh, wer in deiner Nähe helfen kann, mit Preis vor der Buchung. Derzeit ohne Gebühren.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Helpado – Hilfe von nebenan">
+    <meta property="og:description" content="Sieh, wer in deiner Nähe helfen kann, mit Preis vor der Buchung.">
+    <meta property="og:image" content="__APP_URL__/site/img/share.jpg">
+    <meta property="og:url" content="__APP_URL__/">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="__APP_URL__/">
+    <script>
+      // Two cases the server cannot see, both meant for the app:
+      // - the session cookie is SameSite=Strict, so it is missing from the
+      //   request when a signed-in person follows a link from another site;
+      // - the part after # (an open place inside the app) is never sent.
+      // /welcome stays the landing page for everyone.
+      if (location.pathname === '/' && /(^|; )helpado_csrf=[^;]/.test(document.cookie) ||
+          /^#\/?(dashboard|&)/.test(location.hash)) {
+        location.replace('/index.html' + location.hash);
+      }
+    </script>
     <link rel="icon" href="/img/favicon.png" type="image/png">
-    <title>Helpado – Hilfe von Nachbarn</title>
+    <title>Helpado – Hilfe von nebenan</title>
     <style>
       :root {
         --ground: #f9fcf5;
@@ -13,9 +31,9 @@
         --ink: #131e29;
         --ink-2: #556b82;
         --line: #d9d9d9;
-        --green: #2F855A;
+        --green: #1c7449;
         --green-deep: #1C7449;
-        --brand: #5dbf8a;
+        --brand: #1c7449; --on-brand: #FFFFFF;
         --leaf: #10B981;
         --mint: #E6F4EC;
         --mint-2: #D3EBDC;
@@ -26,19 +44,20 @@
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
           --ground: #0F1A15; --paper: #16241D; --ink: #EAF3EE; --ink-2: #A9BDB3;
-          --line: #23362C; --green: #7ED3A6; --green-deep: #5FC08F; --brand: #5dbf8a; --leaf: #34D399;
+          --line: #23362C; --green: #7ED3A6; --green-deep: #5FC08F; --brand: #5dbf8a; --on-brand: #131e29; --leaf: #34D399;
           --mint: #1B3328; --mint-2: #224031; --on-green: #0F1A15;
           --shadow: 0 10px 30px rgba(0,0,0,.35);
         }
       }
       :root[data-theme="dark"] {
         --ground: #0F1A15; --paper: #16241D; --ink: #EAF3EE; --ink-2: #A9BDB3;
-        --line: #23362C; --green: #7ED3A6; --green-deep: #5FC08F; --brand: #5dbf8a; --leaf: #34D399;
+        --line: #23362C; --green: #7ED3A6; --green-deep: #5FC08F; --brand: #5dbf8a; --on-brand: #131e29; --leaf: #34D399;
         --mint: #1B3328; --mint-2: #224031; --on-green: #0F1A15;
         --shadow: 0 10px 30px rgba(0,0,0,.35);
       }
     
       * { box-sizing: border-box; }
+      img { max-width: 100%; height: auto; }
       body {
         margin: 0; background: var(--ground); color: var(--ink);
         font-family: "72", "72full", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -66,31 +85,64 @@
       .brand img { width: 34px; height: 34px; border-radius: 9px; flex: none; }
       .brand b { font-family: "72", "72full", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 1.35rem; color: var(--green); letter-spacing: 0; }
       .langs { display: flex; gap: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-      .langs button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-weight: 700; font-size: .8rem; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
-      .langs button[aria-pressed="true"] { background: var(--brand); color: #131e29; }
+      .langs button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-weight: 700; font-size: .85rem; min-width: 44px; min-height: 40px; padding: 6px 8px; border-radius: 999px; cursor: pointer; }
+      .langs button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
       .langs button:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
     
-      .hero { padding-block: 44px 0; overflow: hidden; }
-      .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: end; }
-      .hero-copy { padding-bottom: 40px; display: grid; gap: 20px; }
-      .lede { font-size: 1.15rem; color: var(--ink-2); max-width: 34ch; }
+      .hero { padding-block: 40px 56px; }
+      .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+      .hero-copy { display: grid; gap: 20px; }
+      .lede { font-size: 1.15rem; color: var(--ink-2); max-width: 44ch; }
       .rtl .lede { max-width: none; }
       .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
       .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 22px; border-radius: .5rem; font-weight: 700; text-decoration: none; font-size: 1rem; border: 1px solid transparent; transition: transform .12s ease, background .15s ease; }
       .btn:active { transform: translateY(1px); }
       .btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-      .btn-primary { background: var(--brand); color: #131e29; border-color: var(--brand); }
-      .btn-primary:hover { background: #4bb87d; border-color: #4bb87d; }
+      .btn-primary { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+      .btn-primary:hover { filter: brightness(.92); }
       .btn-secondary { background: var(--paper); color: var(--ink); border-color: var(--brand); }
       .btn-secondary:hover { background: var(--mint); }
       .proofs { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .92rem; color: var(--ink-2); }
       .proofs span::before { content: "✓"; color: var(--leaf); font-weight: 700; margin-inline-end: 6px; }
-      .hero-art { display: flex; justify-content: center; align-items: flex-end; }
-      /* A phone frame drawn in CSS around a real screenshot of the Find Help tab:
-         a screenshot settles "is this real?" faster than any illustration. */
-      .phone { width: min(300px, 78vw); aspect-ratio: 390 / 780; border-radius: 34px; border: 9px solid #131e29; background: #131e29; box-shadow: 0 24px 60px rgba(19,30,41,.22); overflow: hidden; margin-bottom: -60px; }
-      .phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 25px; }
-    
+      /* The finished garden, with a real helper card from the app laid over it. */
+      .photo { margin: 0; }
+      .photo .frame { position: relative; }
+      .photo .frame > img { display: block; width: 100%; aspect-ratio: 1080 / 1180; object-fit: cover; object-position: top; border-radius: 24px; background: var(--mint); }
+      .photo .peek { position: absolute; inset-inline-start: 20px; inset-inline-end: 72px; bottom: -18px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(19,30,41,.28); aspect-ratio: 402 / 188; background: #f9fcf5; }
+      .photo .peek img { display: block; width: 100%; }
+      .note { color: var(--ink-2); font-size: .8rem; }
+      .photo figcaption { margin-top: 28px; }
+
+      .daily { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      .daily div { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 20px; font-weight: 700; display: grid; gap: 14px; align-content: start; }
+      .daily i { width: 56px; height: 56px; border-radius: 50%; background: #e3f3ea; display: grid; place-items: center; }
+      .daily i img { width: 32px; height: 32px; }
+      .answer { margin-top: 24px; font-size: 1.15rem; font-weight: 700; color: var(--green); }
+
+      .tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 24px; }
+      .tabs button { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; padding: 10px 18px; min-height: 44px; border-radius: 9px; cursor: pointer; }
+      .tabs button[aria-selected="true"] { background: var(--brand); color: var(--on-brand); }
+      .tabs button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+      .why { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
+      .why[hidden] { display: none; }
+      .why article { grid-column: span 2; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+      .why article:nth-child(-n+2) { grid-column: span 3; }
+      .why .shot { background: #f9fcf5; border-bottom: 1px solid var(--line); overflow: hidden; aspect-ratio: 402 / 250; }
+      .why article:nth-child(-n+2) .shot { aspect-ratio: 402 / 210; padding-inline: 12%; }
+      .why .shot img { display: block; width: 100%; aspect-ratio: 402 / 290; }
+      .why .zero { display: grid; place-content: center; justify-items: center; color: #1c7449; font-weight: 700; background: #e3f3ea; }
+      .why .zero b { font-size: 4rem; line-height: 1.1; }
+      .why .txt { padding: 20px; display: grid; gap: 6px; }
+      .why .txt h3 { line-height: 1.25; }
+      .why .txt h3 span { color: var(--green); margin-inline-end: 8px; }
+      .why .txt p { color: var(--ink-2); }
+      .why-foot { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+
+      .faq { display: grid; gap: 10px; max-width: 820px; }
+      .faq details { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+      .faq summary { cursor: pointer; font-weight: 700; padding: 16px 20px; min-height: 48px; border-radius: 14px; }
+      .faq p { padding: 0 20px 18px; color: var(--ink-2); }
+
       section { padding-block: 56px; }
       section + section { border-top: 1px solid var(--line); }
       .sec-head { display: grid; gap: 8px; margin-bottom: 28px; max-width: 60ch; }
@@ -99,13 +151,14 @@
     
       .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
       .step { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 10px; align-content: start; }
-      .step::before { counter-increment: step; content: counter(step); font-family: "72", "72full", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 1.6rem; color: var(--leaf); }
+      .step::before { counter-increment: step; content: counter(step); font-family: "72", "72full", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 1.6rem; color: var(--green); }
       .step p { color: var(--ink-2); font-size: .97rem; }
     
-      .cats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .cat span { min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
       @media (min-width: 640px)  { .cats { grid-template-columns: repeat(3, 1fr); } }
       @media (min-width: 1000px) { .cats { grid-template-columns: repeat(4, 1fr); } }
-      .cat { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--ink); border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.07); padding: 12px 14px; font-weight: 600; font-size: .95rem; }
+      .cat { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; font-weight: 600; font-size: .95rem; }
       .cat i { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--mint); display: grid; place-items: center; font-style: normal; color: var(--leaf); }
       .cat i svg { width: 20px; height: 20px; }
     
@@ -120,30 +173,43 @@
       .honest { background: var(--mint); border-radius: 18px; padding: 22px; display: grid; gap: 12px; justify-items: start; }
       .honest p { color: var(--ink); }
     
-      .helpers { background: var(--green); color: var(--on-green); border-radius: 24px; padding: clamp(24px, 4vw, 44px); display: grid; grid-template-columns: 1.2fr .8fr; gap: 24px; align-items: center; }
-      .helpers h2, .helpers .eyebrow { color: var(--on-green); }
-      .helpers p { color: var(--on-green); opacity: .85; }
-      .helpers .btn-primary { background: var(--brand); color: #131e29; border-color: var(--brand); }
-      .helpers .btn-primary:hover { background: var(--mint); }
-      .helpers ul { margin: 0; padding: 0; display: grid; gap: 8px; }
-      .helpers li { list-style: none; display: flex; gap: 10px; }
-      .helpers li::before { content: "•"; color: var(--mint-2); font-weight: 700; }
-    
+      .last { background: #1c7449; color: #fff; border-radius: 24px; padding: clamp(24px, 4vw, 48px); display: grid; gap: 20px; justify-items: start; }
+      .last .btn-primary { background: #fff; color: #1c7449; border-color: #fff; }
+      .last .btn-secondary { background: transparent; color: #fff; border-color: #fff; }
+      .last .btn-secondary:hover { background: rgba(255,255,255,.14); }
+      .last .btn:focus-visible, .last a:focus-visible { outline-color: #fff; }
+
       .stores { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-      .store { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: var(--ground); text-decoration: none; padding: 10px 16px; border-radius: .5rem; font-weight: 700; min-height: 48px; line-height: 1.15; }
+      .store { display: inline-flex; align-items: center; gap: 10px; background: #131e29; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: .5rem; font-weight: 700; min-height: 48px; line-height: 1.15; }
       .store small { display: block; font-weight: 500; font-size: .7rem; opacity: .8; }
-      .store.soon { opacity: .5; pointer-events: none; }
+      .store.soon { cursor: default; }
     
       footer { padding-block: 32px 48px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: .9rem; }
       footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
       footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
-      footer a { color: var(--ink-2); }
+      footer a { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; }
     
       @media (max-width: 760px) {
-        .hero .wrap { grid-template-columns: 1fr; }
-        .hero-copy { padding-bottom: 8px; }
-        .steps, .safety, .helpers { grid-template-columns: 1fr; }
-        .langs button { padding: 6px 8px; }
+        .hero { padding-block: 28px 40px; }
+        .hero .wrap { grid-template-columns: 1fr; gap: 28px; }
+        .steps, .safety, .why { grid-template-columns: 1fr; }
+        .why article, .why article:nth-child(-n+2) { grid-column: auto; }
+        .why article:nth-child(-n+2) .shot { aspect-ratio: 402 / 250; padding-inline: 0; }
+        .daily { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; hyphens: auto; }
+        .daily div { padding: 16px; }
+        .tabs { display: flex; }
+        .tabs button { flex: 1; padding: 10px 8px; }
+        .ctas .btn { flex: 1 1 100%; }
+        .cat { gap: 8px; padding: 10px; font-size: .88rem; }
+        .cat i { width: 34px; height: 34px; }
+        section { padding-block: 44px; }
+        .langs button { min-width: 38px; padding: 6px 4px; }
+        .brand b { font-size: 1.15rem; }
+      }
+      @media (max-width: 360px) {
+        .wrap { padding-inline: 16px; }
+        .langs button { min-width: 34px; }
+        .brand { gap: 6px; }
       }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
@@ -170,22 +236,65 @@
     <div class="wrap">
       <div class="hero-copy">
         <span class="eyebrow" data-t="kicker">Nachbarschaftshilfe</span>
-        <h1 data-t="h1">Hilfe von Nachbarn. In deiner Sprache. Kostenlos.</h1>
-        <p class="lede" data-t="lede">Putzhilfe, Babysitter, Einkaufen, Nachhilfe – von Menschen aus deinem Kiez, die Deutsch, Türkisch, Arabisch oder Englisch sprechen. Kein Abo, keine Vermittlungsgebühr.</p>
+        <h1 data-t="h1">Musst du alles allein schaffen? Hilfe gibt es oft nebenan.</h1>
+        <p class="lede" data-t="lede">Garten, Putzen, Einkaufen, Nachhilfe: Auf Helpado siehst du, wer in deiner Nähe helfen kann und was es kostet, bevor du buchst.</p>
         <div class="ctas">
-          <a class="btn btn-primary" id="cta-need" href="__APP_URL__/" data-t="ctaNeed">Ich brauche Hilfe</a>
-          <a class="btn btn-secondary" id="cta-help" href="__APP_URL__/" data-t="ctaHelp">Ich möchte helfen</a>
+          <a class="btn btn-primary" id="cta-need" href="__APP_URL__/index.html" data-t="ctaNeed">Ich brauche Hilfe</a>
+          <a class="btn btn-secondary" id="cta-help" href="__APP_URL__/index.html" data-t="ctaHelp">Ich möchte helfen</a>
         </div>
         <div class="proofs">
-          <span data-t="proof1">Kostenlos anschreiben – kein Abo</span>
-          <span data-t="proof2">Bewertungen nur von echten Buchungen</span>
-          <span data-t="proof3">App in 4 Sprachen</span>
+          <span data-t="proof1">Derzeit ohne Gebühren</span>
+          <span data-t="proof2">Bewertungen nur nach echten Buchungen</span>
+          <span data-t="proof3">Deutsch, Türkisch, Arabisch, Englisch</span>
         </div>
       </div>
-      <div class="hero-art">
-        <div class="phone" aria-hidden="true">
-          <img src="/site/img/app-find-help.png" width="390" height="780" alt="" loading="eager" decoding="async">
+      <figure class="photo">
+        <div class="frame">
+        <img src="/site/img/garden.webp" srcset="/site/img/garden-s.webp 640w, /site/img/garden.webp 1080w" sizes="(max-width: 760px) 92vw, 520px" width="1080" height="1290" alt="Zwei Menschen in einem gepflegten Garten" data-alt="photoAlt" fetchpriority="high">
+        <div class="peek" aria-hidden="true"><img data-shot="rates" src="/site/img/rates-de.webp" width="804" height="580" alt=""></div>
         </div>
+        <figcaption class="note" data-t="photoNote">Bild mit KI erstellt · App-Ansicht mit Beispieldaten</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="daily">
+    <div class="wrap">
+      <div class="sec-head"><h2 data-t="dH">Kennst du das?</h2></div>
+      <div class="daily">
+        <div><i><img src="/img/gardening.svg" alt=""></i><span data-t="d1">Der Garten wächst zu.</span></div>
+        <div><i><img src="/img/cleaning.svg" alt=""></i><span data-t="d2">Die Wohnung braucht einen Großputz.</span></div>
+        <div><i><img src="/img/groceries.svg" alt=""></i><span data-t="d3">Oma braucht Hilfe beim Einkaufen.</span></div>
+        <div><i><img src="/img/pet.svg" alt=""></i><span data-t="d4">Wer kümmert sich im Urlaub um den Hund?</span></div>
+      </div>
+      <p class="answer" data-t="dA">Und du kennst niemanden, der gerade Zeit hat? Dafür gibt es Helpado.</p>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="sec-head"><h2 data-t="wH">5 gute Gründe für Helpado</h2></div>
+      <div class="tabs" role="tablist" aria-label="Für wen?" data-label="wTabs">
+        <button type="button" role="tab" id="tab-need" aria-controls="why-need" aria-selected="true" data-t="tabNeed">Ich brauche Hilfe</button>
+        <button type="button" role="tab" id="tab-help" aria-controls="why-help" aria-selected="false" tabindex="-1" data-t="tabHelp">Ich möchte helfen</button>
+      </div>
+      <div class="why" id="why-need" role="tabpanel" aria-labelledby="tab-need">
+        <article><div class="shot"><img data-shot="map" src="/site/img/map-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>1</span><b data-t="c1h">Hilfe ganz in deiner Nähe</b></h3><p data-t="c1p">Sieh auf der Karte, wer bei dir helfen kann.</p></div></article>
+        <article><div class="shot"><img data-shot="rates" src="/site/img/rates-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>2</span><b data-t="c2h">Den Preis kennst du vorher</b></h3><p data-t="c2p">Der Stundensatz steht direkt im Profil.</p></div></article>
+        <article><div class="shot"><img data-shot="chat" src="/site/img/chat-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>3</span><b data-t="c3h">Erst schreiben, dann buchen</b></h3><p data-t="c3p">Klär alle Fragen im Chat, bevor es losgeht.</p></div></article>
+        <article><div class="shot"><img data-shot="dates" src="/site/img/dates-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>4</span><b data-t="c4h">Alle Termine im Blick</b></h3><p data-t="c4p">Nachricht schreiben oder absagen, direkt in der App.</p></div></article>
+        <article><div class="shot zero"><b>0 €</b><span data-t="fee">Helpado-Gebühr</span></div><div class="txt"><h3><span>5</span><b data-t="c5h">Derzeit ohne Gebühren</b></h3><p data-t="c5p">Du bezahlst nur deine Hilfe, und zwar direkt.</p></div></article>
+      </div>
+      <div class="why" id="why-help" role="tabpanel" aria-labelledby="tab-help" hidden>
+        <article><div class="shot"><img data-shot="task" src="/site/img/task-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>1</span><b data-t="h1h">Such dir deine Aufgaben aus</b></h3><p data-t="h1p">Sieh, was in deiner Nähe gebraucht wird.</p></div></article>
+        <article><div class="shot"><img data-shot="price" src="/site/img/price-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>2</span><b data-t="h2h">Du bestimmst deinen Preis</b></h3><p data-t="h2p">Deinen Stundensatz trägst du selbst ein.</p></div></article>
+        <article><div class="shot"><img data-shot="time" src="/site/img/time-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>3</span><b data-t="h3h">Du entscheidest, wann</b></h3><p data-t="h3p">Wähl deine Zeiten. Pause geht jederzeit.</p></div></article>
+        <article><div class="shot"><img data-shot="hchat" src="/site/img/hchat-de.webp" width="804" height="580" alt="" loading="lazy" decoding="async"></div><div class="txt"><h3><span>4</span><b data-t="h4h">Sprich alles direkt ab</b></h3><p data-t="h4p">Klär im Chat, was zu tun ist.</p></div></article>
+        <article><div class="shot zero"><b>0 €</b><span data-t="fee">Helpado-Gebühr</span></div><div class="txt"><h3><span>5</span><b data-t="h5h">Derzeit ohne Gebühren</b></h3><p data-t="h5p">Von deinem Verdienst geht nichts an Helpado.</p></div></article>
+      </div>
+      <div class="why-foot">
+        <a class="btn btn-primary" id="why-cta" href="__APP_URL__/index.html"></a>
+        <span class="note" data-t="shotNote">App-Ansichten mit Beispieldaten</span>
       </div>
     </div>
   </section>
@@ -194,12 +303,12 @@
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow" data-t="howKicker">So funktioniert es</span>
-        <h2 data-t="howH2">Drei Schritte, keine Warteschleife</h2>
+        <h2 data-t="howH2">In drei Schritten zur Hilfe</h2>
       </div>
       <div class="steps">
-        <div class="step"><h3 data-t="s1h">Kategorie wählen</h3><p data-t="s1p">Wähle, was du brauchst, und sieh Helfer:innen in deiner Nähe auf der Karte – mit Sprachen, Stundensatz und Bewertungen.</p></div>
-        <div class="step"><h3 data-t="s2h">Direkt schreiben</h3><p data-t="s2p">Chatte in der App, ohne Abo und ohne Handynummer preiszugeben. Preis und Zeit werden im Chat festgehalten.</p></div>
-        <div class="step"><h3 data-t="s3h">Buchen und bewerten</h3><p data-t="s3p">Nach der Hilfe bewertet ihr euch gegenseitig. Nur wer wirklich gebucht hat, kann bewerten.</p></div>
+        <div class="step"><h3 data-t="s1h">Kategorie wählen</h3><p data-t="s1p">Wähl, was du brauchst. Du siehst Helfer:innen in deiner Nähe, mit Sprachen, Stundensatz und Bewertungen.</p></div>
+        <div class="step"><h3 data-t="s2h">Direkt schreiben</h3><p data-t="s2p">Klärt im Chat, was zu tun ist und wann es passt. Deine Handynummer musst du dafür nicht hergeben.</p></div>
+        <div class="step"><h3 data-t="s3h">Buchen und bewerten</h3><p data-t="s3p">Frag einen Termin an. Nach der Hilfe kannst du eine Bewertung schreiben, aber nur mit einer echten Buchung.</p></div>
       </div>
     </div>
   </section>
@@ -208,7 +317,7 @@
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow" data-t="catKicker">Wobei Nachbarn helfen</span>
-        <h2 data-t="catH2">Alltag, nicht Agentur</h2>
+        <h2 data-t="catH2">Für alles, was im Alltag anfällt</h2>
       </div>
       <div class="cats" id="cats"></div>
     </div>
@@ -219,57 +328,52 @@
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow" data-t="safKicker">Sicherheit</span>
-        <h2 data-t="safH2">Ehrlich: Wir prüfen keine Ausweise. So bleibst du trotzdem sicher.</h2>
+        <h2 data-t="safH2">Ehrlich: Wir prüfen keine Ausweise. Darauf kannst du selbst achten.</h2>
       </div>
       <div class="safety">
         <ul class="safety-list">
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg></span><div><b data-t="sf1h">Erst chatten, dann treffen</b><small data-t="sf1p">Alles in der App, deine Nummer bleibt privat. Kurzer Videoanruf vor dem ersten Termin.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z"/></svg></span><div><b data-t="sf2h">Bewertungen, die stimmen</b><small data-t="sf2p">Nur wer eine Buchung abgeschlossen hat, kann bewerten. Keine gekauften Sterne.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg></span><div><b data-t="sf3h">Führungszeugnis bei Kinderbetreuung</b><small data-t="sf3p">Bitte vor der ersten Buchung um ein erweitertes Führungszeugnis. Helfer:innen haben zugestimmt, es zu zeigen.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span><div><b data-t="sf4h">Blockieren und melden</b><small data-t="sf4p">Ein Tipp im Profil oder Chat. Wir reagieren auf jede Meldung.</small></div></li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg></span><div><b data-t="sf1h">Erst chatten, dann treffen</b><small data-t="sf1p">Stell im Chat alle Fragen, bevor du jemanden zu dir einlädst.</small></div></li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z"/></svg></span><div><b data-t="sf2h">Bewertungen nach echten Buchungen</b><small data-t="sf2p">Nur wer eine Buchung abgeschlossen hat, kann bewerten.</small></div></li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg></span><div><b data-t="sf3h">Führungszeugnis bei Kinderbetreuung</b><small data-t="sf3p">Frag vor der ersten Buchung nach einem erweiterten Führungszeugnis. Wir selbst prüfen das nicht.</small></div></li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span><div><b data-t="sf4h">Blockieren und melden</b><small data-t="sf4p">Direkt im Profil oder im Chat. Wer blockiert ist, kann dir nicht mehr schreiben.</small></div></li>
         </ul>
         <div class="honest">
           <h3 data-t="hoH">Warum wir das so offen sagen</h3>
-          <p data-t="hoP1">Keine kostenlose Plattform in Deutschland überprüft Identitäten. Wer dir das Gegenteil verspricht, verspricht zu viel.</p>
-          <p data-t="hoP2">Was wir stattdessen tun: Bewertungen nur aus echten Buchungen, Chat in der App, Blockieren und Melden – und ein Guide, der dir sagt, worauf du achten solltest.</p>
+          <p data-t="hoP1">Du lässt vielleicht jemanden in deine Wohnung. Dann sollst du wissen, was wir prüfen und was nicht. Bestätigt wird nur die E-Mail-Adresse.</p>
+          <p data-t="hoP2">Was dir hilft: vorher schreiben, Bewertungen lesen, blockieren und melden. Und ein Guide, der dir sagt, worauf du achten kannst.</p>
           <a href="/sicherheit" class="btn btn-secondary" data-t="hoCta">Sicherheits-Guide lesen</a>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="helpers">
+  <section id="faq">
     <div class="wrap">
-      <div class="helpers">
-        <div>
-          <span class="eyebrow" data-t="hlKicker">Für Helfer:innen</span>
-          <h2 data-t="hlH2">Verdiene nebenbei – in deinem Kiez, in deiner Sprache</h2>
-          <p style="margin-top:12px" data-t="hlP">Du legst deinen Stundensatz fest. Keine Gebühren, keine Vermittlung. Kunden aus deiner Nachbarschaft schreiben dir direkt.</p>
-          <div class="ctas" style="margin-top:20px">
-            <a class="btn btn-primary" href="__APP_URL__/" data-t="hlCta">Profil in 2 Minuten anlegen</a>
-          </div>
-        </div>
-        <ul>
-          <li data-t="hl1">Profil auf Deutsch, Türkisch, Arabisch oder Englisch</li>
-          <li data-t="hl2">Du entscheidest, wen du annimmst und wann</li>
-          <li data-t="hl3">Bezahlung direkt mit dem Kunden – wir halten nichts ein</li>
-          <li data-t="hl4">Support per E-Mail in vier Sprachen</li>
-        </ul>
+      <div class="sec-head"><h2 data-t="faqH">Häufige Fragen</h2></div>
+      <div class="faq">
+        <details><summary data-t="q1">Was kostet Helpado?</summary><p data-t="a1">Derzeit nichts. Es gibt keine Gebühr, kein Abo und keine Provision. Du bezahlst nur die Hilfe, zum Stundensatz, der im Profil steht.</p></details>
+        <details><summary data-t="q2">Wie bezahle ich?</summary><p data-t="a2">Direkt an die Person, die dir hilft, zum Beispiel in bar. Helpado wickelt keine Zahlungen ab.</p></details>
+        <details><summary data-t="q3">Prüft ihr die Helfer:innen?</summary><p data-t="a3">Nein. Bestätigt wird nur die E-Mail-Adresse, keine Ausweise und keine Führungszeugnisse. Schreibt euch deshalb vorher und lies die Bewertungen. Der Sicherheits-Guide zeigt, worauf du achten kannst.</p></details>
+        <details><summary data-t="q4">Was ist, wenn ich absagen muss?</summary><p data-t="a4">Eine Buchung kannst du in der App unter „Kalender“ stornieren. Sag bitte so früh wie möglich Bescheid.</p></details>
+        <details><summary data-t="q5">Was, wenn gerade niemand passt?</summary><p data-t="a5">Stell eine Aufgabe ein, mit Tag und Budget. Dann können sich Menschen aus deiner Nähe bei dir melden.</p></details>
+        <details><summary data-t="q6">Jemand benimmt sich daneben. Was kann ich tun?</summary><p data-t="a6">Im Profil und im Chat kannst du die Person blockieren und melden.</p></details>
       </div>
     </div>
   </section>
 
   <section id="get">
     <div class="wrap">
-      <div class="sec-head">
-        <span class="eyebrow" data-t="getKicker">Jetzt starten</span>
-        <h2 data-t="getH2">Hol dir die App</h2>
-        <p data-t="getP">Wir starten Kiez für Kiez, damit auf der Karte wirklich Nachbarn sind – und nicht nur Punkte.</p>
-      </div>
-      <div class="stores">
-        <a class="store" href="__APP_URL__/"><span><small data-t="webSmall">Jetzt loslegen</small><span data-t="webBig">Helpado öffnen</span></span></a>
-        <a class="store soon" href="#get" aria-disabled="true"><span><small data-t="soon">Bald</small>Google Play</span></a>
-        <a class="store soon" href="#get" aria-disabled="true"><span><small data-t="soon2">Bald</small>App Store</span></a>
+      <div class="last">
+        <h2 data-t="endH">Schau, wer dir helfen kann.</h2>
+        <div class="ctas">
+          <a class="btn btn-primary" href="__APP_URL__/index.html" data-t="ctaNeed2">Ich brauche Hilfe</a>
+          <a class="btn btn-secondary" href="__APP_URL__/index.html" data-t="ctaHelp2">Ich möchte helfen</a>
+        </div>
+        <h3 data-t="getH2">Hol dir die App</h3>
+        <div class="stores">
+          <a class="store soon" aria-disabled="true"><span><small data-t="soon">Bald</small>Google Play</span></a>
+          <a class="store soon" aria-disabled="true"><span><small data-t="soon2">Bald</small>App Store</span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -279,7 +383,7 @@
   <div class="wrap">
     <span>© 2026 Helpado</span>
     <nav>
-      <a href="/legal/imprint.html">Impressum</a>
+      <a href="/legal/imprint.html" data-t="ftImprint">Impressum</a>
       <a href="/legal/privacy.html" data-t="ftPrivacy">Datenschutz</a>
       <a href="/legal/terms.html" data-t="ftTerms">Nutzungsbedingungen</a>
       <a href="mailto:mujtabaahmed556@gmail.com" data-t="ftContact">Kontakt</a>
@@ -300,7 +404,8 @@
     grocery:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
     cooking:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8"/><path d="M5 3v4a2 2 0 0 0 4 0V3"/><path d="M7 11v10"/><path d="M17 3c-2 1-3 4-3 7h3v11"/></svg>',
     moving:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4 9 4-9 4Z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/></svg>',
-    tutor:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M8 9h8M8 13h5"/></svg>'
+    tutor:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M8 9h8M8 13h5"/></svg>',
+    other:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>'
   };
   var CATS = [
     ['cleaning',  {de:'Reinigung', en:'Cleaning', tr:'Temizlik', ar:'تنظيف'}],
@@ -308,78 +413,300 @@
     ['senior',    {de:'Seniorenhilfe', en:'Senior support', tr:'Yaşlı desteği', ar:'مساعدة كبار السن'}],
     ['grocery',   {de:'Einkaufen', en:'Groceries', tr:'Alışveriş', ar:'تسوّق'}],
     ['tutor',     {de:'Nachhilfe', en:'Tutoring', tr:'Özel ders', ar:'دروس خصوصية'}],
-    ['tools',     {de:'Kleinreparaturen', en:'Small repairs', tr:'Küçük tamirler', ar:'إصلاحات صغيرة'}],
+    ['tools',     {de:'Heimwerker', en:'Handyman', tr:'Tamirci', ar:'أعمال يدوية'}],
     ['garden',    {de:'Gartenarbeit', en:'Gardening', tr:'Bahçe işleri', ar:'أعمال الحديقة'}],
-    ['pet',       {de:'Tierbetreuung', en:'Pet care', tr:'Evcil hayvan bakımı', ar:'رعاية الحيوانات'}],
+    ['pet',       {de:'Tierpflege', en:'Pet care', tr:'Evcil hayvan bakımı', ar:'رعاية الحيوانات'}],
     ['delivery',  {de:'Lieferungen & Botengänge', en:'Deliveries & errands', tr:'Teslimat ve ayak işleri', ar:'توصيل ومشاوير'}],
     ['cooking',   {de:'Kochen', en:'Cooking', tr:'Yemek', ar:'طبخ'}],
-    ['moving',    {de:'Umzugshilfe', en:'Moving help', tr:'Taşınma yardımı', ar:'مساعدة في النقل'}]
+    ['moving',    {de:'Umzug', en:'Moving', tr:'Taşınma', ar:'نقل أثاث'}],
+    ['other',     {de:'Sonstiges', en:'Other', tr:'Diğer', ar:'أخرى'}]
   ];
 
+  // German is read from the page itself, so it stays readable without JavaScript.
   var T = {
     de: {},
     en: {
-      kicker:'Neighbourhood help', h1:'Help from neighbours. In your language. Free.',
-      lede:'Cleaners, babysitters, grocery runs, tutoring — from people in your Kiez who speak German, Turkish, Arabic or English. No subscription, no agency fee.',
-      ctaNeed:'I need help', ctaHelp:'I want to help', proof1:'Message for free – no subscription', proof2:'Reviews only from real bookings', proof3:'App in 4 languages',
-      howKicker:'How it works', howH2:'Three steps, no waiting list',
-      s1h:'Pick a category', s1p:'Choose what you need and see helpers near you on the map — with languages, hourly rate and reviews.',
-      s2h:'Message directly', s2p:'Chat in the app without a subscription and without giving out your phone number. Price and time are recorded in the chat.',
-      s3h:'Book and review', s3p:'Afterwards you rate each other. Only people who actually booked can leave a review.',
-      catKicker:'What neighbours help with', catH2:'Everyday life, not an agency',
-      safKicker:'Safety', safH2:'Honestly: we don’t check IDs. Here is how you stay safe anyway.',
-      sf1h:'Chat first, then meet', sf1p:'Everything in the app, your number stays private. A short video call before the first visit.',
-      sf2h:'Reviews that are real', sf2p:'Only someone who completed a booking can review. No bought stars.',
-      sf3h:'Certificate of conduct for childcare', sf3p:'Ask for an extended Führungszeugnis before the first booking. Helpers have agreed to show it.',
-      sf4h:'Block and report', sf4p:'One tap in a profile or chat. We act on every report.',
-      hoH:'Why we say this so openly', hoP1:'No free platform in Germany verifies identities. Anyone promising you otherwise is promising too much.',
-      hoP2:'What we do instead: reviews only from real bookings, chat in the app, block and report — and a guide that tells you what to look for.', hoCta:'Read the safety guide',
-      hlKicker:'For helpers', hlH2:'Earn on the side — in your Kiez, in your language', hlP:'You set your hourly rate. No fees, no agency. Customers from your neighbourhood message you directly.',
-      hlCta:'Create a profile in 2 minutes', hl1:'Profile in German, Turkish, Arabic or English', hl2:'You decide whom you accept and when', hl3:'Paid directly by the customer — we keep nothing', hl4:'Email support in four languages',
-      getKicker:'Get started', getH2:'Get the app', getP:'We launch Kiez by Kiez so the map really shows neighbours — not just dots.', webSmall:'Get started', webBig:'Open Helpado', soon:'Soon', soon2:'Soon', ftPrivacy:'Privacy', ftTerms:'Terms', ftContact:'Contact'
+      kicker: "Neighbourhood help",
+      h1: "Doing it all on your own? Help is often next door.",
+      lede: "Garden, cleaning, groceries, tutoring: Helpado shows you who can help near you and what it costs before you book.",
+      ctaNeed: "I need help",
+      ctaHelp: "I want to help",
+      proof1: "Currently no fees",
+      proof2: "Reviews only after real bookings",
+      proof3: "German, Turkish, Arabic, English",
+      photoAlt: "Two people in a tidy garden",
+      photoNote: "Picture made with AI · App view with example data",
+      dH: "Sound familiar?",
+      d1: "The garden is getting out of hand.",
+      d2: "The flat needs a deep clean.",
+      d3: "Grandma needs help with the shopping.",
+      d4: "Who looks after the dog while you are away?",
+      dA: "And nobody you know has time right now? That is what Helpado is for.",
+      wH: "5 good reasons for Helpado",
+      wTabs: "Who is it for?",
+      tabNeed: "I need help",
+      tabHelp: "I want to help",
+      shotNote: "App views with example data",
+      fee: "Helpado fee",
+      c1h: "Help close to you",
+      c1p: "See on the map who can help near you.",
+      c2h: "You know the price first",
+      c2p: "The hourly rate is right there in the profile.",
+      c3h: "Message first, then book",
+      c3p: "Clear up every question in the chat before you start.",
+      c4h: "All your bookings in one place",
+      c4p: "Send a message or cancel, right in the app.",
+      c5h: "Currently no fees",
+      c5p: "You only pay the person who helps you, directly.",
+      h1h: "Pick your own tasks",
+      h1p: "See what people near you need.",
+      h2h: "You set your price",
+      h2p: "You enter your own hourly rate.",
+      h3h: "You decide when",
+      h3p: "Choose your times. Take a break whenever you like.",
+      h4h: "Agree everything directly",
+      h4p: "Use the chat to clear up what needs doing.",
+      h5h: "Currently no fees",
+      h5p: "Helpado takes nothing from what you earn.",
+      howKicker: "How it works",
+      howH2: "Three steps to getting help",
+      s1h: "Pick a category",
+      s1p: "Choose what you need. You see helpers near you, with languages, hourly rate and reviews.",
+      s2h: "Message directly",
+      s2p: "Use the chat to agree what needs doing and when. You do not have to give out your phone number.",
+      s3h: "Book and review",
+      s3p: "Ask for a date. Afterwards you can write a review, but only with a real booking.",
+      catKicker: "What neighbours help with",
+      catH2: "For everything daily life brings",
+      safKicker: "Safety",
+      safH2: "Honestly: we do not check IDs. Here is what you can look out for.",
+      sf1h: "Chat first, then meet",
+      sf1p: "Ask all your questions in the chat before you invite someone over.",
+      sf2h: "Reviews after real bookings",
+      sf2p: "Only someone who completed a booking can review.",
+      sf3h: "Certificate of conduct for childcare",
+      sf3p: "Ask for an extended certificate (Führungszeugnis) before the first booking. We do not check it ourselves.",
+      sf4h: "Block and report",
+      sf4p: "Right in the profile or the chat. Someone you block can no longer message you.",
+      hoH: "Why we say this so openly",
+      hoP1: "You may be letting someone into your home. Then you should know what we check and what we do not. Only the email address is confirmed.",
+      hoP2: "What helps you: message first, read reviews, block and report. And a guide that tells you what to look out for.",
+      hoCta: "Read the safety guide",
+      faqH: "Common questions",
+      q1: "What does Helpado cost?",
+      a1: "Nothing at the moment. There is no fee, no subscription and no commission. You only pay for the help, at the hourly rate shown in the profile.",
+      q2: "How do I pay?",
+      a2: "Directly to the person who helps you, for example in cash. Helpado does not handle payments.",
+      q3: "Do you check the helpers?",
+      a3: "No. Only the email address is confirmed, no IDs and no certificates of conduct. So message each other first and read the reviews. The safety guide shows what you can look out for.",
+      q4: "What if I have to cancel?",
+      a4: "You can cancel a booking in the app under “Calendar”. Please let the other person know as early as possible.",
+      q5: "What if nobody fits right now?",
+      a5: "Post a task with a day and a budget. People near you can then get in touch.",
+      q6: "Someone behaves badly. What can I do?",
+      a6: "You can block and report the person in their profile and in the chat.",
+      endH: "See who can help you.",
+      ctaNeed2: "I need help",
+      ctaHelp2: "I want to help",
+      getH2: "Get the app",
+      soon: "Soon",
+      soon2: "Soon",
+      ftImprint: "Imprint",
+      ftPrivacy: "Privacy",
+      ftTerms: "Terms",
+      ftContact: "Contact",
+      title: "Helpado – Help from next door"
     },
     tr: {
-      kicker:'Komşu yardımı', h1:'Komşulardan yardım. Kendi dilinde. Ücretsiz.',
-      lede:'Temizlik, çocuk bakımı, alışveriş, özel ders — mahallenden, Almanca, Türkçe, Arapça veya İngilizce konuşan insanlardan. Abonelik yok, aracı ücreti yok.',
-      ctaNeed:'Yardıma ihtiyacım var', ctaHelp:'Yardım etmek istiyorum', proof1:'Ücretsiz yaz – abonelik yok', proof2:'Yalnızca gerçek rezervasyonlardan değerlendirme', proof3:'Uygulama 4 dilde',
-      howKicker:'Nasıl çalışır', howH2:'Üç adım, bekleme yok',
-      s1h:'Kategori seç', s1p:'Neye ihtiyacın olduğunu seç, yakınındaki yardımcıları haritada gör — diller, saat ücreti ve değerlendirmelerle.',
-      s2h:'Doğrudan yaz', s2p:'Abonelik olmadan ve telefon numaranı vermeden uygulamada sohbet et. Fiyat ve saat sohbette kayıtlı kalır.',
-      s3h:'Rezerve et ve değerlendir', s3p:'Yardımdan sonra birbirinizi değerlendirirsiniz. Yalnızca gerçekten rezervasyon yapan değerlendirebilir.',
-      catKicker:'Komşular nelerde yardım eder', catH2:'Günlük hayat, ajans değil',
-      safKicker:'Güvenlik', safH2:'Dürüstçe: kimlik kontrol etmiyoruz. Yine de böyle güvende kalırsın.',
-      sf1h:'Önce yaz, sonra buluş', sf1p:'Her şey uygulamada, numaran gizli kalır. İlk buluşmadan önce kısa bir görüntülü arama.',
-      sf2h:'Gerçek değerlendirmeler', sf2p:'Sadece rezervasyonu tamamlayan değerlendirebilir. Satın alınmış yıldız yok.',
-      sf3h:'Çocuk bakımında sabıka kaydı', sf3p:'İlk rezervasyondan önce genişletilmiş Führungszeugnis iste. Yardımcılar göstermeyi kabul etti.',
-      sf4h:'Engelle ve bildir', sf4p:'Profilde veya sohbette tek dokunuş. Her bildirime bakıyoruz.',
-      hoH:'Bunu neden bu kadar açık söylüyoruz', hoP1:'Almanya’da hiçbir ücretsiz platform kimlik doğrulamaz. Aksini vaat eden fazla vaat ediyor.',
-      hoP2:'Bunun yerine yaptığımız: yalnızca gerçek rezervasyonlardan değerlendirme, uygulama içi sohbet, engelleme ve bildirme — ve nelere dikkat etmen gerektiğini anlatan bir rehber.', hoCta:'Güvenlik rehberini oku',
-      hlKicker:'Yardımcılar için', hlH2:'Ek gelir — mahallende, kendi dilinde', hlP:'Saat ücretini sen belirlersin. Ücret yok, aracı yok. Mahallendeki müşteriler sana doğrudan yazar.',
-      hlCta:'2 dakikada profil oluştur', hl1:'Almanca, Türkçe, Arapça veya İngilizce profil', hl2:'Kimi ve ne zaman kabul edeceğine sen karar verirsin', hl3:'Ödeme doğrudan müşteriden — biz hiçbir şey kesmiyoruz', hl4:'Dört dilde e-posta desteği',
-      getKicker:'Hemen başla', getH2:'Uygulamayı indir', getP:'Haritada gerçekten komşular olsun diye mahalle mahalle başlıyoruz — sadece noktalar değil.', webSmall:'Hemen başla', webBig:'Helpado’yu aç', soon:'Yakında', soon2:'Yakında', ftPrivacy:'Gizlilik', ftTerms:'Kullanım şartları', ftContact:'İletişim'
+      kicker: "Komşu yardımı",
+      h1: "Her şeyi tek başına mı yapıyorsun? Yardım çoğu zaman yan kapıda.",
+      lede: "Bahçe, temizlik, alışveriş, özel ders: Helpado’da yakınında kimin yardım edebileceğini ve ücretini rezervasyondan önce görürsün.",
+      ctaNeed: "Yardıma ihtiyacım var",
+      ctaHelp: "Yardım etmek istiyorum",
+      proof1: "Şu anda ücretsiz",
+      proof2: "Yalnızca gerçek rezervasyonlardan sonra değerlendirme",
+      proof3: "Almanca, Türkçe, Arapça, İngilizce",
+      photoAlt: "Bakımlı bir bahçede iki kişi",
+      photoNote: "Görsel yapay zekâ ile oluşturuldu · Örnek verilerle uygulama görünümü",
+      dH: "Tanıdık geliyor mu?",
+      d1: "Bahçeyi otlar bürüdü.",
+      d2: "Evin büyük bir temizliğe ihtiyacı var.",
+      d3: "Büyükannenin alışverişte yardıma ihtiyacı var.",
+      d4: "Tatildeyken köpeğe kim bakacak?",
+      dA: "Tanıdıklarından kimsenin vakti yok mu? Helpado bunun için var.",
+      wH: "Helpado için 5 iyi neden",
+      wTabs: "Kimin için?",
+      tabNeed: "Yardıma ihtiyacım var",
+      tabHelp: "Yardım etmek istiyorum",
+      shotNote: "Örnek verilerle uygulama görünümleri",
+      fee: "Helpado ücreti",
+      c1h: "Yardım hemen yakınında",
+      c1p: "Yakınında kimin yardım edebileceğini haritada gör.",
+      c2h: "Fiyatı önceden bilirsin",
+      c2p: "Saat ücreti doğrudan profilde yazar.",
+      c3h: "Önce yaz, sonra rezerve et",
+      c3p: "Başlamadan önce tüm soruları sohbette netleştir.",
+      c4h: "Tüm randevular bir arada",
+      c4p: "Mesaj yaz veya iptal et, doğrudan uygulamada.",
+      c5h: "Şu anda ücretsiz",
+      c5p: "Yalnızca sana yardım eden kişiye, doğrudan ödeme yaparsın.",
+      h1h: "Görevlerini kendin seç",
+      h1p: "Yakınında neye ihtiyaç olduğunu gör.",
+      h2h: "Fiyatını sen belirlersin",
+      h2p: "Saat ücretini kendin girersin.",
+      h3h: "Zamana sen karar verirsin",
+      h3p: "Saatlerini seç. İstediğin zaman ara ver.",
+      h4h: "Her şeyi doğrudan konuş",
+      h4p: "Ne yapılacağını sohbette netleştir.",
+      h5h: "Şu anda ücretsiz",
+      h5p: "Kazancından Helpado’ya hiçbir şey gitmez.",
+      howKicker: "Nasıl çalışır",
+      howH2: "Üç adımda yardım",
+      s1h: "Kategori seç",
+      s1p: "Neye ihtiyacın olduğunu seç. Yakınındaki yardımcıları dilleri, saat ücreti ve değerlendirmeleriyle görürsün.",
+      s2h: "Doğrudan yaz",
+      s2p: "Ne yapılacağını ve zamanını sohbette konuşun. Telefon numaranı vermen gerekmez.",
+      s3h: "Rezerve et ve değerlendir",
+      s3p: "Bir tarih iste. Yardımdan sonra değerlendirme yazabilirsin, ama yalnızca gerçek bir rezervasyonla.",
+      catKicker: "Komşular nelerde yardım eder",
+      catH2: "Günlük hayatta gereken her şey için",
+      safKicker: "Güvenlik",
+      safH2: "Dürüstçe: kimlik kontrol etmiyoruz. Şunlara kendin dikkat edebilirsin.",
+      sf1h: "Önce yaz, sonra buluş",
+      sf1p: "Birini evine davet etmeden önce tüm sorularını sohbette sor.",
+      sf2h: "Gerçek rezervasyonlardan sonra değerlendirme",
+      sf2p: "Yalnızca rezervasyonu tamamlayan kişi değerlendirebilir.",
+      sf3h: "Çocuk bakımında sabıka kaydı",
+      sf3p: "İlk rezervasyondan önce genişletilmiş sabıka kaydını (Führungszeugnis) sor. Bunu biz kontrol etmiyoruz.",
+      sf4h: "Engelle ve bildir",
+      sf4p: "Doğrudan profilde veya sohbette. Engellediğin kişi sana artık yazamaz.",
+      hoH: "Bunu neden bu kadar açık söylüyoruz",
+      hoP1: "Belki birini evine alacaksın. O zaman neyi kontrol ettiğimizi ve neyi etmediğimizi bilmelisin. Yalnızca e-posta adresi doğrulanır.",
+      hoP2: "Sana yardımcı olanlar: önce yazmak, değerlendirmeleri okumak, engellemek ve bildirmek. Bir de nelere dikkat edebileceğini anlatan rehber.",
+      hoCta: "Güvenlik rehberini oku",
+      faqH: "Sık sorulan sorular",
+      q1: "Helpado’nun ücreti ne kadar?",
+      a1: "Şu anda hiçbir ücret yok. Ücret, abonelik veya komisyon almıyoruz. Yalnızca yardım için, profilde yazan saat ücretini ödersin.",
+      q2: "Nasıl ödeme yaparım?",
+      a2: "Doğrudan sana yardım eden kişiye, örneğin nakit olarak. Helpado ödeme işlemi yapmaz.",
+      q3: "Yardımcıları kontrol ediyor musunuz?",
+      a3: "Hayır. Yalnızca e-posta adresi doğrulanır; kimlik veya sabıka kaydı kontrol edilmez. Bu yüzden önce yazışın ve değerlendirmeleri oku. Güvenlik rehberi nelere dikkat edebileceğini gösterir.",
+      q4: "İptal etmem gerekirse ne olur?",
+      a4: "Rezervasyonu uygulamada “Takvim” bölümünden iptal edebilirsin. Lütfen mümkün olduğunca erken haber ver.",
+      q5: "Şu anda uygun kimse yoksa?",
+      a5: "Gün ve bütçe belirterek bir görev oluştur. Yakınındaki kişiler sana ulaşabilir.",
+      q6: "Biri uygunsuz davranıyor. Ne yapabilirim?",
+      a6: "Kişiyi profilinde ve sohbette engelleyebilir ve bildirebilirsin.",
+      endH: "Sana kimin yardım edebileceğine bak.",
+      ctaNeed2: "Yardıma ihtiyacım var",
+      ctaHelp2: "Yardım etmek istiyorum",
+      getH2: "Uygulamayı indir",
+      soon: "Yakında",
+      soon2: "Yakında",
+      ftImprint: "Künye",
+      ftPrivacy: "Gizlilik",
+      ftTerms: "Kullanım şartları",
+      ftContact: "İletişim",
+      title: "Helpado – Yan kapıdan yardım"
     },
     ar: {
-      kicker:'مساعدة الجيران', h1:'مساعدة من الجيران. بلغتك. مجاناً.',
-      lede:'تنظيف، رعاية أطفال، تسوّق، دروس خصوصية — من أشخاص في حيّك يتحدثون الألمانية أو التركية أو العربية أو الإنجليزية. بدون اشتراك وبدون عمولة وساطة.',
-      ctaNeed:'أحتاج مساعدة', ctaHelp:'أريد أن أساعد', proof1:'راسل مجاناً – بدون اشتراك', proof2:'تقييمات من حجوزات حقيقية فقط', proof3:'التطبيق بأربع لغات',
-      howKicker:'كيف يعمل', howH2:'ثلاث خطوات، بلا انتظار',
-      s1h:'اختر الفئة', s1p:'اختر ما تحتاجه وشاهد المساعدين القريبين منك على الخريطة — مع اللغات وسعر الساعة والتقييمات.',
-      s2h:'راسل مباشرة', s2p:'تحدث داخل التطبيق بدون اشتراك وبدون إعطاء رقم هاتفك. السعر والوقت يُسجّلان في المحادثة.',
-      s3h:'احجز وقيّم', s3p:'بعد المساعدة تقيّمون بعضكم. فقط من حجز فعلاً يستطيع التقييم.',
-      catKicker:'بماذا يساعد الجيران', catH2:'الحياة اليومية، لا وكالة',
-      safKicker:'الأمان', safH2:'بصراحة: لا نفحص الهويات. هكذا تبقى آمناً رغم ذلك.',
-      sf1h:'تحدث أولاً ثم التقِ', sf1p:'كل شيء داخل التطبيق ورقمك يبقى خاصاً. مكالمة فيديو قصيرة قبل الموعد الأول.',
-      sf2h:'تقييمات حقيقية', sf2p:'فقط من أكمل حجزاً يمكنه التقييم. لا نجوم مشتراة.',
-      sf3h:'شهادة حسن سلوك لرعاية الأطفال', sf3p:'اطلب Führungszeugnis موسّعة قبل الحجز الأول. المساعدون وافقوا على إظهارها.',
-      sf4h:'حظر وإبلاغ', sf4p:'نقرة واحدة في الملف أو المحادثة. نتعامل مع كل بلاغ.',
-      hoH:'لماذا نقول هذا بهذه الصراحة', hoP1:'لا توجد منصة مجانية في ألمانيا تتحقق من الهويات. من يعدك بعكس ذلك يعد بأكثر مما يستطيع.',
-      hoP2:'ما نفعله بدلاً من ذلك: تقييمات من حجوزات حقيقية فقط، محادثة داخل التطبيق، حظر وإبلاغ — ودليل يخبرك بما تنتبه إليه.', hoCta:'اقرأ دليل الأمان',
-      hlKicker:'للمساعدين', hlH2:'اكسب دخلاً إضافياً — في حيّك وبلغتك', hlP:'أنت تحدد سعر الساعة. بدون رسوم وبدون وسيط. الزبائن من حيّك يراسلونك مباشرة.',
-      hlCta:'أنشئ ملفك في دقيقتين', hl1:'ملف بالألمانية أو التركية أو العربية أو الإنجليزية', hl2:'أنت تقرر من تقبل ومتى', hl3:'الدفع مباشرة من الزبون — لا نقتطع شيئاً', hl4:'دعم عبر البريد الإلكتروني بأربع لغات',
-      getKicker:'ابدأ الآن', getH2:'احصل على التطبيق', getP:'ننطلق حيّاً بعد حيّ حتى تظهر على الخريطة جيران حقيقيون — لا مجرد نقاط.', webSmall:'ابدأ الآن', webBig:'افتح Helpado', soon:'قريباً', soon2:'قريباً', ftPrivacy:'الخصوصية', ftTerms:'شروط الاستخدام', ftContact:'اتصل بنا'
+      kicker: "مساعدة الجيران",
+      h1: "هل عليك إنجاز كل شيء وحدك؟ المساعدة غالباً في الجوار.",
+      lede: "الحديقة، التنظيف، التسوق، الدروس الخصوصية: يعرض لك Helpado من يمكنه المساعدة بالقرب منك وكم يكلف ذلك قبل الحجز.",
+      ctaNeed: "أحتاج مساعدة",
+      ctaHelp: "أريد أن أساعد",
+      proof1: "بدون رسوم حالياً",
+      proof2: "تقييمات بعد حجوزات حقيقية فقط",
+      proof3: "الألمانية والتركية والعربية والإنجليزية",
+      photoAlt: "شخصان في حديقة مرتبة",
+      photoNote: "صورة أُنشئت بالذكاء الاصطناعي · عرض من التطبيق ببيانات تجريبية",
+      dH: "هل يبدو هذا مألوفاً؟",
+      d1: "الأعشاب ملأت الحديقة.",
+      d2: "الشقة تحتاج إلى تنظيف شامل.",
+      d3: "الجدة تحتاج مساعدة في التسوق.",
+      d4: "من يعتني بالكلب أثناء العطلة؟",
+      dA: "ولا أحد ممن تعرفهم لديه وقت الآن؟ لهذا وُجد Helpado.",
+      wH: "5 أسباب جيدة لاستخدام Helpado",
+      wTabs: "لمن؟",
+      tabNeed: "أحتاج مساعدة",
+      tabHelp: "أريد أن أساعد",
+      shotNote: "صور من التطبيق ببيانات تجريبية",
+      fee: "رسوم Helpado",
+      c1h: "مساعدة قريبة منك",
+      c1p: "شاهد على الخريطة من يمكنه المساعدة بالقرب منك.",
+      c2h: "تعرف السعر مسبقاً",
+      c2p: "سعر الساعة مكتوب في الملف الشخصي مباشرة.",
+      c3h: "راسل أولاً ثم احجز",
+      c3p: "وضّح كل الأسئلة في المحادثة قبل البدء.",
+      c4h: "كل مواعيدك في مكان واحد",
+      c4p: "أرسل رسالة أو ألغِ الموعد مباشرة في التطبيق.",
+      c5h: "بدون رسوم حالياً",
+      c5p: "تدفع فقط لمن يساعدك، ومباشرة.",
+      h1h: "اختر مهامك بنفسك",
+      h1p: "شاهد ما يحتاجه الناس بالقرب منك.",
+      h2h: "أنت تحدد سعرك",
+      h2p: "تُدخل سعر الساعة بنفسك.",
+      h3h: "أنت تقرر الوقت",
+      h3p: "اختر أوقاتك. وخذ استراحة متى شئت.",
+      h4h: "اتفق على كل شيء مباشرة",
+      h4p: "وضّح في المحادثة ما المطلوب عمله.",
+      h5h: "بدون رسوم حالياً",
+      h5p: "لا يأخذ Helpado شيئاً مما تكسبه.",
+      howKicker: "كيف يعمل",
+      howH2: "ثلاث خطوات للحصول على المساعدة",
+      s1h: "اختر الفئة",
+      s1p: "اختر ما تحتاجه. سترى المساعدين القريبين منك مع اللغات وسعر الساعة والتقييمات.",
+      s2h: "راسل مباشرة",
+      s2p: "اتفقا في المحادثة على المطلوب والوقت المناسب. لا حاجة لإعطاء رقم هاتفك.",
+      s3h: "احجز وقيّم",
+      s3p: "اطلب موعداً. بعد المساعدة يمكنك كتابة تقييم، ولكن فقط مع حجز حقيقي.",
+      catKicker: "بماذا يساعد الجيران",
+      catH2: "لكل ما تتطلبه الحياة اليومية",
+      safKicker: "الأمان",
+      safH2: "بصراحة: لا نفحص الهويات. إليك ما يمكنك الانتباه إليه.",
+      sf1h: "تحدث أولاً ثم التقِ",
+      sf1p: "اطرح كل أسئلتك في المحادثة قبل أن تدعو أحداً إلى بيتك.",
+      sf2h: "تقييمات بعد حجوزات حقيقية",
+      sf2p: "فقط من أكمل حجزاً يمكنه التقييم.",
+      sf3h: "شهادة حسن سلوك لرعاية الأطفال",
+      sf3p: "اسأل عن شهادة حسن السلوك الموسّعة (Führungszeugnis) قبل الحجز الأول. نحن لا نفحصها بأنفسنا.",
+      sf4h: "حظر وإبلاغ",
+      sf4p: "مباشرة في الملف الشخصي أو المحادثة. من تحظره لا يستطيع مراسلتك بعد ذلك.",
+      hoH: "لماذا نقول هذا بهذه الصراحة",
+      hoP1: "ربما ستُدخل شخصاً إلى بيتك. لذلك يجب أن تعرف ما نفحصه وما لا نفحصه. نؤكد عنوان البريد الإلكتروني فقط.",
+      hoP2: "ما يساعدك: المراسلة أولاً وقراءة التقييمات والحظر والإبلاغ. وكذلك دليل يخبرك بما يمكنك الانتباه إليه.",
+      hoCta: "اقرأ دليل الأمان",
+      faqH: "أسئلة شائعة",
+      q1: "كم يكلف Helpado؟",
+      a1: "لا شيء حالياً. لا رسوم ولا اشتراك ولا عمولة. تدفع فقط مقابل المساعدة، حسب سعر الساعة المكتوب في الملف الشخصي.",
+      q2: "كيف أدفع؟",
+      a2: "مباشرة لمن يساعدك، نقداً على سبيل المثال. لا يتولى Helpado عمليات الدفع.",
+      q3: "هل تفحصون المساعدين؟",
+      a3: "لا. نؤكد عنوان البريد الإلكتروني فقط، ولا نفحص الهويات ولا شهادات حسن السلوك. لذلك تراسلا أولاً واقرأ التقييمات. ويوضح دليل الأمان ما يمكنك الانتباه إليه.",
+      q4: "ماذا لو اضطررت إلى الإلغاء؟",
+      a4: "يمكنك إلغاء الحجز في التطبيق ضمن «التقويم». يُرجى إبلاغ الطرف الآخر في أقرب وقت ممكن.",
+      q5: "ماذا لو لم يكن هناك شخص مناسب الآن؟",
+      a5: "أنشئ مهمة مع اليوم والميزانية. عندها يمكن لأشخاص بالقرب منك التواصل معك.",
+      q6: "شخص يتصرف بشكل غير لائق. ماذا أفعل؟",
+      a6: "يمكنك حظر الشخص والإبلاغ عنه في ملفه الشخصي وفي المحادثة.",
+      endH: "شاهد من يمكنه مساعدتك.",
+      ctaNeed2: "أحتاج مساعدة",
+      ctaHelp2: "أريد أن أساعد",
+      getH2: "احصل على التطبيق",
+      soon: "قريباً",
+      soon2: "قريباً",
+      ftImprint: "بيانات الناشر",
+      ftPrivacy: "الخصوصية",
+      ftTerms: "شروط الاستخدام",
+      ftContact: "اتصل بنا",
+      title: "Helpado – مساعدة من الجوار"
     }
   };
-  document.querySelectorAll('[data-t]').forEach(function (el) { T.de[el.getAttribute('data-t')] = el.textContent; });
+  var $all = function (q) { return Array.prototype.slice.call(document.querySelectorAll(q)); };
+  $all('[data-t]').forEach(function (el) { T.de[el.getAttribute('data-t')] = el.textContent; });
+  $all('[data-alt]').forEach(function (el) { T.de[el.getAttribute('data-alt')] = el.alt; });
+  $all('[data-label]').forEach(function (el) { T.de[el.getAttribute('data-label')] = el.getAttribute('aria-label'); });
+  T.de.title = document.title;
 
   function renderCats(lang) {
     var box = document.getElementById('cats'); box.innerHTML = '';
@@ -390,23 +717,67 @@
       box.appendChild(d);
     });
   }
-  function setLang(lang) {
-    var t = T[lang] || T.de;
-    document.querySelectorAll('[data-t]').forEach(function (el) {
-      var k = el.getAttribute('data-t'); if (t[k] != null) el.textContent = t[k];
+  var current = 'de';
+  function showSide(side) {
+    var help = side === 'help';
+    [['need', !help], ['help', help]].forEach(function (x) {
+      var tab = document.getElementById('tab-' + x[0]);
+      tab.setAttribute('aria-selected', String(x[1]));
+      tab.tabIndex = x[1] ? 0 : -1;
+      document.getElementById('why-' + x[0]).hidden = !x[1];
     });
+    document.getElementById('why-cta').textContent = T[current][help ? 'ctaHelp' : 'ctaNeed'];
+  }
+  function side() { return document.getElementById('why-help').hidden ? 'need' : 'help'; }
+
+  function setLang(lang) {
+    var t = T[lang];
+    current = lang;
+    $all('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')]; });
+    $all('[data-alt]').forEach(function (el) { el.alt = t[el.getAttribute('data-alt')]; });
+    $all('[data-label]').forEach(function (el) { el.setAttribute('aria-label', t[el.getAttribute('data-label')]); });
+    // Every screenshot exists in all four languages.
+    $all('[data-shot]').forEach(function (el) {
+      var src = '/site/img/' + el.getAttribute('data-shot') + '-' + lang + '.webp';
+      if (el.getAttribute('src') !== src) { el.src = src; }
+    });
+    document.title = t.title;
     document.documentElement.lang = lang;
     var rtl = lang === 'ar';
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
     document.body.classList.toggle('rtl', rtl);
-    document.querySelectorAll('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    $all('.langs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
     renderCats(lang);
-    try { localStorage.setItem('helpado_landing_lang', lang); } catch (e) {}
+    showSide(side());
   }
-  document.querySelectorAll('.langs button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); }); });
-  var saved = null; try { saved = localStorage.getItem('helpado_landing_lang'); } catch (e) {}
-  var browser = ((navigator.languages && navigator.languages[0]) || navigator.language || 'de').slice(0, 2).toLowerCase();
-      setLang(saved && T[saved] ? saved : (T[browser] ? browser : 'de'));
+
+  // helpado_lang is the app's own setting: a language picked here is the one
+  // the app opens in. Only a click writes it, a guess from the browser does not.
+  $all('.langs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var lang = b.getAttribute('data-lang');
+      setLang(lang);
+      try { localStorage.setItem('helpado_lang', lang); } catch (e) {}
+    });
+  });
+
+  ['need', 'help'].forEach(function (name) {
+    var tab = document.getElementById('tab-' + name);
+    tab.addEventListener('click', function () { showSide(name); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+      e.preventDefault();
+      var other = name === 'need' ? 'help' : 'need';
+      showSide(other);
+      document.getElementById('tab-' + other).focus();
+    });
+  });
+
+  var saved = null; try { saved = localStorage.getItem('helpado_lang') || localStorage.getItem('helpado_landing_lang'); } catch (e) {}
+  var guess = [saved].concat(navigator.languages || [navigator.language]).map(function (l) { return String(l || '').slice(0, 2).toLowerCase(); });
+  setLang(guess.filter(function (l) { return T[l]; })[0] || 'de');
+  // helpado.de/#helfen opens the helper side, for posts that look for helpers.
+  if (location.hash === '#helfen') { showSide('help'); document.getElementById('why').scrollIntoView(); }
 })();
 </script>
 

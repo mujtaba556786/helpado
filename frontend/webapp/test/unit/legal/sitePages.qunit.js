@@ -57,12 +57,14 @@ sap.ui.define([], function () {
         var done = assert.async();
         load("site/index.html").then(function (sText) {
             var aAppLinks = sText.match(/href="__APP_URL__\//g) || [];
-            assert.ok(aAppLinks.length >= 3, "at least the two hero CTAs and the helper CTA use the token (" + aAppLinks.length + ")");
+            assert.ok(aAppLinks.length >= 5, "hero, benefits and closing buttons use the token (" + aAppLinks.length + ")");
+            assert.ok(!/href="__APP_URL__\/"[^>]*data-t=/.test(sText),
+                "buttons go to /index.html: \"/\" would show a new visitor this same page again");
             assert.ok(/href="\/sicherheit"/.test(sText), "the safety block links to /sicherheit");
             assert.ok(!/\/img\/neighbourhood\.svg|<svg[^>]*viewBox="0 0 900 320"/.test(sText),
                 "the hero shows the product, not the illustration");
             var m = sText.match(/<img src="(\/site\/img\/[^"]+)"/);
-            assert.ok(m, "the hero carries a screenshot of the app");
+            assert.ok(m, "the hero carries a picture");
             return fetch(BASE + m[1].replace(/^\//, "")).then(function (r) {
                 assert.ok(r.ok, m[1] + " is served (HTTP " + r.status + ")");
                 done();
@@ -83,5 +85,124 @@ sap.ui.define([], function () {
             assert.ok(/<a class="store soon"[^>]*>[\s\S]*?Google Play/.test(sText) && /App Store/.test(sText), "store badges present (marked coming)");
             done();
         }).catch(function (e) { assert.ok(false, String(e)); done(); });
+    });
+
+    // ── The page itself, opened in a frame ─────────────────────────────────────
+    var KEYS = ["helpado_lang", "helpado_landing_lang"], LANGS = ["de", "en", "tr", "ar"], oKept, oFrame;
+
+    function open(sHash) {
+        oFrame = document.createElement("iframe");
+        oFrame.style.cssText = "width:390px;height:844px;position:absolute;left:-9999px";
+        return new Promise(function (resolve) {
+            oFrame.onload = function () { resolve(oFrame.contentDocument); };
+            oFrame.src = BASE + "site/index.html?t=" + Date.now() + (sHash || "");
+            document.body.appendChild(oFrame);
+        });
+    }
+    function click(oDoc, sId) { oDoc.getElementById(sId).click(); }
+
+    QUnit.module("landing page — languages, benefits switch, app hand-over", {
+        beforeEach: function () {
+            oKept = {};
+            KEYS.forEach(function (k) { oKept[k] = localStorage.getItem(k); localStorage.removeItem(k); });
+        },
+        afterEach: function () {
+            KEYS.forEach(function (k) {
+                if (oKept[k] === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, oKept[k]); }
+            });
+            oFrame.remove();
+        }
+    });
+
+    QUnit.test("every text, picture description and screenshot changes with the language", function (assert) {
+        // The same in every language, or in two of them, on purpose.
+        var SAME = /^(kicker|q1)$/;
+        return open().then(function (oDoc) {
+            var mSeen = {}, aShots = [];
+            LANGS.forEach(function (sLang) {
+                click(oDoc, "lang-" + sLang);
+                assert.strictEqual(oDoc.documentElement.lang, sLang, sLang + ": page language set");
+                assert.strictEqual(oDoc.documentElement.dir, sLang === "ar" ? "rtl" : "ltr", sLang + ": reading direction");
+                var aEmpty = [];
+                oDoc.querySelectorAll("[data-t]").forEach(function (el) {
+                    var k = el.getAttribute("data-t"), t = el.textContent.trim();
+                    if (!t || t === "undefined") { aEmpty.push(k); }
+                    (mSeen[k] = mSeen[k] || {})[sLang] = t;
+                });
+                assert.deepEqual(aEmpty, [], sLang + ": no empty text");
+                assert.ok(oDoc.querySelector("[data-alt]").alt.length > 5, sLang + ": hero picture is described");
+                oDoc.querySelectorAll("[data-shot]").forEach(function (el) {
+                    assert.ok(el.getAttribute("src").endsWith("-" + sLang + ".webp"), el.getAttribute("src") + " is the " + sLang + " screenshot");
+                    aShots.push(el.getAttribute("src"));
+                });
+            });
+            var aUntranslated = Object.keys(mSeen).filter(function (k) {
+                return !SAME.test(k) && LANGS.slice(1).some(function (l) { return mSeen[k][l] === mSeen[k].de; });
+            });
+            assert.deepEqual(aUntranslated, [], "no German left over in another language");
+            return Promise.all(aShots.map(function (sSrc) {
+                return fetch(BASE + sSrc.replace(/^\//, "")).then(function (o) { return o.ok ? null : sSrc; });
+            }));
+        }).then(function (aMissing) {
+            assert.deepEqual(aMissing.filter(Boolean), [], "every screenshot file exists");
+        });
+    });
+
+    QUnit.test("the switch shows the customer or the helper reasons, never both", function (assert) {
+        return open().then(function (oDoc) {
+            click(oDoc, "lang-de");
+            var need = oDoc.getElementById("why-need"), help = oDoc.getElementById("why-help"), cta = oDoc.getElementById("why-cta");
+            assert.ok(!need.hidden && help.hidden, "starts with the reasons for people who need help");
+            assert.strictEqual(need.querySelectorAll("article").length, 5, "five reasons");
+            assert.strictEqual(cta.textContent, "Ich brauche Hilfe");
+            click(oDoc, "tab-help");
+            assert.ok(need.hidden && !help.hidden, "switched to the helper reasons");
+            assert.strictEqual(help.querySelectorAll("article").length, 5, "five reasons");
+            assert.strictEqual(oDoc.getElementById("tab-help").getAttribute("aria-selected"), "true");
+            assert.strictEqual(cta.textContent, "Ich möchte helfen", "the button follows the switch");
+            click(oDoc, "lang-en");
+            assert.ok(need.hidden && !help.hidden, "changing the language keeps the chosen side");
+            assert.strictEqual(cta.textContent, "I want to help");
+        });
+    });
+
+    QUnit.test("#helfen opens the helper side directly", function (assert) {
+        return open("#helfen").then(function (oDoc) {
+            assert.notOk(oDoc.getElementById("why-help").hidden, "helper reasons are open");
+        });
+    });
+
+    QUnit.test("a picked language is the one the app opens in; a guess is not stored", function (assert) {
+        return open().then(function (oDoc) {
+            assert.strictEqual(localStorage.getItem("helpado_lang"), null, "just looking stores nothing");
+            click(oDoc, "lang-tr");
+            assert.strictEqual(localStorage.getItem("helpado_lang"), "tr", "the app's own setting is written");
+            oFrame.remove();
+            return open();
+        }).then(function (oDoc) {
+            assert.strictEqual(oDoc.documentElement.lang, "tr", "and the page remembers it");
+        });
+    });
+
+    QUnit.test("fits a small phone without scrolling sideways, in every language", function (assert) {
+        return open().then(function (oDoc) {
+            [320, 390, 768].forEach(function (w) {
+                oFrame.style.width = w + "px";
+                LANGS.forEach(function (sLang) {
+                    click(oDoc, "lang-" + sLang);
+                    assert.ok(oDoc.documentElement.scrollWidth <= w, w + "px " + sLang + ": " + oDoc.documentElement.scrollWidth);
+                });
+            });
+        });
+    });
+
+    QUnit.test("says nothing the app or the Terms contradict", function (assert) {
+        return Promise.all([load("site/index.html"), load("legal/terms.html")]).then(function (a) {
+            assert.ok(/We do not currently charge platform fees/.test(a[1]), "Terms: currently no fees");
+            assert.ok(/data-t="proof1">Derzeit ohne Gebühren</.test(a[0]), "page: 'derzeit', never free for good");
+            assert.notOk(/bewertet ihr euch gegenseitig|you rate each other|birbinizi değerlendir/.test(a[0]), "only customers can review");
+            assert.notOk(/Keine kostenlose Plattform|No free platform/.test(a[0]), "no claim about other platforms");
+            assert.ok(/mit KI erstellt/.test(a[0]) && /Beispieldaten/.test(a[0]), "the picture and the example data are labelled");
+        });
     });
 });

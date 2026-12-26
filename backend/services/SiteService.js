@@ -1,14 +1,14 @@
 /**
  * Static marketing pages (landing page, safety guide) under frontend/webapp/site.
  *
- * The app itself must stay at "/" — the magic-link redirect and the APK both
- * boot from index.html there — so the landing page lives at /welcome on every
- * host and takes over "/" only on LANDING_HOST (e.g. helpado.de) once that is
- * set. The pages link to the app through the __APP_URL__ token so one file
- * works on both hosts.
+ * "/" answers two kinds of people. Someone new gets the landing page; someone
+ * with a session, or coming back from a sign-in link (/?login=magic), gets the
+ * app. The app is always reachable at /index.html, which is where the landing
+ * page's buttons point. The landing page itself also answers at /welcome.
  */
 const fs   = require('fs');
 const path = require('path');
+const { parseCookies, USER_CSRF_COOKIE } = require('../middleware/security');
 
 const SITE_DIR = path.join(__dirname, '../../frontend/webapp/site');
 
@@ -34,10 +34,33 @@ function readPage(name) {
     return fs.readFileSync(path.join(SITE_DIR, file), 'utf8');
 }
 
-/** True when this request should get the landing page instead of the app at "/". */
-function isLandingHost(req) {
-    const host = (process.env.LANDING_HOST || '').trim().toLowerCase();
-    return !!host && (req.hostname || '').toLowerCase() === host;
+// Parameters that ad and share links add. They say nothing about the app.
+const TRACKING = /^(utm_[a-z]+|fbclid|gclid|ttclid|igshid|igsh|ref)$/;
+
+/**
+ * True when "/" should show the landing page. Only the presence of the readable
+ * session cookie is checked: a stale one merely opens the app's sign-in page.
+ * Any parameter not known to come from an ad belongs to the app.
+ */
+function wantsLanding(req) {
+    if (!['GET', 'HEAD'].includes(req.method)) return false;
+    if (!Object.keys(req.query || {}).every(k => TRACKING.test(k))) return false;
+    return !parseCookies(req.headers && req.headers.cookie)[USER_CSRF_COOKIE];
+}
+
+/** Registers the pages. Must run before the static handler, which owns "/" otherwise. */
+function mount(app) {
+    const send = (name) => (req, res) => {
+        const html = readPage(name);
+        if (html == null) return res.status(404).type('text/plain').send('Not found');
+        res.set('Cache-Control', 'no-cache').type('text/html').send(renderSitePage(html, appUrlFor(req)));
+    };
+    app.get('/welcome',    send('welcome'));
+    app.get('/sicherheit', send('sicherheit'));
+    app.get('/', (req, res, next) => {
+        res.vary('Cookie');   // same address, two answers
+        return wantsLanding(req) ? send('welcome')(req, res) : next();
+    });
 }
 
 /**
@@ -56,4 +79,4 @@ function canonicalRedirectUrl(req) {
     return canonical + req.originalUrl;
 }
 
-module.exports = { renderSitePage, appUrlFor, readPage, isLandingHost, canonicalRedirectUrl, PAGES };
+module.exports = { renderSitePage, appUrlFor, readPage, wantsLanding, mount, canonicalRedirectUrl, PAGES };

@@ -258,7 +258,7 @@ async function magicLinkCallback(req, res) {
             : 'This sign-in link is invalid or has already been used.';
         return res.status(400).send(`<html><body style="font-family:sans-serif;text-align:center;padding:40px">
             <h2 style="color:#4FB584">Helpado</h2><p>${msg}</p>
-            <p><a href="${frontendBase}">Request a new link</a></p>
+            <p><a href="${frontendBase}/index.html">Request a new link</a></p>
             </body></html>`);
     }
 }
