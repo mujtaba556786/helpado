@@ -531,16 +531,9 @@ app.get('/admin/*', (req, res) => {
 
 // ── Marketing pages (landing, safety guide) ─────────────────────────────────
 // Before the "/" static below, like /admin: the static handler would otherwise
-// answer "/" with the app's index.html on the landing host too.
+// answer "/" with the app's index.html for new visitors too.
 const Site = require('./services/SiteService');
-function sendSitePage(name, req, res) {
-    const html = Site.readPage(name);
-    if (html == null) return res.status(404).type('text/plain').send('Not found');
-    res.type('text/html').send(Site.renderSitePage(html, Site.appUrlFor(req)));
-}
-app.get('/welcome',    (req, res) => sendSitePage('welcome', req, res));
-app.get('/sicherheit', (req, res) => sendSitePage('sicherheit', req, res));
-app.get('/', (req, res, next) => Site.isLandingHost(req) ? sendSitePage('welcome', req, res) : next());
+Site.mount(app);
 
 // ── Serve SAPUI5 frontend (static files) ─────────────────────────────────────
 // config.js is served as-is. It used to be generated here with API_BASE only,

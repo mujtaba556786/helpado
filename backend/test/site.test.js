@@ -24,14 +24,69 @@ test('both site pages exist and every app link carries the token, never a hard-c
     assert.equal(Site.readPage('nope'), null, 'unknown page → null, not a path lookup');
 });
 
-test('isLandingHost matches LANDING_HOST case-insensitively and is off when unset', () => {
-    const prev = process.env.LANDING_HOST;
-    delete process.env.LANDING_HOST;
-    assert.equal(Site.isLandingHost({ hostname: 'helpado.de' }), false, 'unset → never');
-    process.env.LANDING_HOST = 'Helpado.de';
-    assert.equal(Site.isLandingHost({ hostname: 'helpado.de' }), true);
-    assert.equal(Site.isLandingHost({ hostname: 'app.helpado.de' }), false, 'the app host keeps the app at /');
-    if (prev === undefined) delete process.env.LANDING_HOST; else process.env.LANDING_HOST = prev;
+// The real registration order against a real server: landing rule first, then a
+// static handler that owns "/" like the one in server.js.
+function serve() {
+    const express = require('express');
+    const app = express();
+    Site.mount(app);
+    app.use('/', express.static(require('node:path').join(__dirname, '../../frontend/webapp')));
+    return new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+}
+const isLanding = t => t.includes('id="cta-need"');
+const isApp     = t => t.includes('_HH_BUILD');
+
+test('"/" shows new visitors the landing page and everyone with a session the app', async () => {
+    const server = await serve();
+    const get = (p, cookie) => fetch(`http://127.0.0.1:${server.address().port}${p}`, { headers: cookie ? { cookie } : {} });
+    try {
+        const fresh = await get('/');
+        assert.match(fresh.headers.get('vary') || '', /cookie/i, 'caches must keep the two answers apart');
+        assert.equal(fresh.headers.get('cache-control'), 'no-cache');
+        const html = await fresh.text();
+        assert.ok(isLanding(html), 'new visitor → landing page');
+        assert.ok(!html.includes('__APP_URL__'), 'links are filled in');
+
+        const signedIn = await get('/', 'x=1; helpado_csrf=abc');
+        assert.match(signedIn.headers.get('vary') || '', /cookie/i);
+        assert.ok(isApp(await signedIn.text()), 'signed in → app');
+        assert.ok(isApp(await (await get('/?login=magic')).text()), 'back from the sign-in link → app, even without the cookie');
+        assert.ok(isApp(await (await get('/?accessToken=x&refreshToken=y')).text()), 'old sign-in link → app');
+        assert.ok(isApp(await (await get('/?utm_source=x&login=magic')).text()), 'an app parameter wins over an ad parameter');
+        assert.ok(isLanding(await (await get('/?utm_source=ig&fbclid=1')).text()), 'from an ad → landing page');
+        assert.ok(isApp(await (await get('/index.html')).text()), '/index.html is always the app');
+        assert.ok(isLanding(await (await get('/welcome', 'helpado_csrf=abc')).text()), '/welcome is always the landing page');
+        assert.equal((await get('/sicherheit')).status, 200);
+    } finally { server.close(); }
+});
+
+test('the landing page never sends a new visitor back to itself', () => {
+    const links = Site.readPage('welcome').match(/<a [^>]*__APP_URL__[^>]*>/g);
+    assert.ok(links.length >= 5);
+    for (const l of links) assert.match(l, /href="__APP_URL__\/index\.html"/, l);
+});
+
+test('the page itself sends people into the app when the server could not know better', () => {
+    // The session cookie is SameSite=Strict: a signed-in person coming from
+    // another site arrives without it, but the page can still read it.
+    const script = Site.readPage('welcome').match(/<script>([\s\S]*?)<\/script>/)[1];
+    const run = (pathname, cookie, hash = '') => {
+        let to = null;
+        require('node:vm').runInNewContext(script, { document: { cookie }, location: { pathname, hash, replace: u => { to = u; } } });
+        return to;
+    };
+    assert.equal(run('/', 'a=1; helpado_csrf=xyz'), '/index.html', 'signed in, from another site → app');
+    assert.equal(run('/', ''), null, 'new visitor stays');
+    assert.equal(run('/', 'helpado_csrf='), null, 'signed out (emptied cookie) stays');
+    assert.equal(run('/', 'nothelpado_csrf=1'), null, 'another cookie does not count');
+    assert.equal(run('/welcome', 'helpado_csrf=xyz'), null, '/welcome never leaves');
+    assert.equal(run('/', '', '#/dashboard'), '/index.html#/dashboard', 'an open place in the app is kept');
+    assert.equal(run('/', '', '#helfen'), null, "the page's own anchor stays");
+});
+
+test('an expired sign-in link offers the sign-in page, not the landing page', () => {
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../controllers/authController.js'), 'utf8');
+    assert.match(src, /\$\{frontendBase\}\/index\.html">Request a new link/);
 });
 
 test('appUrlFor prefers FRONTEND_URL (the magic-link base) over the request origin', () => {
