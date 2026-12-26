@@ -19,18 +19,18 @@
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
                 <Label text="{i18n>service}" required="true"/>
-                <Text text="{path:'appData>/selectedProfile/serviceType', formatter:'.formatServiceList'}" class="fontBold sapUiTinyMarginBottom"/>
+                <Text text="{path:'appData>/selectedProfile/serviceType', formatter:'.formatServiceList'}" class="fontBold sapUiSmallMarginBottom"/>
 
                 <!-- When the helper works; if they stop taking bookings while the form is
                      open, the server says so and this turns into "Unavailable". -->
                 <Label text="{i18n>availability}"/>
-                <HBox alignItems="Center" wrap="Wrap" class="sapUiTinyMarginBottom">
+                <HBox renderType="Bare" alignItems="Baseline" wrap="Wrap" class="sapUiSmallMarginBottom">
                     <ObjectStatus id="bookingAvailability" text="{path:'appData>/selectedProfile', formatter:'.formatAvailabilityStatus'}"
                         state="{path:'appData>/selectedProfile', formatter:'.formatAvailabilityState'}" class="sapUiTinyMarginEnd"/>
                     <Text id="bookingHours" text="{path:'appData>/selectedProfile/availability', formatter:'.formatHours'}"
                         visible="{= ${appData>/selectedProfile/accepts_bookings} !== false }"/>
                 </HBox>
-                <MessageStrip id="bookingPausedStrip" text="{i18n>helperPausedNote}" type="Warning" showIcon="true" class="sapUiTinyMarginBottom"
+                <MessageStrip id="bookingPausedStrip" text="{i18n>helperPausedNote}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
                     visible="{= ${appData>/selectedProfile/accepts_bookings} === false }"/>
 
                 <!-- The rate the helper charges, so it is never a surprise at the
@@ -39,15 +39,15 @@
                      rather than a total we cannot actually compute. -->
                 <Label text="{i18n>bookingRate}"/>
                 <ObjectStatus id="bookingRate" text="{appData>/selectedProfile/rateDisplay}" state="Success" class="fontBold"/>
-                <Text text="{i18n>bookingRateNote}" class="grayText smallText sapUiTinyMarginBottom" wrapping="true"/>
+                <Text text="{i18n>bookingRateNote}" class="grayText smallText sapUiSmallMarginBottom" wrapping="true"/>
 
                 <Label text="{i18n>preferredDate}" required="true"/>
-                <DatePicker id="bookingDate" value="{appData>/bookingForm/date}" minDate="{appData>/today}" valueFormat="yyyy-MM-dd" displayFormat="MMM dd, yyyy" change="onBookingSlotChange"
-                    valueStateText="{i18n>bookingErrNoDate}" valueState="{= ${appData>/bookingForm/checked} &amp;&amp; !${appData>/bookingForm/date} ? 'Error' : 'None' }" width="100%" class="sapUiTinyMarginBottom"/>
+                <DatePicker id="bookingDate" value="{appData>/bookingForm/date}" minDate="{appData>/today}" valueFormat="yyyy-MM-dd" displayFormat="medium" change="onBookingSlotChange"
+                    valueStateText="{i18n>bookingErrNoDate}" valueState="{= ${appData>/bookingForm/checked} &amp;&amp; !${appData>/bookingForm/date} ? 'Error' : 'None' }" width="100%" class="sapUiSmallMarginBottom"/>
                 <!-- labelFor: phones use the first label of the field as the title of the clock -->
                 <Label text="{i18n>preferredTime}" labelFor="bookingTime"/>
-                <TimePicker id="bookingTime" value="{appData>/bookingForm/time}" valueFormat="HH:mm" displayFormat="HH:mm" support2400="false" change="onBookingSlotChange" placeholder="{i18n>timePlaceholder}" width="100%" class="sapUiTinyMarginBottom"/>
-                <MessageStrip id="bookingProblem" text="{appData>/bookingForm/problem}" type="Warning" showIcon="true" class="sapUiTinyMarginBottom"
+                <TimePicker id="bookingTime" value="{appData>/bookingForm/time}" valueFormat="HH:mm" displayFormat="HH:mm" support2400="false" change="onBookingSlotChange" placeholder="{i18n>timePlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
+                <MessageStrip id="bookingProblem" text="{appData>/bookingForm/problem}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
                     visible="{= !!${appData>/bookingForm/problem} &amp;&amp; ${appData>/selectedProfile/accepts_bookings} !== false }"/>
                 <Label text="{i18n>messageToHelper}"/>
                 <TextArea value="{appData>/bookingForm/message}" rows="3" width="100%" placeholder="{i18n>describeNeedPlaceholder}"/>

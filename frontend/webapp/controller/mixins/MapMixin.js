@@ -11,6 +11,11 @@ sap.ui.define([
         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">' +
         '<circle cx="12" cy="12" r="11" fill="#1a73e8" fill-opacity=".25"/>' +
         '<circle cx="12" cy="12" r="7" fill="#1a73e8" stroke="#fff" stroke-width="2.5"/></svg>');
+    // Everybody else: Leaflet's own pin is a blue picture, this one has the brand green.
+    var PIN = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="40" viewBox="0 0 26 40">' +
+        '<path d="M13 1C6.4 1 1 6.4 1 13c0 9 12 26 12 26s12-17 12-26C25 6.4 19.6 1 13 1z" fill="#1c7449" stroke="#fff" stroke-width="1.5"/>' +
+        '<circle cx="13" cy="13" r="4.5" fill="#fff"/></svg>');
 
     return {
 
@@ -33,6 +38,20 @@ sap.ui.define([
                 oBox.appendChild(oLine);
             });
             return oBox;
+        },
+
+        _pin: function (sName) {
+            return {
+                icon: L.icon({ iconUrl: PIN, iconSize: [26, 40], iconAnchor: [13, 39], popupAnchor: [0, -34] }),
+                alt: sName || "", title: sName || ""
+            };
+        },
+
+        _ownPin: function (sHere) {
+            return {
+                icon: L.icon({ iconUrl: OWN_PIN, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -10] }),
+                alt: sHere, title: sHere
+            };
         },
 
         /** Tile layer from config — see Config.MAP_TILES for why not OSM directly. */
@@ -70,18 +89,14 @@ sap.ui.define([
 
             // The label opens on tap only: left open, it covered the helpers around it.
             var sHere = this._mapText("mapYouAreHere");
-            this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng], {
-                icon: L.icon({ iconUrl: OWN_PIN, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -10] }),
-                alt: sHere,
-                title: sHere
-            })
+            this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng], this._ownPin(sHere))
                 .addTo(this._oMap)
                 .bindPopup(this._popupContent([sHere]));
 
             this._oRadiusCircle = L.circle([oUserLoc.lat, oUserLoc.lng], {
                 radius: iRadius,
-                color: "#3b82f6",
-                fillColor: "#3b82f6",
+                color: "#1c7449",
+                fillColor: "#1c7449",
                 fillOpacity: 0.08,
                 weight: 2
             }).addTo(this._oMap);
@@ -214,7 +229,7 @@ sap.ui.define([
             (aProviders || []).forEach(function (p) {
                 // Ad slots and helpers without coordinates have no place on the map.
                 if (p.lat == null || p.lng == null) { return; }
-                var oMarker = L.marker([p.lat, p.lng])
+                var oMarker = L.marker([p.lat, p.lng], this._pin(p.name))
                     .addTo(this._oMap)
                     .bindPopup(this._popupContent([
                         p.name,
@@ -239,7 +254,7 @@ sap.ui.define([
             );
             this._createTileLayer().addTo(this._oTaskMap);
 
-            L.marker([oUserLoc.lat, oUserLoc.lng])
+            L.marker([oUserLoc.lat, oUserLoc.lng], this._ownPin(this._mapText("mapYouAreHere")))
                 .addTo(this._oTaskMap)
                 .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]));
 
@@ -259,7 +274,7 @@ sap.ui.define([
             this._aTaskMarkers = [];
             (aTasks || []).forEach(function (t) {
                 if (!t.lat || !t.lng) return;
-                var oMarker = L.marker([t.lat, t.lng])
+                var oMarker = L.marker([t.lat, t.lng], this._pin(t.title))
                     .addTo(this._oTaskMap)
                     .bindPopup(this._popupContent([
                         t.title,
@@ -309,14 +324,15 @@ sap.ui.define([
         // Single source of truth for money. Providers store an ISO code
         // ("EUR"), which was being printed literally -> "EUR22/hr", and the
         // fallback was "$" on a euro-market app.
-        CURRENCY_SYMBOLS: { EUR: "\u20ac", USD: "$", GBP: "\u00a3", CHF: "CHF\u00a0", TRY: "\u20ba" },
+        CURRENCIES: ["EUR", "USD", "GBP", "CHF", "TRY"],
 
         formatCurrency: function (vAmount, sCode) {
-            var sSym = this.CURRENCY_SYMBOLS[(sCode || "EUR").toUpperCase()] || "\u20ac";
+            var sCurrency = String(sCode || "EUR").toUpperCase();
+            if (this.CURRENCIES.indexOf(sCurrency) < 0) { sCurrency = "EUR"; }
             var fAmount = Number(vAmount) || 0;       // the API sends decimals as text
-            return sSym + (fAmount % 1
-                ? NumberFormat.getFloatInstance({ minFractionDigits: 2, maxFractionDigits: 2 }).format(fAmount)
-                : fAmount);
+            // The language decides where the sign goes: "\u20ac18" in English, "18 \u20ac" in German.
+            return NumberFormat.getCurrencyInstance({ currencyCode: false, decimals: fAmount % 1 ? 2 : 0 })
+                .format(fAmount, sCurrency);
         },
 
         /** "4,9 (27)": the number the stars can only hint at, and how many people gave it. */

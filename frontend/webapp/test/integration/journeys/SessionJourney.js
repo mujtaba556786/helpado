@@ -112,6 +112,52 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
+    function openThen(Given, When, oRefresh) {
+        localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+        localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.waitFor({ id: "dashboardPage", viewName: "helphub.view.Dashboard", success: function (o) {
+            while (!o.getController) { o = o.getParent(); }
+            var c = o.getController();
+            c.onOpenPostTask();
+            MockServer.override("/unread-count", function () { return MockServer.respond({ success: false }, 401); });
+            MockServer.override("/api/auth/refresh", oRefresh);
+            setTimeout(function () { c._loadNotificationCount(); c._loadUnreadDmCount(); }, 600);   // what runs every 30 seconds
+        }, errorMessage: "Not signed in at the start" });
+    }
+
+    opaTest("The session ends while the app is open: back to the sign-in page, with the reason", function (Given, When, Then) {
+        openThen(Given, When, function () { return MockServer.respond({ success: false }, 401); });
+        Then.waitFor({ id: "signInButton", viewName: "helphub.view.Login", check: function (o) { return !o.getModel("appData").getProperty("/isLoggedIn"); }, success: function (o) {
+            var oModel = o.getModel("appData"), sWant = o.getModel("i18n").getResourceBundle().getText("sessionExpiredShort");
+            Opa5.assert.strictEqual(oModel.getProperty("/isLoggedIn"), false, "Signed out");
+            Opa5.assert.strictEqual(tokensInStorage().refresh, null, "No session is kept");
+            var aToasts = [].filter.call(document.querySelectorAll(".sapMMessageToast"), function (e) { return e.textContent === sWant; });
+            Opa5.assert.strictEqual(aToasts.length, 1, "It says why, once, although two requests were refused");
+        }, errorMessage: "The app stayed on the page" });
+        Then.waitFor({ id: "signInButton", viewName: "helphub.view.Login", check: function () { return !document.querySelector(".sapMDialogOpen"); },
+            success: function () { Opa5.assert.ok(true, "The open form does not cover the sign-in page"); }, errorMessage: "A window is still open" });
+        // A toast closes by itself when the page changes; this one has to outlive that.
+        var iSince = 0;
+        Then.waitFor({ id: "signInButton", viewName: "helphub.view.Login",
+            check: function () { iSince = iSince || Date.now(); return Date.now() - iSince > 1500; },
+            success: function () {
+                var aSeen = [].filter.call(document.querySelectorAll(".sapMMessageToast"), function (e) { return e.offsetWidth > 0 && parseFloat(getComputedStyle(e).opacity) > 0.9; });
+                Opa5.assert.strictEqual(aSeen.length, 1, "The reason can still be read on the sign-in page");
+            }, errorMessage: "The sign-in page went away" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("The server cannot be reached while the app is open: nobody is signed out", function (Given, When, Then) {
+        var iTried = 0;
+        openThen(Given, When, function () { iTried++; return MockServer.networkError(); });
+        Then.waitFor({ id: "dashboardPage", viewName: "helphub.view.Dashboard", check: function () { return iTried > 0; }, success: function (o) {
+            Opa5.assert.strictEqual(o.getModel("appData").getProperty("/isLoggedIn"), true, "Still signed in");
+            Opa5.assert.strictEqual(tokensInStorage().refresh, MockData.REFRESH_TOKEN, "The session is kept");
+        }, errorMessage: "The refresh was not tried" });
+        Then.iTeardownMyUIComponent();
+    });
+
     opaTest("Access token expired and the refresh succeeds: signed in without any code", function (Given, When, Then) {
         localStorage.setItem("helpado_access_token", "stale-access-token");
         localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);

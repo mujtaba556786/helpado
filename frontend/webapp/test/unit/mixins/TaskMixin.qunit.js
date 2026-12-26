@@ -127,6 +127,22 @@ sap.ui.define([
         assert.strictEqual(MapMixin.formatCurrency("60.00"), "\u20ac60");
         assert.ok(/^\u20ac35[.,]50$/.test(MapMixin.formatCurrency(35.5)), MapMixin.formatCurrency(35.5));
         assert.strictEqual(MapMixin.formatCurrency(null), "\u20ac0");
+        assert.strictEqual(MapMixin.formatCurrency(20, "XXX"), "\u20ac20", "an unknown currency falls back to euro");
+    });
+
+    QUnit.test("amounts follow the language of the app", function (assert) {
+        var oConfig = sap.ui.getCore().getConfiguration(), sBefore = oConfig.getLanguage();
+        try {
+            oConfig.setLanguage("de");
+            assert.strictEqual(MapMixin.formatCurrency(18), "18\u00a0\u20ac");
+            assert.strictEqual(MapMixin.formatCurrency("1250.5"), "1.250,50\u00a0\u20ac");
+            oConfig.setLanguage("en");
+            assert.strictEqual(MapMixin.formatCurrency("1250.5"), "\u20ac1,250.50");
+            ["tr", "ar"].forEach(function (l) {
+                oConfig.setLanguage(l);
+                assert.ok(/18/.test(MapMixin.formatCurrency(18)) && /\u20ac/.test(MapMixin.formatCurrency(18)), l + ": " + MapMixin.formatCurrency(18));
+            });
+        } finally { oConfig.setLanguage(sBefore); }
     });
 
     QUnit.module("BookingMixin — booking date formatting");

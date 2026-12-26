@@ -37,6 +37,8 @@
     <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/screen/android/splashscreen.png" />
 
     <platform name="android">
+        <preference name="AndroidPostSplashScreenTheme" value="@style/Theme.Helpado" />
+        <resource-file src="res/android/helpado_theme.xml" target="app/src/main/res/values/helpado_theme.xml" />
         <allow-intent href="market:*" />
         <icon density="ldpi" src="res/icon/android/ldpi.png" />
         <icon density="mdpi" src="res/icon/android/mdpi.png" />

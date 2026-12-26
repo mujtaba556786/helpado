@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The look of the window once the start screen is gone. Android takes the colour of the
+     bar at the top from here at that moment; without it the bar turned black or kept the
+     StatusBarBackgroundColor of config.xml, whichever came last. Keep both the same. -->
+<resources>
+    <style name="Theme.Helpado" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:statusBarColor">#0f172a</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -25,7 +25,7 @@ xmlns:l="sap.ui.layout"
                                 <core:HTML id="notifBadge" content="{= ${appData>/unreadCount} > 0 ? '&lt;span class=&quot;hhNotifBadge&quot;&gt;' + (${appData>/unreadCount} > 9 ? &apos;9+&apos; : ${appData>/unreadCount}) + '&lt;/span&gt;' : ''}"/>
                             </HBox>
                             <Button id="langBtn" icon="sap-icon://world" type="Transparent" press="onLanguageMenu" tooltip="{i18n>changeLanguage}"/>
-                            <Avatar id="headerAvatar" src="{appData>/user/photo}" initials="{appData>/user/initials}" displaySize="XS" backgroundColor="Accent6" press="onHeaderAvatarMenu" class="hhHeaderAvatar"/>
+                            <Avatar id="headerAvatar" src="{appData>/user/photo}" initials="{appData>/user/initials}" displaySize="XS" press="onHeaderAvatarMenu" class="hhHeaderAvatar"/>
                         </HBox>
                     </contentRight>
                 </Bar>

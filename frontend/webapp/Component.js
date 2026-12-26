@@ -51,6 +51,7 @@ sap.ui.define([
         try { _sAccessToken = localStorage.getItem("helpado_access_token"); } catch (e) { /* ignore */ }
     }
     var _fnRefreshSession = function () { return Promise.resolve(null); };   // set once the fetch patch installs
+    var _fnSessionEnded = function () {};   // the server no longer accepts this session; set by each start
     var _fnBackKey = null;   // Android back key; replaced when the component starts again
 
     var StorageHelper = {
@@ -181,13 +182,16 @@ sap.ui.define([
                 // or null. Same rule as below: only the server's 401/403 ends it.
                 function refreshFromCookie() {
                     return new Promise(function (resolve) {
-                        if (!readCookie("helpado_csrf")) { return resolve(null); }   // no session in this browser
+                        if (!readCookie("helpado_csrf")) { _fnSessionEnded(); return resolve(null); }   // no session in this browser
                         _fetch(API_BASE + "/api/auth/refresh", withAuth({
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: "{}"
                         }, null, "/api/auth/refresh"))
-                        .then(function (r) { resolve(r.ok ? "cookie" : null); },
+                        .then(function (r) {
+                                  if (r.status === 401 || r.status === 403) { _fnSessionEnded(); }
+                                  resolve(r.ok ? "cookie" : null);
+                              },
                               function () { resolve(null); });
                     });
                 }
@@ -200,7 +204,7 @@ sap.ui.define([
                     }
                     pRefresh = new Promise(function (resolve) {
                         StorageHelper.get("helpado_refresh_token", function (sRefresh) {
-                            if (!sRefresh) { return resolve(null); }
+                            if (!sRefresh) { _fnSessionEnded(); return resolve(null); }
                             _fetch(API_BASE + "/api/auth/refresh", {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
@@ -209,6 +213,7 @@ sap.ui.define([
                             .then(function (r) {
                                 if (r.status === 401 || r.status === 403) {
                                     StorageHelper.clear();          // the server said no
+                                    _fnSessionEnded();
                                     return null;
                                 }
                                 if (!r.ok) { return null; }         // 5xx: keep the session
@@ -249,6 +254,14 @@ sap.ui.define([
                         });
                 };
             }
+
+            // While the app was open the page used to stay and just stop updating.
+            // The dashboard signs out and says why (Dashboard.controller _onSessionEnded).
+            var oComponent = this;
+            _fnSessionEnded = function () {
+                var oData = oComponent.getModel("appData");
+                if (oData && oData.getProperty("/isLoggedIn")) { oComponent.getEventBus().publish("session", "ended"); }
+            };
 
             KeyboardUse.follow(document);
 
