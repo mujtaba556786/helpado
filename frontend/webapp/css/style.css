@@ -173,8 +173,8 @@ header .sapMBar .sapMFlexItem {
 .sapMInputBaseIconContainer > .sapUiIcon.sapMInputBaseIcon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .sapMSF .sapMSFB, .sapMSlt > .sapMSltArrow { display: flex; align-items: center; justify-content: center; line-height: 1; }
 .sapMTPCNumber { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }   /* clock */
-/* Phones: focus frame only for people using the Tab key (model/KeyboardUse.js). */
-html:not(.sap-desktop):not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !important; }
+/* Focus frame only for people using the Tab key, on every device (model/KeyboardUse.js). */
+html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !important; }
 .sapMPanelWrappingDiv { display: flex; align-items: center; min-height: 2.75rem; }
 .sapMPanelWrappingDiv > .sapMPanelHdr { flex: 1 1 auto; min-width: 0; height: auto; line-height: 1.25; }
 .sapMPanelWrappingDiv > .sapUiIcon { display: flex; align-items: center; justify-content: center; line-height: 1; }
@@ -450,6 +450,11 @@ html:not(.sap-desktop):not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { d
 }
 /* Higher specificity to beat SAP Bar theme hiding labels */
 .hhBottomNav .hhNavBtn .sapMBtnContent { display: block !important; }
+/* The theme draws the focus frame 1px inside the label's edge, straight through the
+   text. Give it room; the desktop side menu has enough already. */
+@media (max-width: 1023px) {
+    .hhBottomNav .hhNavBtn > .sapMFocusable::before { inset: -5px 4px !important; border-radius: 12px !important; }
+}
 /* Badge on Tasks / Messages */
 .hhNavBtnWrap {
     position: relative;

@@ -1,6 +1,6 @@
 /**
- * OPA5 Journey — missing fields turn red, a new search opens at the top, no focus frames
- * on phones, buttons away from the edge, and space between icon and label with large text.
+ * OPA5 Journey — missing fields turn red, a new search opens at the top, focus frames
+ * only with the Tab key, buttons away from the edge, and space between icon and label with large text.
  */
 sap.ui.define([
     "sap/ui/test/opaQunit",
@@ -102,7 +102,7 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
-    opaTest("Phones show no focus frame until the Tab key is used", function (Given, When, Then) {
+    opaTest("No focus frame on any device until the Tab key is used", function (Given, When, Then) {
         function frame(o) { var s = getComputedStyle(o.getDomRef().querySelector(".sapMFocusable"), "::before"); return s.content !== "none" && s.display !== "none"; }
         start(Given);
         When.onTheDashboard.iPressNavTab("tasks");
@@ -112,15 +112,15 @@ sap.ui.define([
             var oStyle = document.head.appendChild(document.createElement("style"));
             oStyle.textContent = ".hhTestFrame > .sapMFocusable::before { content: ''; border: 2px solid; }";
             o.addStyleClass("hhTestFrame");
-            oHtml.classList.remove("sap-desktop");
+            ["phone", "computer"].forEach(function (sDevice) {
+                oHtml.classList.toggle("sap-desktop", sDevice === "computer");
+                document.dispatchEvent(new Event("pointerdown"));
+                Opa5.assert.notOk(frame(o), sDevice + ": none after a touch or click");
+                document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+                Opa5.assert.ok(frame(o), sDevice + ": there with the Tab key");
+            });
             document.dispatchEvent(new Event("pointerdown"));
-            Opa5.assert.notOk(frame(o), "Phone: none");
-            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
-            Opa5.assert.ok(frame(o), "With the Tab key: there");
-            document.dispatchEvent(new Event("pointerdown"));
-            Opa5.assert.notOk(frame(o), "After a touch: gone");
-            oHtml.classList.add("sap-desktop");
-            Opa5.assert.ok(frame(o), "A computer always shows it");
+            Opa5.assert.notOk(frame(o), "Gone after the next click");
             oStyle.remove();
         } });
         Then.iTeardownMyUIComponent();

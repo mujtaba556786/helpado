@@ -5,9 +5,10 @@ sap.ui.define([], function () {
 
     /**
      * The browser draws a focus frame whenever the app itself moves the focus, as after
-     * every page change. On a phone that put a green box around the bell or the back
-     * arrow. The frame is for people who move with the Tab key, so phones only show it
-     * after that key (css/style.css); the next touch hides it again.
+     * every page change, and the theme draws one after every click. That put a green box
+     * around the bell, the back arrow or the tab just pressed. The frame is for people who
+     * move with the Tab key, so it only shows after that key (css/style.css); the next
+     * touch or click hides it again.
      */
     return {
         follow: function (oDoc) {
