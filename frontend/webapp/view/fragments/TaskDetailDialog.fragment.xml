@@ -46,6 +46,11 @@
                     <ObjectStatus text="{i18n>taskDueOverdue}" state="Error" class="sapUiTinyMarginBegin"
                         visible="{= ${parts:['appData>/selectedTask/task_date','appData>/selectedTask/status'], formatter:'.formatTaskWhenState'} === 'Error' }"/>
                 </HBox>
+                <HBox class="sapUiTinyMarginBottom" visible="{= ${appData>/isOwnTask} &amp;&amp; ${appData>/selectedTask/status} !== 'completed' }">
+                    <Button id="taskChangeDateBtn" text="{i18n>taskChangeDate}" icon="sap-icon://appointment-2" type="Default" press="onChangeTaskDate"/>
+                    <!-- On a phone the calendar fills the screen; its title is the text of the label. -->
+                    <DatePicker id="taskNewDate" ariaLabelledBy="taskChangeDateBtn" hideInput="true" valueFormat="yyyy-MM-dd" change="onTaskDatePicked"/>
+                </HBox>
                 <HBox alignItems="Center" class="sapUiSmallMarginBottom">
                     <core:Icon src="sap-icon://map" size="1.125rem" color="#2E8B57" class="sapUiTinyMarginEnd"/>
                     <Text text="{path:'appData>/selectedTask/location', formatter:'.formatTaskLocation'}"/>

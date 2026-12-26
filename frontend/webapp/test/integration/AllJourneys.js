@@ -32,6 +32,7 @@
  *  MobileUsabilityJourney — text sizes, 44px tap areas, one scroll area per page
  *  FinishingTouchesJourney — home search empties itself, booking form layout, chat header, deleted messages and users
  *  PhoneAppJourney      — Android back key, chat above the iPhone keyboard, when location is asked for
+ *  BookingAndTaskChangesJourney — cancel or message from a confirmed booking, another day for a task
  *  LayoutJourney        — phone: nothing cut off, all tiles visible; desktop: side menu, map beside list, windowed dialogs
  */
 sap.ui.define([
@@ -68,6 +69,7 @@ sap.ui.define([
     "helphub/test/integration/journeys/PhoneAppJourney",
     "helphub/test/integration/journeys/LargeTextJourney",
     "helphub/test/integration/journeys/FormsAndFocusJourney",
+    "helphub/test/integration/journeys/BookingAndTaskChangesJourney",
     "helphub/test/integration/journeys/HomeJourney",
     "helphub/test/integration/journeys/EmptyStatesJourney"
 ], function (Opa5) {

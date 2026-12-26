@@ -79,6 +79,21 @@ const nextWeekday = want => { for (let n = 1; n < 9; n++) if (new Date(day(n) + 
     check('an answered booking cannot be answered again', r.status === 409 && r.code === 'not_pending', r);
     r = await answer('P1_CUST', FIRST, 'cancelled');
     check('the customer can still cancel', r.success, r);
+    r = await answer('P1_CUST', FIRST, 'cancelled');
+    check('but only once', r.status === 409 && r.code === 'booking_closed', r);
+    const [told] = await db.query("SELECT user_id, message FROM notifications WHERE type = 'booking_cancelled' AND booking_id = ? ORDER BY user_id", [FIRST]);
+    check('both are told, once; the helper reads which day', told.length === 2 && told[1].user_id === 'P1_HELPER' && told[1].message.includes(`on ${MON} at 09:00`), told);
+    const status = async id => (await db.query('SELECT status FROM bookings WHERE id = ?', [id]))[0][0].status;
+    for (const [id, n, time, st] of [['P1_RUN', 0, '00:00', 'confirmed'], ['P1_AHEAD', 3, '09:00', 'confirmed'], ['P1_DONE', 3, '09:00', 'completed']])
+        await db.query("INSERT INTO bookings (id, customer_id, provider_id, service, scheduled_date, scheduled_time, status) VALUES (?, 'P1_CUST', 'P1_HELPER', 'Cleaning', ?, ?, ?)", [id, day(n), time, st]);
+    r = await answer('P1_CUST', 'P1_RUN', 'cancelled');
+    check('too late once it has started', r.status === 409 && r.code === 'booking_started' && (await status('P1_RUN')) === 'confirmed', r);
+    r = await answer('P1_CUST', 'P1_DONE', 'cancelled');
+    check('a completed booking stays completed', r.status === 409 && r.code === 'booking_closed' && (await status('P1_DONE')) === 'completed', r);
+    r = await answer('P1_HELPER', 'P1_AHEAD', 'cancelled');
+    check('the helper cannot cancel in the customer\'s name', r.status === 403 && r.code === 'customer_only' && (await status('P1_AHEAD')) === 'confirmed', r);
+    r = await answer('P1_OTHER', 'P1_AHEAD', 'cancelled');
+    check('nor can a stranger', r.status === 403, r);
     await db.query("INSERT INTO bookings (id, customer_id, provider_id, service, scheduled_date, scheduled_time) VALUES ('P1_OLD', 'P1_CUST', 'P1_HELPER', 'Cleaning', ?, '09:00')", [day(-1)]);
     r = await answer('P1_HELPER', 'P1_OLD', 'confirmed');
     check('an expired request cannot be accepted', r.status === 409 && r.code === 'booking_expired', r);
@@ -95,6 +110,31 @@ const nextWeekday = want => { for (let n = 1; n < 9; n++) if (new Date(day(n) + 
     check('the helper it was given to keeps it', (await tasks('P1_HELPER', '')) === 'P1_MINE,P1_NODATE,P1_TODAY', await tasks('P1_HELPER', ''));
     const home = (await call('P1_OTHER', 'GET', '/home/activity')).requests;
     check('the home counter leaves overdue ones out', home === home0 + 2, { home0, home });
+
+    // ── Another day for a task ──
+    const move = (who, id, task_date) => call(who, 'PUT', `/tasks/${id}/date`, { task_date });
+    const dateOf = async id => (await db.query('SELECT task_date FROM tasks WHERE id = ?', [id]))[0][0].task_date;
+    r = await move('P1_OTHER', 'P1_OLD', day(5));
+    check('only its owner can move a task', r.status === 403 && (await dateOf('P1_OLD')) === day(-1), r);
+    r = await move(null, 'P1_OLD', day(5));
+    check('and only signed in', r.status === 401, r);
+    r = await move('P1_CUST', 'P1_OLD', day(-1));
+    check('not to a day that has passed', r.status === 409 && r.code === 'in_past', r);
+    for (const bad of ['2026-02-31', 'tomorrow', '', null]) {
+        r = await move('P1_CUST', 'P1_OLD', bad);
+        check(`"${bad}" is not a day`, r.status === 400, r);
+    }
+    r = await move('P1_CUST', 'P1_OLD', day(5));
+    check('an overdue task gets a new day', r.success && (await dateOf('P1_OLD')) === day(5), r);
+    check('and helpers can find it again', (await tasks('P1_OTHER', 'status=open')) === 'P1_NODATE,P1_OLD,P1_TODAY', await tasks('P1_OTHER', 'status=open'));
+    r = await move('P1_CUST', 'P1_OLD', day(0));
+    check('today is fine', r.success, r);
+    r = await move('P1_CUST', 'P1_MINE', day(6));
+    const [news] = await db.query("SELECT user_id, message FROM notifications WHERE type = 'task_date_changed' AND user_id LIKE 'P1\\_%'");
+    check('the helper it was given to is told, nobody else', r.success && news.length === 1 && news[0].user_id === 'P1_HELPER' && news[0].message.includes(day(6)), news);
+    await db.query("UPDATE tasks SET status = 'completed' WHERE id = 'P1_MINE'");
+    r = await move('P1_CUST', 'P1_MINE', day(7));
+    check('a finished task stays as it is', r.status === 409 && r.code === 'task_closed' && (await dateOf('P1_MINE')) === day(6), r);
 
     if (!process.env.KEEP) await clean();
     await db.end();

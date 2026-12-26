@@ -131,7 +131,8 @@ sap.ui.define([
         _bookingProblem: function (sCode) {
             var mKeys = {
                 helper_paused: "helperPausedNote", in_past: "bookingErrPast",
-                outside_hours: "bookingErrHours", booking_expired: "bookingErrExpired"
+                outside_hours: "bookingErrHours", booking_expired: "bookingErrExpired",
+                booking_started: "bookingErrStarted"
             };
             return mKeys[sCode] ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(mKeys[sCode]) : "";
         },
@@ -196,7 +197,11 @@ sap.ui.define([
             // Cancel meant keep. Name the outcomes instead.
             var sYes  = oBundle.getText("cancelBookingYes");
             var sKeep = oBundle.getText("keepBooking");
-            MessageBox.confirm(oBundle.getText("bookingCancelConfirm"), {
+            // Somebody who has agreed to come is let down: say so before, not after.
+            var sText = oBooking.status === "confirmed"
+                ? oBundle.getText("bookingCancelAccepted", [PersonName.label(oBooking.provider_name, oBundle)])
+                : oBundle.getText("bookingCancelConfirm");
+            MessageBox.confirm(sText, {
                 title: oBundle.getText("cancelBooking"),
                 actions: [sYes, sKeep],
                 emphasizedAction: sKeep,
@@ -213,7 +218,8 @@ sap.ui.define([
                             MessageToast.show(oBundle.getText("bookingCancelled"));
                             that._loadSchedule();
                         } else {
-                            MessageToast.show(oData.error || oBundle.getText("bookingUpdateFailed"));
+                            MessageToast.show(that._bookingProblem(oData.code) || oBundle.getText("bookingUpdateFailed"));
+                            if (oData.code) { that._loadSchedule(); }   // our list was out of date
                         }
                     })
                     .catch(function() { MessageToast.show(oBundle.getText("bookingNoServer")); });
@@ -259,9 +265,9 @@ sap.ui.define([
                    !!sUserId && String(sProviderId) === String(sUserId);
         },
 
-        /** Whether this booking's customer may still cancel it. */
+        /** Whether this booking's customer may still cancel it; it must not have started either. */
         formatCanCancel: function (sStatus, sCustomerId, sUserId) {
-            return String(sStatus) === "pending" &&
+            return ["pending", "confirmed"].indexOf(String(sStatus)) >= 0 &&
                    !!sUserId && String(sCustomerId) === String(sUserId);
         },
 
@@ -479,7 +485,8 @@ sap.ui.define([
                         b.status, b.customer_id, b.scheduled_date, sUserId
                     ),
                     canRespond: !bExpired && this.formatCanRespond(b.status, b.provider_id, sUserId),
-                    canCancel:  !bExpired && this.formatCanCancel(b.status, b.customer_id, sUserId)
+                    canMessage: b.status === "confirmed" && !!PersonName.known(sName),   // not to a deleted account
+                    canCancel:  !bPast && this.formatCanCancel(b.status, b.customer_id, sUserId)
                 });
             }.bind(this));
 
@@ -519,6 +526,14 @@ sap.ui.define([
             this._applyBookingFilter();
             oModel.setProperty("/home/nextBooking", this._nextBooking(aAll,
                 oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id")));
+        },
+
+        /** "Message" on a confirmed booking: the chat with the other party. */
+        onMessageBooking: function (oEvent) {
+            var oBooking = oEvent.getSource().getBindingContext("appData").getObject();
+            var sUserId = String(this.getModel("appData").getProperty("/user/id") || localStorage.getItem("helpado_user_id") || "");
+            this._openChatWith(String(oBooking.provider_id) === sUserId ? oBooking.customer_id : oBooking.provider_id,
+                oBooking.counterpartName);
         },
 
         /** From an expired request to the helpers of the same category. */
