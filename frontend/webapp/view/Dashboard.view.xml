@@ -870,7 +870,7 @@ xmlns:l="sap.ui.layout"
                                 <Label text="{i18n>stateProvince}" labelFor="stateSelect"/>
                                 <!-- No forced selection: it saved the first state of the list for anyone who had none. -->
                                 <Select id="stateSelect" width="100%" forceSelection="false" selectedKey="{appData>/user/address/state}" items="{appData>/stateOptions}">
-                                    <core:Item key="{appData>name}" text="{appData>name}"/>
+                                    <core:Item key="{appData>key}" text="{appData>name}"/>
                                 </Select>
                             </VBox>
                             <VBox renderType="Bare" class="hhFormItem">

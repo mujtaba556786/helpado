@@ -1,4 +1,4 @@
-sap.ui.define([], function () {
+sap.ui.define(["sap/ui/core/Core"], function (Core) {
     "use strict";
 
     var COUNTRIES = [
@@ -35,6 +35,33 @@ sap.ui.define([], function () {
         US: ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming","District of Columbia"]
     };
 
+    // ISO 3166-2 codes in the order of STATES: these names are translated (i18n state_DE_BY …).
+    var STATE_CODES = {
+        DE: "BW BY BE BB HB HH HE NI MV NW RP SL SN ST SH TH".split(" "),
+        AT: "1 2 3 5 6 7 4 9 8".split(" "),
+        CH: "AG AR AI BL BS BE FR GE GL GR JU LU NE NW OW SH SZ SO SG TG TI UR VS VD ZG ZH".split(" ")
+    };
+
+    // The four languages the app has texts for; everyone else reads English.
+    function appLanguage() {
+        var s = String(Core.getConfiguration().getLanguage()).slice(0, 2).toLowerCase();
+        return ["de", "tr", "ar"].indexOf(s) < 0 ? "en" : s;
+    }
+
+    function byName(sLang) {
+        return function (a, b) { return a.name.localeCompare(b.name, sLang); };
+    }
+
+    // Country names come with the browser. Very old ones do not have them: English stays.
+    function countryNames(sLang) {
+        try {
+            var o = new Intl.DisplayNames([sLang], { type: "region" });
+            return function (oCountry) { return o.of(oCountry.code) || oCountry.name; };
+        } catch (e) {
+            return function (oCountry) { return oCountry.name; };
+        }
+    }
+
     // Map browser locale to country code
     function detectCountryCode() {
         var lang = navigator.language || navigator.languages && navigator.languages[0] || "en-DE";
@@ -48,8 +75,18 @@ sap.ui.define([], function () {
     }
 
     return {
-        getCountries: function () { return COUNTRIES; },
-        getStates: function (countryCode) { return (STATES[countryCode] || []).map(function(s){ return { name: s }; }); },
+        /** [{ code, name }]: the code is saved, the name is only shown. */
+        getCountries: function () {
+            var sLang = appLanguage(), fnName = countryNames(sLang);
+            return COUNTRIES.map(function (o) { return { code: o.code, name: fnName(o) }; }).sort(byName(sLang));
+        },
+        /** [{ key, name }]: the key (English) is saved and used to find the address, the name is only shown. */
+        getStates: function (sCountry, oBundle) {
+            var aCodes = STATE_CODES[sCountry];
+            return (STATES[sCountry] || []).map(function (s, i) {
+                return { key: s, name: aCodes ? oBundle.getText("state_" + sCountry + "_" + aCodes[i]) : s };
+            }).sort(byName(appLanguage()));
+        },
         detectCountryCode: detectCountryCode
     };
 });
