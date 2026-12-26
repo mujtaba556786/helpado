@@ -287,4 +287,50 @@ sap.ui.define([
 
         Then.iTeardownMyUIComponent();
     });
+
+    // The theme's frame ran straight through the labels. The bar only has its phone
+    // layout below 1024px, so a copy of it is measured in a 390px frame.
+    opaTest("The keyboard focus frame goes round icon and label, not through them", function (Given, When, Then) {
+        var oFrame;
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.waitFor({
+            id: "dashboardPage", viewName: VIEW,
+            success: function () {
+                oFrame = document.body.appendChild(document.createElement("iframe"));
+                oFrame.style.cssText = "position:fixed;top:0;left:0;width:390px;height:300px;border:0";
+                var oDoc = oFrame.contentDocument;
+                oDoc.documentElement.className = document.documentElement.className;
+                oDoc.documentElement.classList.add("hhKeyboardUse");
+                oDoc.head.innerHTML = Array.prototype.map.call(document.querySelectorAll("link[rel=stylesheet]"), function (e) {
+                    return '<link rel="stylesheet" href="' + e.href + '">';
+                }).join("");
+                oDoc.body.className = "sapUiBody sapUiSizeCozy";
+                oDoc.body.innerHTML = document.querySelector(".hhBottomNav").outerHTML;
+            }
+        });
+        Then.waitFor({
+            check: function () {
+                return Array.prototype.every.call(oFrame.contentDocument.querySelectorAll("link"), function (e) { return e.sheet; });
+            },
+            success: function () {
+                var oDoc = oFrame.contentDocument, oBar = oDoc.querySelector(".hhBottomNav").getBoundingClientRect();
+                var aBtns = oDoc.querySelectorAll(".hhNavBtn");
+                Opa5.assert.strictEqual(aBtns.length, 5, "five destinations");
+                aBtns.forEach(function (oBtn) {
+                    var oInner = oBtn.querySelector(".sapMFocusable"), oBox = oInner.getBoundingClientRect();
+                    var oStyle = oFrame.contentWindow.getComputedStyle(oInner, "::before");
+                    var oIcon = oBtn.querySelector(".sapMBtnIcon").getBoundingClientRect();
+                    var oLabel = oBtn.querySelector(".sapMBtnContent").getBoundingClientRect();
+                    var fTop = oBox.top + parseFloat(oStyle.top), fBottom = oBox.bottom - parseFloat(oStyle.bottom);
+                    // 2px line plus at least 1px of air
+                    Opa5.assert.ok(oIcon.top - fTop >= 3 && fBottom - oLabel.bottom >= 3,
+                        oBtn.textContent + ": " + (oIcon.top - fTop).toFixed(1) + "px above, " + (fBottom - oLabel.bottom).toFixed(1) + "px below");
+                    Opa5.assert.ok(fTop >= oBar.top && fBottom <= oBar.bottom, "and stays inside the bar");
+                });
+                oFrame.remove();
+            },
+            errorMessage: "The copy of the bar did not load its styles"
+        });
+        Then.iTeardownMyUIComponent();
+    });
 });
