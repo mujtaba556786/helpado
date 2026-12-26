@@ -28,6 +28,11 @@ sap.ui.define(["sap/ui/core/format/DateFormat"], function (DateFormat) {
             return this.shortDate(oDate);
         },
 
+        /** "16:19": the 24 hours bookings use, whatever the browser is set to. */
+        time: function (vDate) {
+            return DateFormat.getTimeInstance({ pattern: "HH:mm" }).format(new Date(vDate));
+        },
+
         /** "6 Jul", with the year once it is not this year. */
         shortDate: function (oDate) {
             var bThisYear = oDate.getFullYear() === new Date().getFullYear();

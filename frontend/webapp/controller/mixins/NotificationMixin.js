@@ -9,14 +9,14 @@ sap.ui.define([
 
     // Icon + colour per notification type
     var NOTIF_ICON = {
-        task_application:  { icon: "sap-icon://task",           color: "#3b82f6" },
+        task_application:  { icon: "sap-icon://task",           color: "#1c7449" },
         task_assigned:     { icon: "sap-icon://accept",         color: "#16a34a" },
         booking_request:   { icon: "sap-icon://calendar",       color: "#f97316" },
         booking_accepted:  { icon: "sap-icon://appointment-2",  color: "#16a34a" },
         booking_confirmed: { icon: "sap-icon://appointment-2",  color: "#16a34a" },
         booking_declined:  { icon: "sap-icon://decline",        color: "#ef4444" },
         booking_completed: { icon: "sap-icon://star-filled",    color: "#eab308" },
-        task_date_changed: { icon: "sap-icon://appointment-2",  color: "#3b82f6" },
+        task_date_changed: { icon: "sap-icon://appointment-2",  color: "#1c7449" },
         booking_cancelled: { icon: "sap-icon://sys-cancel-2",   color: "#94a3b8" },
         direct_message:    { icon: "sap-icon://discussion",     color: "#8b5cf6" },
         admin_warning:     { icon: "sap-icon://alert",          color: "#f97316" },
@@ -32,6 +32,8 @@ sap.ui.define([
             var that = this;
             this._loadNotificationCount();
             this._notifInterval = setInterval(function () {
+                // Signed out, this page used to go on asking and being refused.
+                if (!that.getModel("appData").getProperty("/isLoggedIn")) { return; }
                 that._loadNotificationCount();
                 that._loadUnreadDmCount();
                 that._refreshBookingTimes();

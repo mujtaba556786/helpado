@@ -2,6 +2,7 @@ sap.ui.define([
     "helphub/controller/BaseController",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
+    "sap/m/InstanceManager",
     "sap/ui/core/Fragment",
     "helphub/model/countryStates",
     "helphub/model/ServiceConstants",
@@ -19,7 +20,7 @@ sap.ui.define([
     "helphub/controller/mixins/SheetMixin",
     "helphub/config"
 ], function(
-    BaseController, MessageToast, MessageBox, Fragment, CountryStates, ServiceConstants,
+    BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants,
     NotificationMixin, MapMixin, FilterMixin, BookingMixin, AiChatMixin,
     DmMixin, OnboardingFavoritesMixin, ProfileMixin, TaskMixin, TrustSafetyMixin,
     FeedbackMixin, SheetMixin, Config
@@ -35,6 +36,8 @@ sap.ui.define([
             if (oRouter) {
                 oRouter.getRoute("dashboard").attachPatternMatched(this._onRouteMatched, this);
             }
+
+            this.getOwnerComponent().getEventBus().subscribe("session", "ended", this._onSessionEnded, this);
 
             this.getView().addEventDelegate({
                 onAfterRendering: function() {
@@ -619,6 +622,16 @@ sap.ui.define([
             this._endDmChat(true);   // no private messages left for whoever signs in next
             oModel.setProperty("/isLoggedIn", false);
             this.getOwnerComponent().getRouter().navTo("login", {}, true);
+        },
+
+        /** The server ended the session (expired, revoked, account suspended) while the app is open. */
+        _onSessionEnded: function() {
+            InstanceManager.closeAllDialogs();
+            InstanceManager.closeAllPopovers();
+            this.onLogout();
+            // A toast normally closes when the page changes, which is exactly what happens here.
+            MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("sessionExpiredShort"),
+                { duration: 6000, closeOnBrowserNavigation: false });
         },
 
         // GDPR erasure from Settings → Account. Confirm first; on success the server

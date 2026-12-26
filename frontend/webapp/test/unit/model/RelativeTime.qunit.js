@@ -23,6 +23,17 @@ sap.ui.define([
         assert.strictEqual(ago("de", 3 * DAY + 1000), "vor 3 Tagen");
     });
 
+    QUnit.test("a clock time has 24 hours in every language", function (assert) {
+        var oConfig = sap.ui.getCore().getConfiguration(), sBefore = oConfig.getLanguage();
+        try {
+            ["en", "de", "tr", "ar"].forEach(function (l) {
+                oConfig.setLanguage(l);
+                assert.strictEqual(RelativeTime.time(new Date(2026, 11, 26, 16, 19)), "16:19", l);
+                assert.strictEqual(RelativeTime.time(new Date(2026, 11, 26, 4, 5).toISOString()), "04:05", l + ", as the server sends it");
+            });
+        } finally { oConfig.setLanguage(sBefore); }
+    });
+
     QUnit.test("every language puts the number in", function (assert) {
         ["en", "de", "tr", "ar"].forEach(function (l) {
             [5 * MIN, 5 * HOUR, 5 * DAY].forEach(function (i) {

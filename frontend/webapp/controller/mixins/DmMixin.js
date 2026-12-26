@@ -268,7 +268,7 @@ sap.ui.define([
                     isOwn: bOwn,
                     isOwnStr: bOwn ? "true" : "false",
                     time: m.created_at
-                        ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                        ? RelativeTime.time(m.created_at)
                         : "",
                     ticks: bOwn ? (bRead ? "\u2713\u2713" : "\u2713") : "",
                     tickTooltip: bOwn
@@ -539,7 +539,7 @@ sap.ui.define([
             var now = new Date();
             var oYest = new Date(now); oYest.setDate(oYest.getDate() - 1);
             if (d.toDateString() === now.toDateString()) {
-                return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                return RelativeTime.time(d);
             }
             if (d.toDateString() === oYest.toDateString()) {
                 return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("yesterday");

@@ -135,7 +135,7 @@ sap.ui.define([
 
     QUnit.test("USD renders with its own symbol", function (assert) {
         var result = oEn.formatPriceDisplay({ currency: "USD", rate: 40 });
-        assert.strictEqual(result, "$40/hr", "USD renders as $40/hr");
+        assert.ok(/^(US)?\$40\/hr$/.test(result), "USD, British English writes US$: " + result);
     });
 
     QUnit.test("defaults to EUR when currency missing", function (assert) {
@@ -267,7 +267,7 @@ sap.ui.define([
             var that = this;
             this.origL = window.L;
             this.popups = [];
-            window.L = { marker: function () {
+            window.L = { icon: function (o) { return o; }, marker: function () {
                 return {
                     addTo: function () { return this; },
                     bindPopup: function (v) { that.popups.push(v); return this; }
@@ -292,7 +292,7 @@ sap.ui.define([
         assert.strictEqual(oNode.querySelectorAll("iframe, script, b").length, 0, "no element from the name");
         assert.strictEqual(oNode.children[0].textContent, EVIL, "the name is printed literally");
         assert.strictEqual(oNode.children[1].textContent, "Reinigung", "category in the app's language");
-        assert.strictEqual(oNode.children[2].textContent, "\u20ac18/Std.", "no star without a review");
+        assert.strictEqual(oNode.children[2].textContent, oDe.formatPriceDisplay({ rate: 18 }), "no star without a review");
     });
 
     QUnit.test("the rating appears once there is a review", function (assert) {
@@ -395,7 +395,9 @@ sap.ui.define([
         assert.ok(/^data:image\/svg/.test(oOwn.opts.icon.iconUrl), "its own picture");
         assert.strictEqual(oOwn.opts.alt, "You are here");
         assert.notOk(oOwn.opened, "the label stays closed until it is tapped");
-        assert.notOk(oHelper.opts, "helpers keep the normal pin");
+        assert.ok(/1c7449/.test(oHelper.opts.icon.iconUrl), "helpers have the green pin");
+        assert.notOk(/1a73e8|3b82f6/.test(oHelper.opts.icon.iconUrl), "nothing blue in it");
+        assert.strictEqual(oHelper.opts.alt, NEAR.name || "", "and it carries the name");
     });
 
     // ── German texts on the helper card ───────────────────────────────────
@@ -403,7 +405,9 @@ sap.ui.define([
     QUnit.module("MapMixin — helper card in German");
 
     QUnit.test("price, availability and distance", function (assert) {
-        assert.strictEqual(oDe.formatPriceDisplay({ rate: 18 }), "\u20ac18/Std.");
+        var oConfig = sap.ui.getCore().getConfiguration(), sBefore = oConfig.getLanguage();
+        oConfig.setLanguage("de");
+        try { assert.strictEqual(oDe.formatPriceDisplay({ rate: 18 }), "18\u00a0\u20ac/Std."); } finally { oConfig.setLanguage(sBefore); }
         assert.strictEqual(oDe.formatAvailabilityStatus({ availability: "all_day" }), "Verf\u00fcgbar");
         assert.strictEqual(oDe.formatDistance(null), "Entfernung unbekannt");
         var oCtx = Object.assign({}, oDe, {
@@ -435,10 +439,10 @@ sap.ui.define([
         var oDiv = document.createElement("div"); oDiv.id = "taskMap"; document.body.appendChild(oDiv);
         var oMap = { setView: function (a) { aCentre = a; return this; }, invalidateSize: function () {} };
         var oMarker = { addTo: function () { return this; }, bindPopup: function () { return this; } };
-        window.L = { map: function () { return oMap; }, marker: function () { return oMarker; } };
+        window.L = { map: function () { return oMap; }, icon: function (o) { return o; }, marker: function () { return oMarker; } };
         navigator.geolocation.getCurrentPosition = function () { iAsked++; };
         try {
-            MapMixin._initTaskMap.call({
+            MapMixin._initTaskMap.call({ _ownPin: MapMixin._ownPin,
                 getModel: function () { return { getProperty: function (s) { return s === "/user/location" ? { lat: 48.1, lng: 11.5 } : []; } }; },
                 _createTileLayer: function () { return oMarker; }, _popupContent: function () {}, _mapText: function () {}, _updateTaskMarkers: function () {}
             });

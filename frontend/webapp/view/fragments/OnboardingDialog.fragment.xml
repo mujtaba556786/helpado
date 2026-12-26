@@ -20,25 +20,33 @@
         <!-- Step 1: Welcome -->
         <VBox visible="{= ${appData>/onboarding/step} === 1}" class="sapUiMediumMargin">
             <VBox alignItems="Center" class="sapUiSmallMarginBottom">
-                <core:Icon src="sap-icon://home" size="4rem" class="sapUiSmallMarginBottom"/>
+                <core:Icon src="sap-icon://home" size="4rem" class="sapUiSmallMarginBottom hhTourIcon"/>
             </VBox>
-            <Title text="{i18n>onboardTitle1}" level="H2" class="sapUiSmallMarginBottom textCenter"/>
-            <Text text="{i18n>onboardDesc1}" class="grayText sapUiSmallMarginBottom textCenter" wrapping="true"/>
+            <Title text="{i18n>onboardTitle1}" level="H2" wrapping="true" textAlign="Center" class="sapUiSmallMarginBottom"/>
+            <Text text="{i18n>onboardDesc1}" textAlign="Center" class="grayText sapUiSmallMarginBottom" wrapping="true"/>
             <VBox class="sapUiSmallMarginTop">
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom">
-                    <core:Icon src="sap-icon://map-2" size="1.25rem" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://map-2" size="1.25rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                     <Text text="{i18n>onboardFeature1}" wrapping="true"/>
                 </HBox>
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom">
-                    <core:Icon src="sap-icon://discussion" size="1.25rem" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://discussion" size="1.25rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                     <Text text="{i18n>onboardFeature2}" wrapping="true"/>
                 </HBox>
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom">
-                    <core:Icon src="sap-icon://task" size="1.25rem" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://task" size="1.25rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                     <Text text="{i18n>onboardFeature3}" wrapping="true"/>
                 </HBox>
                 <HBox alignItems="Center" class="sapUiTinyMarginBottom">
-                    <core:Icon src="sap-icon://home" size="1.25rem" class="sapUiSmallMarginEnd"/>
+                    <core:Icon src="sap-icon://home" size="1.25rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                     <Text text="{i18n>onboardFeature4}" wrapping="true"/>
                 </HBox>
             </VBox>
@@ -49,45 +57,53 @@
             <!-- Each row leads with an icon for its step. These were Avatars with
                  initials="1".."4": sap.m.Avatar accepts only LETTERS as initials, so
                  every row fell back to the default person glyph. -->
-            <Panel backgroundDesign="Solid" class="sapUiSmallMarginBottom">
+            <Panel backgroundDesign="Solid" class="sapUiNoContentPadding sapUiSmallMarginBottom">
                 <content>
-                    <HBox alignItems="Center" class="sapUiSmallMargin">
-                        <core:Icon src="sap-icon://search" size="1.5rem" color="#10b981" class="sapUiSmallMarginEnd hhTourStepIcon"/>
+                    <HBox alignItems="Center">
+                        <core:Icon src="sap-icon://search" size="1.5rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon hhTourStepIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                         <VBox>
-                            <Title text="{i18n>onboardStep1Title}" level="H5"/>
+                            <Title text="{i18n>onboardStep1Title}" level="H5" wrapping="true"/>
                             <Text text="{i18n>onboardStep1Desc}" class="grayText smallText" wrapping="true"/>
                         </VBox>
                     </HBox>
                 </content>
             </Panel>
-            <Panel backgroundDesign="Solid" class="sapUiSmallMarginBottom">
+            <Panel backgroundDesign="Solid" class="sapUiNoContentPadding sapUiSmallMarginBottom">
                 <content>
-                    <HBox alignItems="Center" class="sapUiSmallMargin">
-                        <core:Icon src="sap-icon://discussion" size="1.5rem" color="#10b981" class="sapUiSmallMarginEnd hhTourStepIcon"/>
+                    <HBox alignItems="Center">
+                        <core:Icon src="sap-icon://discussion" size="1.5rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon hhTourStepIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                         <VBox>
-                            <Title text="{i18n>onboardStep2Title}" level="H5"/>
+                            <Title text="{i18n>onboardStep2Title}" level="H5" wrapping="true"/>
                             <Text text="{i18n>onboardStep2Desc}" class="grayText smallText" wrapping="true"/>
                         </VBox>
                     </HBox>
                 </content>
             </Panel>
-            <Panel backgroundDesign="Solid" class="sapUiSmallMarginBottom">
+            <Panel backgroundDesign="Solid" class="sapUiNoContentPadding sapUiSmallMarginBottom">
                 <content>
-                    <HBox alignItems="Center" class="sapUiSmallMargin">
-                        <core:Icon src="sap-icon://appointment-2" size="1.5rem" color="#10b981" class="sapUiSmallMarginEnd hhTourStepIcon"/>
+                    <HBox alignItems="Center">
+                        <core:Icon src="sap-icon://appointment-2" size="1.5rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon hhTourStepIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                         <VBox>
-                            <Title text="{i18n>onboardStep3Title}" level="H5"/>
+                            <Title text="{i18n>onboardStep3Title}" level="H5" wrapping="true"/>
                             <Text text="{i18n>onboardStep3Desc}" class="grayText smallText" wrapping="true"/>
                         </VBox>
                     </HBox>
                 </content>
             </Panel>
-            <Panel backgroundDesign="Solid" class="sapUiSmallMarginBottom">
+            <Panel backgroundDesign="Solid" class="sapUiNoContentPadding sapUiSmallMarginBottom">
                 <content>
-                    <HBox alignItems="Center" class="sapUiSmallMargin">
-                        <core:Icon src="sap-icon://user-settings" size="1.5rem" color="#10b981" class="sapUiSmallMarginEnd hhTourStepIcon"/>
+                    <HBox alignItems="Center">
+                        <core:Icon src="sap-icon://user-settings" size="1.5rem" width="2rem" class="sapUiSmallMarginEnd hhTourIcon hhTourStepIcon">
+                        <core:layoutData><FlexItemData shrinkFactor="0"/></core:layoutData>
+                    </core:Icon>
                         <VBox>
-                            <Title text="{i18n>onboardStep4Title}" level="H5"/>
+                            <Title text="{i18n>onboardStep4Title}" level="H5" wrapping="true"/>
                             <Text text="{i18n>onboardStep4Desc}" class="grayText smallText" wrapping="true"/>
                         </VBox>
                     </HBox>
