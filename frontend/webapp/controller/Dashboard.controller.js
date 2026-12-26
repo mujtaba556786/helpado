@@ -688,6 +688,7 @@ sap.ui.define([
             if (oNav) {
                 // Beside the side menu only the content changes, so nothing slides.
                 oNav.to(this.byId("searchPage"), oModel.getProperty("/mapWide") ? "show" : "slide");
+                this.byId("searchPage").scrollTo(0);   // the page keeps the position of the last search
                 this._locateUser();
                 this._showMap();
             }
@@ -715,6 +716,11 @@ sap.ui.define([
         },
 
         _aProfileKeys: ["name", "phone", "languages", "bio", "serviceCategories", "rate", "years", "availability", "availabilityFlags", "acceptsBookings", "address"],
+
+        /** Focus a missing field after its button was pressed. Phones give the focus to the button right after the tap. */
+        _focusField: function(sId) {
+            setTimeout(function () { var o = this.byId(sId); if (o) { o.focus(); } }.bind(this), 100);
+        },
 
         /** A copy of what the form edits. The fields write straight into /user. */
         _profileForm: function() {

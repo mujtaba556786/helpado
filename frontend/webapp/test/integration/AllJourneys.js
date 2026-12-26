@@ -67,6 +67,7 @@ sap.ui.define([
     "helphub/test/integration/journeys/FinishingTouchesJourney",
     "helphub/test/integration/journeys/PhoneAppJourney",
     "helphub/test/integration/journeys/LargeTextJourney",
+    "helphub/test/integration/journeys/FormsAndFocusJourney",
     "helphub/test/integration/journeys/HomeJourney",
     "helphub/test/integration/journeys/EmptyStatesJourney"
 ], function (Opa5) {

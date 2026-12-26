@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/UIComponent",
     "helphub/model/models",
     "helphub/config",
-    "helphub/model/StorageKeys"
-], (UIComponent, models, Config, StorageKeys) => {
+    "helphub/model/StorageKeys",
+    "helphub/model/KeyboardUse"
+], (UIComponent, models, Config, StorageKeys, KeyboardUse) => {
     "use strict";
 
     var API_BASE = Config.API_BASE; // TODO: replace with production URL before release
@@ -248,6 +249,8 @@ sap.ui.define([
                         });
                 };
             }
+
+            KeyboardUse.follow(document);
 
             // Hide the bottom navigation bar whenever ANY dialog is open. Even a
             // full-screen (stretch) dialog was letting the fixed bottom nav show
