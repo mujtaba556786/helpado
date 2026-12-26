@@ -721,7 +721,7 @@ sap.ui.define([
                 oModel.setProperty("/user/address/country", sCountry);
             }
 
-            oModel.setProperty("/stateOptions", CountryStates.getStates(sCountry));
+            oModel.setProperty("/stateOptions", CountryStates.getStates(sCountry, this.getOwnerComponent().getModel("i18n").getResourceBundle()));
 
             this._oProfileBefore = this._profileForm();
             this.byId("navContainer").to(this.byId("editPage"));
@@ -786,7 +786,7 @@ sap.ui.define([
             var sCode  = oEvent.getParameter("selectedItem").getKey();
             var oModel = this.getModel("appData");
             oModel.setProperty("/user/address/country", sCode);
-            oModel.setProperty("/stateOptions", CountryStates.getStates(sCode));
+            oModel.setProperty("/stateOptions", CountryStates.getStates(sCode, this.getOwnerComponent().getModel("i18n").getResourceBundle()));
             oModel.setProperty("/user/address/state", "");
         },
 

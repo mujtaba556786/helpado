@@ -35,6 +35,7 @@
  *  BookingAndTaskChangesJourney — cancel or message from a confirmed booking, another day for a task
  *  ConsistentLookJourney — welcome steps, settings, booking form, brand green, 24-hour clock
  *  SelectDropdownJourney — short lists open as a dropdown at their field on phones, not full screen
+ *  RegionNamesJourney — country and state are shown in the app language, the saved values stay the same
  *  LayoutJourney        — phone: nothing cut off, all tiles visible; desktop: side menu, map beside list, windowed dialogs
  */
 sap.ui.define([
@@ -72,6 +73,7 @@ sap.ui.define([
     "helphub/test/integration/journeys/LargeTextJourney",
     "helphub/test/integration/journeys/FormsAndFocusJourney",
     "helphub/test/integration/journeys/SelectDropdownJourney",
+    "helphub/test/integration/journeys/RegionNamesJourney",
     "helphub/test/integration/journeys/BookingAndTaskChangesJourney",
     "helphub/test/integration/journeys/ConsistentLookJourney",
     "helphub/test/integration/journeys/HomeJourney",
