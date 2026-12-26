@@ -171,6 +171,8 @@ header .sapMBar .sapMFlexItem {
 .sapMSegBBtn .sapMSegBBtnInner { display: flex; align-items: center; justify-content: center; line-height: 1.25; }
 .sapMSegBBtn .sapMSegBBtnInner > .sapUiIcon { height: auto; line-height: 1; }
 .sapMInputBaseIconContainer > .sapUiIcon.sapMInputBaseIcon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+/* Long lists scroll. The states reached the top of a phone, under the iPhone's clock. */
+.sapMSltPicker.sapMPopover > .sapMPopoverCont { max-height: min(22rem, 45vh) !important; }
 .sapMSF .sapMSFB, .sapMSlt > .sapMSltArrow { display: flex; align-items: center; justify-content: center; line-height: 1; }
 .sapMTPCNumber { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }   /* clock */
 /* Focus frame only for people using the Tab key, on every device (model/KeyboardUse.js). */
