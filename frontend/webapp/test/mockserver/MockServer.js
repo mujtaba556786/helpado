@@ -263,10 +263,15 @@ sap.ui.define([
             // Suppress the first-run onboarding dialog so it never blocks OPA5.
             localStorage.setItem("helpado_onboarded", "1");
 
-            _originalFetch = window.fetch;
-            window.fetch = function (url, options) {
-                return handleFetch(url, options);
-            };
+            // Installed once and left in place. Component.js wraps it at the first start to
+            // sign requests and notice the end of a session; putting the old fetch back
+            // (or a new stub on top) dropped that wrapper for every later test module.
+            if (!_originalFetch) {
+                _originalFetch = window.fetch;
+                window.fetch = function (url, options) {
+                    return _started ? handleFetch(url, options) : _originalFetch.call(window, url, options);
+                };
+            }
             _started = true;
             jQuery && jQuery.sap && jQuery.sap.log
                 ? jQuery.sap.log.info("[MockServer] Started — all /api/* calls mocked")
@@ -275,8 +280,6 @@ sap.ui.define([
 
         stop: function () {
             if (!_started) return;
-            window.fetch = _originalFetch;
-            _originalFetch = null;
             localStorage.removeItem("helpado_access_token");
             localStorage.removeItem("helpado_refresh_token");
             localStorage.removeItem("helpado_user_id");
