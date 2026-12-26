@@ -27,6 +27,7 @@ sap.ui.define([
             oModel.setProperty("/bookingForm/time", "");
             oModel.setProperty("/bookingForm/message", "");
             oModel.setProperty("/bookingForm/problem", "");
+            oModel.setProperty("/bookingForm/checked", false);
             Promise.all([this._getProfileDialog(), this._getBookingDialog()]).then(function(aDialogs) {
                 aDialogs[0].close();
                 aDialogs[1].open();
@@ -74,7 +75,8 @@ sap.ui.define([
 
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
 
-            if (!sDate) { MessageToast.show(oBundle.getText("bookingErrNoDate")); return; }
+            oModel.setProperty("/bookingForm/checked", true);   // an empty date turns red now
+            if (!sDate) { this._focusField("bookingDate"); return; }
             if (!sCustomerId) { MessageToast.show(oBundle.getText("bookingErrNotLoggedIn")); return; }
             if (this.onBookingSlotChange()) { MessageToast.show(oModel.getProperty("/bookingForm/problem")); return; }
 

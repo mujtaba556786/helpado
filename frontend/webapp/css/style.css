@@ -152,11 +152,18 @@ header .sapMBar .sapMFlexItem {
 .sapMBtn > .sapMBtnInner { align-items: center; }
 .sapMBtn > .sapMBtnInner > .sapMBtnContent { height: auto; line-height: 1.25; }
 .sapMBtn > .sapMBtnInner > .sapMBtnIcon.sapUiIcon { height: auto; line-height: 1; }
+/* The icon grew, the 16px reserved for it did not, and it ran into the label. Not even
+   1em grows on Android, so the drawn glyph itself has to give the width. */
+.sapMBtnInner.sapMBtnText > .sapMBtnIcon.sapUiIcon { width: auto; }
+.sapMBtnInner.sapMBtnText > .sapMBtnIcon.sapUiIcon::before { width: auto; min-width: 1rem; }
+.sapMValueStateMessage { padding-inline-start: 2.25rem; }   /* same for the message below a red field */
 .sapMSegBBtn .sapMSegBBtnInner { display: flex; align-items: center; justify-content: center; line-height: 1.25; }
 .sapMSegBBtn .sapMSegBBtnInner > .sapUiIcon { height: auto; line-height: 1; }
 .sapMInputBaseIconContainer > .sapUiIcon.sapMInputBaseIcon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .sapMSF .sapMSFB, .sapMSlt > .sapMSltArrow { display: flex; align-items: center; justify-content: center; line-height: 1; }
 .sapMTPCNumber { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }   /* clock */
+/* Phones: focus frame only for people using the Tab key (model/KeyboardUse.js). */
+html:not(.sap-desktop):not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !important; }
 .sapMPanelWrappingDiv { display: flex; align-items: center; min-height: 2.75rem; }
 .sapMPanelWrappingDiv > .sapMPanelHdr { flex: 1 1 auto; min-width: 0; height: auto; line-height: 1.25; }
 .sapMPanelWrappingDiv > .sapUiIcon { display: flex; align-items: center; justify-content: center; line-height: 1; }
@@ -256,7 +263,9 @@ header .sapMBar .sapMFlexItem {
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--sapPageFooter_Background, #fff);
 }
-.hhActionFooter.sapMTB { height: 60px; padding: 0 16px; }
+.hhActionFooter.sapMTB { height: 60px; }
+/* The theme leaves 4px beside the buttons; they line up with the fields above. */
+.sapMDialog > .sapMDialogFooter > .sapMTB { padding: 0 16px !important; }
 /* A toolbar strips the frame of a standard button. */
 .hhActionFooter .sapMBtnInner.sapMBtnReject { border: 1px solid var(--sapButton_Reject_BorderColor, currentColor) !important; background: var(--sapButton_Background) !important; }
 .hhActionFooter .sapMBtnInner.sapMBtnDefault { border: 1px solid var(--sapButton_BorderColor) !important; background: var(--sapButton_Background) !important; }

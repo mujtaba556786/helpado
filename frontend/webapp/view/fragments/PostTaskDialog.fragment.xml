@@ -10,12 +10,15 @@
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
                 <Label text="{i18n>whatNeedHelp}" required="true"/>
-                <Input value="{appData>/taskForm/title}" placeholder="{i18n>taskTitlePlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
+                <!-- taskForm/checked: true after "Post" was pressed. Until then an empty field is not an error. -->
+                <Input id="taskTitle" value="{appData>/taskForm/title}" valueLiveUpdate="true" valueStateText="{i18n>taskErrNoTitle}"
+                    valueState="{= ${appData>/taskForm/checked} &amp;&amp; !(${appData>/taskForm/title} || '').trim() ? 'Error' : 'None' }" placeholder="{i18n>taskTitlePlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>description}"/>
                 <TextArea value="{appData>/taskForm/description}" rows="3" width="100%" placeholder="{i18n>taskDescriptionPlaceholder}" class="sapUiSmallMarginBottom"/>
                 <Label text="{i18n>category}" required="true"/>
                 <!-- No preselection: the first category was sent when nobody had chosen one. -->
-                <Select id="taskCategorySelect" forceSelection="false" selectedKey="{appData>/taskForm/category}" width="100%" class="sapUiSmallMarginBottom" items="{appData>/services}">
+                <Select id="taskCategorySelect" forceSelection="false" selectedKey="{appData>/taskForm/category}" valueStateText="{i18n>taskErrNoCategory}"
+                    valueState="{= ${appData>/taskForm/checked} &amp;&amp; !${appData>/taskForm/category} ? 'Error' : 'None' }" width="100%" class="sapUiSmallMarginBottom" items="{appData>/services}">
                     <core:ListItem key="{appData>name}" text="{appData>label}" icon="{appData>display}"/>
                 </Select>
                 <Label text="{i18n>budgetEur}"/>

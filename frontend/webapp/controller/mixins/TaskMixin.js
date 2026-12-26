@@ -259,7 +259,7 @@ sap.ui.define([
             var oFormat = DateFormat.getDateInstance({ pattern: "yyyy-MM-dd" }, new Locale("en"));
             oModel.setProperty("/today", oToday);   // the calendar starts here
             oModel.setProperty("/taskForm", {
-                title: "", description: "", category: "", budget: "", task_date: "", location: "",
+                title: "", description: "", category: "", budget: "", task_date: "", location: "", checked: false,
                 today: oFormat.format(oToday), tomorrow: oFormat.format(oTomorrow)
             });
             this._getPostTaskDialog().then(function(d) { d.open(); }.bind(this));
@@ -407,8 +407,10 @@ sap.ui.define([
             var oForm   = oModel.getProperty("/taskForm");
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
 
-            if (!oForm.title || !oForm.title.trim()) { MessageToast.show(this._taskText("taskErrNoTitle")); return; }
-            if (!oForm.category) { MessageToast.show(this._taskText("taskErrNoCategory")); return; }
+            // Every missing field turns red at once; the first one gets the focus, which shows its message.
+            oModel.setProperty("/taskForm/checked", true);
+            if (!(oForm.title || "").trim()) { this._focusField("taskTitle"); return; }
+            if (!oForm.category) { this._focusField("taskCategorySelect"); return; }
             if (!sUserId) { MessageToast.show(this._taskText("errLoginFirst")); return; }
 
             var that     = this;

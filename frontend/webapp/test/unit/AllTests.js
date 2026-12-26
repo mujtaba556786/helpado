@@ -5,6 +5,7 @@ sap.ui.define([
     "helphub/test/unit/model/RelativeTime.qunit",
     "helphub/test/unit/model/PersonName.qunit",
     "helphub/test/unit/model/KeyboardFit.qunit",
+    "helphub/test/unit/model/KeyboardUse.qunit",
     "helphub/test/unit/model/ChatMessages.qunit",
     "helphub/test/unit/controller/BaseController.qunit",
     "helphub/test/unit/mixins/MapMixin.qunit",
