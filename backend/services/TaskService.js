@@ -3,6 +3,7 @@ const { photoUrl } = require('./photoUrl');
 const { taskForViewer, approxCoord } = require('./privacy');
 const { isBlocked, blockExclusion } = require('../middleware/auth');
 const { berlinNow } = require('./bookingRules');
+const { createAndPush } = require('./NotificationService');
 
 /** The day of the task has gone by (German time) and it is still not done. */
 const OVERDUE = alias => `(${alias}.status IN ('open', 'assigned') AND ${alias}.task_date IS NOT NULL AND ${alias}.task_date < ?)`;
@@ -162,6 +163,24 @@ async function updateStatus(taskId, status) {
     await pool.execute('UPDATE tasks SET status = ? WHERE id = ?', [status, taskId]);
 }
 
+/** A new day for a task that is not done yet, e.g. one nobody could help with in time. */
+async function changeDate(taskId, task_date) {
+    const [[task]] = await pool.query('SELECT title, status, assigned_provider_id FROM tasks WHERE id = ?', [taskId]);
+    if (!task) throw Object.assign(new Error('Task not found'), { statusCode: 404 });
+    if (task.status === 'completed') {
+        throw Object.assign(new Error('This task is already done.'), { statusCode: 409, code: 'task_closed' });
+    }
+    if (task_date < berlinNow().day) {
+        throw Object.assign(new Error('This date has already passed.'), { statusCode: 409, code: 'in_past' });
+    }
+    await pool.execute('UPDATE tasks SET task_date = ? WHERE id = ?', [task_date, taskId]);
+    // Somebody has agreed to come on the old day.
+    if (task.status === 'assigned' && task.assigned_provider_id) {
+        await createAndPush(task.assigned_provider_id, 'task_date_changed', 'A task has a new date',
+            `"${task.title}" is now on ${task_date}.`);
+    }
+}
+
 async function deleteTask(taskId, user_id) {
     if (!user_id) {
         const err = new Error('user_id required');
@@ -183,4 +202,4 @@ async function deleteTask(taskId, user_id) {
     await pool.execute('DELETE FROM tasks WHERE id = ?', [taskId]);
 }
 
-module.exports = { OVERDUE, createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, deleteTask };
+module.exports = { OVERDUE, createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, changeDate, deleteTask };

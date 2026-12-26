@@ -33,10 +33,15 @@ async function updateStatus(req, res) {
     res.json({ success: true });
 }
 
+async function changeDate(req, res) {
+    await TaskService.changeDate(req.params.id, req.body.task_date);
+    res.json({ success: true });
+}
+
 async function deleteTask(req, res) {
     const { user_id } = req.body;
     await TaskService.deleteTask(req.params.id, user_id);
     res.json({ success: true });
 }
 
-module.exports = { createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, deleteTask };
+module.exports = { createTask, listTasks, getTask, applyToTask, assignTask, updateStatus, changeDate, deleteTask };

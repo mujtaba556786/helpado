@@ -546,6 +546,40 @@ sap.ui.define([
             .catch(function() { MessageToast.show(that._taskText("taskUpdateFailed")); });
         },
 
+        /** "Change date" in the details of my own task: opens the calendar at the button. */
+        onChangeTaskDate: function(oEvent) {
+            var oPicker = this.byId("taskNewDate"), oTask = this.getModel("appData").getProperty("/selectedTask");
+            var oToday = new Date(), oOld = oTask.task_date ? this._toCalendarDate(oTask.task_date) : null;
+            oToday.setHours(0, 0, 0, 0);
+            oPicker.setMinDate(oToday);
+            oPicker.setDateValue(oOld && oOld >= oToday ? oOld : null);
+            oPicker.openBy(oEvent.getSource().getDomRef());
+        },
+
+        onTaskDatePicked: function(oEvent) {
+            var sDay = oEvent.getParameter("value"), oModel = this.getModel("appData"), that = this;
+            var oTask = oModel.getProperty("/selectedTask");
+            if (!sDay || !oEvent.getParameter("valid")) { return; }
+            fetch(API_BASE + "/api/tasks/" + encodeURIComponent(oTask.id) + "/date", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ task_date: sDay })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(oData) {
+                if (!oData.success) {
+                    MessageToast.show(that._bookingProblem(oData.code) || that._taskText("taskUpdateFailed"));
+                    return;
+                }
+                // Another task may have been opened in the meantime.
+                if (oModel.getProperty("/selectedTask/id") === oTask.id) { oModel.setProperty("/selectedTask/task_date", sDay); }
+                MessageToast.show(that._taskText("taskDateChanged", [that.formatTaskDate(sDay)]));
+                that._loadTasksFeed();
+                that._loadMyTasks();
+            })
+            .catch(function() { MessageToast.show(that._taskText("taskUpdateFailed")); });
+        },
+
         onDeleteTask: function() {
             var oModel  = this.getModel("appData");
             // Was missing: onDeleteTask referenced oBundle without declaring it, so

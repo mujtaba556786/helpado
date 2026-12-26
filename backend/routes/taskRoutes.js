@@ -16,9 +16,11 @@ router.post('/:id/apply',  forceBodyUser('provider_id'),
                            validate(s.applyToTask),       handleAsync(ctrl.applyToTask));
 router.put('/:id/assign',  requireTaskOwner,
                            validate(s.assignTask),        handleAsync(ctrl.assignTask));
-// Either side may move the status; only the poster may assign or delete.
+// Either side may move the status; only the poster may assign, move the date or delete.
 router.put('/:id/status',  requireTaskParticipant,
                            validate(s.updateTaskStatus),  handleAsync(ctrl.updateStatus));
+router.put('/:id/date',    requireTaskOwner,
+                           validate(s.changeTaskDate),    handleAsync(ctrl.changeDate));
 router.delete('/:id',      forceBodyUser('user_id'),
                            validate(s.deleteTask),        handleAsync(ctrl.deleteTask));
 

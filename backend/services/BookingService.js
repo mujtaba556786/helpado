@@ -3,7 +3,7 @@ const { photoUrl }            = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
 const { calculateTrustScore } = require('./TrustService');
 const { createAndPush }       = require('./NotificationService');
-const { hasStarted, fitsHours } = require('./bookingRules');
+const { hasStarted, fitsHours, toDay, toTime } = require('./bookingRules');
 
 /** An error the app can translate: `code` travels with the message. */
 function refuse(statusCode, code, message) {
@@ -119,6 +119,22 @@ async function updateStatus(bookingId, status, actorId) {
         }
     }
 
+    // The customer may cancel until the booking starts, also after the helper accepted.
+    if (status === 'cancelled') {
+        const [[current]] = await pool.query(
+            'SELECT status, customer_id, scheduled_date, scheduled_time FROM bookings WHERE id = ?', [bookingId]);
+        if (!current) throw refuse(404, 'booking_missing', 'Booking not found');
+        if (String(current.customer_id) !== String(actorId)) {
+            throw refuse(403, 'customer_only', 'Only the customer can cancel a booking.');
+        }
+        if (current.status !== 'pending' && current.status !== 'confirmed') {
+            throw refuse(409, 'booking_closed', 'This booking is already closed.');
+        }
+        if (hasStarted(current.scheduled_date, current.scheduled_time)) {
+            throw refuse(409, 'booking_started', 'This booking has already started and can no longer be cancelled.');
+        }
+    }
+
     // Reviews are gated on a booking being 'completed', so completion cannot be a
     // free-for-all: otherwise anyone could create a booking, mark it completed and
     // review a helper they never met. A booking may only be completed if it was
@@ -162,7 +178,9 @@ async function updateStatus(bookingId, status, actorId) {
         if (status === 'cancelled') {
             notifyUserId = booking.provider_id;
             title = `Booking cancelled by ${booking.customer_name || 'customer'}`;
-            msg = `The booking for ${serviceLabel(booking.service, 'a service')} has been cancelled.`;
+            // With the date: a helper may have several bookings from the same person.
+            const day = toDay(booking.scheduled_date), time = toTime(booking.scheduled_time);
+            msg = `The booking for ${serviceLabel(booking.service, 'a service')}${day ? ' on ' + day : ''}${time ? ' at ' + time : ''} has been cancelled.`;
         } else if (status === 'confirmed') {
             notifyUserId = booking.customer_id;
             title = `${booking.provider_name} confirmed your booking!`;

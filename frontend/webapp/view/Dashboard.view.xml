@@ -461,14 +461,16 @@ xmlns:l="sap.ui.layout"
                                                        canRespond        the helper of a pending booking
                                                        canMarkCompleted  the customer, once the day has come. Reviews
                                                                          need a completed booking.
-                                                       canCancel         the customer of a pending booking
+                                                       canMessage        both sides, once it is confirmed
+                                                       canCancel         the customer, until the booking starts
                                                        canFindOthers     the customer of a request nobody answered in time -->
                                                 <HBox class="fiBookingActions" renderType="Bare" wrap="Wrap"
-                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canViewProfile} || ${appData>canFindOthers} }">
+                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canMessage} || ${appData>canViewProfile} || ${appData>canFindOthers} }">
                                                     <Button text="{i18n>bookingFindOthers}" icon="sap-icon://search" type="Emphasized" press="onFindOtherHelpers" visible="{appData>canFindOthers}"/>
                                                     <Button text="{i18n>accept}" icon="sap-icon://accept" type="Emphasized" press="onAcceptBooking" visible="{appData>canRespond}"/>
                                                     <Button text="{i18n>decline}" icon="sap-icon://decline" type="Reject" press="onDeclineBooking" visible="{appData>canRespond}"/>
                                                     <Button text="{i18n>markCompleted}" icon="sap-icon://complete" type="Accept" press="onMarkBookingCompleted" visible="{appData>canMarkCompleted}"/>
+                                                    <Button text="{i18n>messageAction}" icon="sap-icon://discussion" type="Default" press="onMessageBooking" visible="{appData>canMessage}"/>
                                                     <Button text="{i18n>profile}" icon="sap-icon://person-placeholder" type="Default" press="onViewBookingProfile" visible="{appData>canViewProfile}" class="hhNotifChip"/>
                                                     <Button text="{i18n>cancelBooking}" icon="sap-icon://sys-cancel-2" type="Reject" press="onCancelBooking" visible="{appData>canCancel}"/>
                                                 </HBox>

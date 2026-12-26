@@ -359,7 +359,7 @@ sap.ui.define([
                 var texts = function (sId) { return buttons(sId).map(function (b) { return b.textContent; }); };
                 Opa5.assert.deepEqual(texts("B8"), ["Accept", "Decline"], "A request I received: accept or decline, no Profile");
                 Opa5.assert.deepEqual(texts("B2"), ["Find other helpers", "Profile"], "A request I made that nobody answered in time");
-                Opa5.assert.deepEqual(texts("B1"), ["Mark as completed", "Profile"], "A confirmed one that is over");
+                Opa5.assert.deepEqual(texts("B1"), ["Mark as completed", "Message", "Profile"], "A confirmed one that is over");
                 // The test runner draws the app at half the width of a phone window,
                 // narrower than any phone; there the buttons may wrap.
                 if (oList.getDomRef().getBoundingClientRect().width < 340) { return; }

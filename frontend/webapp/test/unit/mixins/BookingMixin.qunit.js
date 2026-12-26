@@ -29,6 +29,14 @@ sap.ui.define([
         assert.strictEqual(BookingMixin.formatCanCancel("pending", "C1", "C1"), true);
     });
 
+    QUnit.test("the customer can cancel a confirmed booking too, but not a closed one", function (assert) {
+        assert.strictEqual(BookingMixin.formatCanCancel("confirmed", "C1", "C1"), true);
+        assert.strictEqual(BookingMixin.formatCanCancel("confirmed", "C1", "P1"), false, "not the helper");
+        ["declined", "cancelled", "completed"].forEach(function (s) {
+            assert.strictEqual(BookingMixin.formatCanCancel(s, "C1", "C1"), false, s);
+        });
+    });
+
     QUnit.test("provider does not see cancel on a booking they received", function (assert) {
         assert.strictEqual(BookingMixin.formatCanCancel("pending", "C1", "P1"), false);
     });
@@ -52,10 +60,9 @@ sap.ui.define([
         });
     });
 
-    QUnit.test("nothing is offered once a booking is no longer pending", function (assert) {
+    QUnit.test("only a pending booking can be answered", function (assert) {
         ["confirmed", "completed", "declined", "cancelled"].forEach(function (s) {
             assert.strictEqual(BookingMixin.formatCanRespond(s, "P1", "P1"), false, s + " → no respond");
-            assert.strictEqual(BookingMixin.formatCanCancel(s, "C1", "C1"), false, s + " → no cancel");
         });
     });
 

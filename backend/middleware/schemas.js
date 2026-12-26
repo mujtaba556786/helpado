@@ -138,6 +138,11 @@ const updateTaskStatus = z.object({
     status: z.enum(['open', 'assigned', 'completed'])
 });
 
+const changeTaskDate = z.object({
+    task_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+        .refine(d => { const t = new Date(d + 'T00:00:00Z'); return !isNaN(t) && t.toISOString().startsWith(d); }, 'No such day')
+});
+
 const deleteTask = z.object({
     user_id: userId
 });
@@ -200,7 +205,7 @@ module.exports = {
     // bookings
     createBooking, updateBookingStatus,
     // tasks
-    createTask, applyToTask, assignTask, updateTaskStatus, deleteTask,
+    createTask, applyToTask, assignTask, updateTaskStatus, changeTaskDate, deleteTask,
     // messages
     createConversation, sendMessage, markMessagesRead,
     // reports & admin

@@ -16,6 +16,7 @@ sap.ui.define([
         booking_confirmed: { icon: "sap-icon://appointment-2",  color: "#16a34a" },
         booking_declined:  { icon: "sap-icon://decline",        color: "#ef4444" },
         booking_completed: { icon: "sap-icon://star-filled",    color: "#eab308" },
+        task_date_changed: { icon: "sap-icon://appointment-2",  color: "#3b82f6" },
         booking_cancelled: { icon: "sap-icon://sys-cancel-2",   color: "#94a3b8" },
         direct_message:    { icon: "sap-icon://discussion",     color: "#8b5cf6" },
         admin_warning:     { icon: "sap-icon://alert",          color: "#f97316" },
@@ -170,7 +171,7 @@ sap.ui.define([
             }
 
             // Switch tab via model — same mechanism as onBottomNavSelect
-            if (sType === "task_application" || sType === "task_assigned") {
+            if (sType === "task_application" || sType === "task_assigned" || sType === "task_date_changed") {
                 oModel.setProperty("/currentTab", "tasks");
                 this._loadTasksFeed && this._loadTasksFeed();
                 this._loadMyTasks  && this._loadMyTasks();

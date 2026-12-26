@@ -78,6 +78,29 @@ sap.ui.define([
                 .catch(function () { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed")); });
         },
 
+        /** Opens the chat with somebody, starting it if there is none yet. */
+        _openChatWith: function (sOtherId, sName) {
+            var that = this;
+            var sUserId = this.getModel("appData").getProperty("/user/id") || localStorage.getItem("helpado_user_id");
+            var fnFailed = function () {
+                MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("dmStartFailed"));
+            };
+            return fetch(API_BASE + "/api/conversations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user1_id: sUserId, user2_id: sOtherId })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (oData) {
+                    if (!oData.success) { return fnFailed(); }
+                    that._currentConvoId = oData.conversation.id;
+                    that._currentConvoOtherName = sName;
+                    that._currentConvoOtherId = sOtherId;
+                    return that._openDmChatForConversation(oData.conversation.id, sName);
+                })
+                .catch(fnFailed);
+        },
+
         onOpenDmChat: function (oEvent) {
             var oCtx = oEvent.getSource().getBindingContext("appData");
             if (!oCtx) return;
