@@ -7,6 +7,7 @@
  */
 const pool = require('../db/pool');
 const UserService = require('./UserService');
+const { withoutEmail } = require('./photoUrl');
 const MailService = require('./MailService');
 
 const PROFILE_COLUMNS = [
@@ -52,7 +53,7 @@ async function getDetail(id) {
     const history = await require('./AuditService').forUser(id);
 
     return {
-        profile: { ...profile, isTest: !!profile.is_test },
+        profile: { ...profile, avatar: withoutEmail(profile.avatar), isTest: !!profile.is_test },
         bookings: bookings.map(b => ({ ...b, role: b.customer_id === id ? 'customer' : 'helper' })),
         reviews: reviews.map(r => ({ ...r, direction: r.user_id === id ? 'given' : 'received' })),
         reports: reports.map(r => ({ ...r, direction: r.reporter_id === id ? 'by' : 'against' })),

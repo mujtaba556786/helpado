@@ -56,6 +56,9 @@ sap.ui.define([
                             var oTexts = this.getOwnerComponent().getModel("i18n").getResourceBundle();
                             this._showInAppToast("sap-icon://bell", oTexts.getText("notifToastTitle"),
                                 iNew === 1 ? oTexts.getText("notifToastOne") : oTexts.getText("notifToastMany", [iNew]));
+                            // What the notification is about may be on the screen right now.
+                            if (oModel.getProperty("/currentTab") === "mySchedule") { this._openSchedule(); } else { this._loadSchedule(); }
+                            if (oModel.getProperty("/currentTab") === "tasks") { this._loadMyTasks(); }
                             // Refresh the list so it's up-to-date when the dialog opens
                             var sUserId2 = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
                             if (sUserId2) {
@@ -174,7 +177,9 @@ sap.ui.define([
 
             // Switch tab via model — same mechanism as onBottomNavSelect
             if (sType === "task_application" || sType === "task_assigned" || sType === "task_date_changed") {
+                // All three are about a task under "My tasks": my own, or one I help with.
                 oModel.setProperty("/currentTab", "tasks");
+                oModel.setProperty("/taskViewMode", "mine");
                 this._loadTasksFeed && this._loadTasksFeed();
                 this._loadMyTasks  && this._loadMyTasks();
 
@@ -182,7 +187,7 @@ sap.ui.define([
                        sType === "booking_confirmed" || sType === "booking_declined" ||
                        sType === "booking_completed" || sType === "booking_cancelled") {
                 oModel.setProperty("/currentTab", "mySchedule");
-                this._markBookingsSeen && this._markBookingsSeen();
+                this._openSchedule && this._openSchedule();
 
             } else if (sType === "direct_message" || sType === "chat") {
                 oModel.setProperty("/currentTab", "messages");

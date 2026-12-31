@@ -347,8 +347,7 @@ sap.ui.define([
                 this._refreshHomeTasks();   // the position may be known by now
                 this._refreshBookingTimes();
             } else if (sKey === "mySchedule") {
-                this._refreshBookingTimes();
-                this._markBookingsSeen();
+                this._openSchedule();
             } else if (sKey === "messages") {
                 this._loadConversations();
             } else if (sKey === "tasks") {

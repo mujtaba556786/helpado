@@ -3,7 +3,8 @@
     xmlns:core="sap.ui.core">
 
     <!-- One task in a list. "Browse" and "My tasks" share it: my own list adds the
-         status and the delete button and leaves out the poster, who is me. -->
+         status and the delete button and leaves out the poster, who is me. A task I
+         help with (helping) names the poster and cannot be deleted. -->
     <CustomListItem type="Active" press="onTaskPress" class="hhTaskCardItem">
         <HBox renderType="Bare" class="hhTaskCard">
             <Avatar src="{path:'appData>category', formatter:'.formatTaskIcon'}" displayShape="Square" displaySize="S"
@@ -16,7 +17,7 @@
                     </Text>
                 </HBox>
                 <Text text="{parts:['appData>category','appData>location'], formatter:'.formatTaskPlace'}" class="hhTaskMeta"/>
-                <Text text="{parts:['appData>poster_name','appData>created_at','appData>application_count','appData>/taskViewMode'], formatter:'.formatTaskByline'}" class="hhTaskMeta"/>
+                <Text text="{parts:['appData>poster_name','appData>created_at','appData>application_count','appData>/taskViewMode','appData>helping'], formatter:'.formatTaskByline'}" class="hhTaskMeta"/>
                 <HBox renderType="Bare" class="hhTaskFooter">
                     <ObjectStatus icon="sap-icon://appointment-2" class="hhTaskWhen"
                         text="{parts:['appData>task_date','appData>status'], formatter:'.formatTaskWhen'}"
@@ -27,7 +28,7 @@
                     <Text text="{path:'appData>application_count', formatter:'.formatApplicantCount'}" wrapping="false" class="hhTaskApplicants"
                         visible="{= ${appData>/taskViewMode} !== 'mine' }"/>
                     <Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>deleteTask}"
-                        press="onDeleteTaskFromList" visible="{= ${appData>/taskViewMode} === 'mine' }" class="hhTaskDeleteBtn"/>
+                        press="onDeleteTaskFromList" visible="{= ${appData>/taskViewMode} === 'mine' &amp;&amp; !${appData>helping} }" class="hhTaskDeleteBtn"/>
                 </HBox>
             </VBox>
         </HBox>

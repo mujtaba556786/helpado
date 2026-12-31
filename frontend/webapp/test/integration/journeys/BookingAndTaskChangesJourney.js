@@ -177,4 +177,111 @@ sap.ui.define([
         Then.waitFor({ id: "taskDetailDialog", viewName: VIEW, success: function (d) { d.close(); } });
         Then.iTeardownMyUIComponent();
     });
+
+    // ── What changes while the app is open ──────────────────────────────
+
+    function headers(oList) {
+        return oList.getItems().filter(function (i) { return i.isA("sap.m.GroupHeaderListItem") && i.getVisible(); })
+            .map(function (i) { return i.getTitle(); });
+    }
+    function texts(oItem) {
+        return oItem.findAggregatedObjects(true, function (o) { return o.isA("sap.m.Text") && o.getVisible(); })
+            .map(function (o) { return o.getText(); }).join("|");
+    }
+    /** Opens the bell and taps the only notification in it. */
+    function tapNotification(When, sType) {
+        MockServer.override("/unread-count", function () { return MockServer.respond({ success: true, count: 0 }); });
+        MockServer.override("/api/notifications/", function () {
+            return MockServer.respond({ success: true, notifications: [{ id: 7, type: sType, title: "News", message: "", is_read: 1, created_at: new Date().toISOString() }] });
+        });
+        When.waitFor({ id: "notifBtn", viewName: VIEW, actions: new Press() });
+        When.waitFor({ controlType: "sap.m.CustomListItem", searchOpenDialogs: true,
+            matchers: function (i) { var c = i.getBindingContext("appData"); return !!c && c.getProperty("id") === 7; },
+            success: function (a) { a[0].firePress(); }, errorMessage: "The notification is not in the list" });
+    }
+
+    opaTest("A task I was picked for is under My tasks: with its poster, without Delete", function (Given, When, Then) {
+        var oTask = { title: "Clean the flat", category: "Cleaning", budget: 60, task_date: day(1), location: "Berlin", created_at: new Date().toISOString(), application_count: 1 };
+        MockServer.override("assigned=me", function () {
+            return MockServer.respond({ success: true, tasks: [Object.assign({ id: "HELP", poster_id: "c9", poster_name: "Lena B.", status: "assigned", assigned_provider_id: ME }, oTask)] });
+        });
+        MockServer.override("poster_id=", function () {
+            return MockServer.respond({ success: true, tasks: [Object.assign({ id: "OWN", poster_id: ME, poster_name: "Julia Tester", status: "open" }, oTask)] });
+        });
+        start(Given);
+        tapNotification(When, "task_assigned");
+        Then.waitFor({ id: "myTasksList", viewName: VIEW, check: function (l) { return !!card(l, "HELP") && !!card(l, "OWN"); },
+            success: function (l) {
+                var oHelp = card(l, "HELP"), oOwn = card(l, "OWN");
+                Opa5.assert.deepEqual(headers(l), [text(l, "taskGroupHelping"), text(l, "taskGroupOwn")], "Two groups, the ones I help with first");
+                Opa5.assert.ok(/Lena B\./.test(texts(oHelp)), "It says whose task it is: " + texts(oHelp));
+                Opa5.assert.strictEqual(buttons(oHelp).length, 0, "It cannot be deleted by the helper");
+                Opa5.assert.strictEqual(buttons(oOwn).length, 1, "My own still can");
+                Opa5.assert.notOk(/Julia/.test(texts(oOwn)), "and does not name me");
+            }, errorMessage: "The notification did not lead to the task" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Without such a task My tasks has no headings", function (Given, When, Then) {
+        start(Given);
+        When.onTheDashboard.iPressNavTab("tasks");
+        When.onTheTasksPage.iPressToggle("mine");
+        Then.waitFor({ id: "myTasksList", viewName: VIEW, check: function (l) { return l.getItems().length > 1; },
+            success: function (l) { Opa5.assert.deepEqual(headers(l), [], "No heading"); }, errorMessage: "No tasks" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    /** The server gets a booking after the app has started with an empty calendar. */
+    function lateBooking() {
+        var o = { bookings: [] };
+        MockServer.override("/mark-seen", function () { return MockServer.respond({ success: true }); });
+        MockServer.override("/api/bookings/user/", function () { return MockServer.respond({ success: true, newCount: o.bookings.length, bookings: o.bookings }); });
+        o.arrives = function (When) {
+            When.waitFor({ id: "bookingsList", viewName: VIEW, visible: false, success: function (l) {
+                Opa5.assert.strictEqual((l.getModel("appData").getProperty("/upcomingBookings") || []).length, 0, "Nothing yet");
+                o.bookings = [booking("LATE", { customer_id: "c9", customer_name: "Lena", provider_id: ME, status: "pending" })];
+            } });
+        };
+        return o;
+    }
+    function seeLate(Then, sMessage) {
+        Then.waitFor({ id: "bookingsList", viewName: VIEW, check: function (l) { return !!card(l, "LATE") && !l.getModel("appData").getProperty("/bookingCount"); },
+            success: function () { Opa5.assert.ok(true, sMessage); }, errorMessage: "Not shown: " + sMessage });
+    }
+
+    opaTest("Opening the calendar shows a booking that came in after the start", function (Given, When, Then) {
+        var o = lateBooking();
+        start(Given);
+        o.arrives(When);
+        When.onTheDashboard.iPressNavTab("mySchedule");
+        seeLate(Then, "The new booking is there, and counts as seen");
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Tapping its notification shows the booking too", function (Given, When, Then) {
+        var o = lateBooking();
+        start(Given);
+        o.arrives(When);
+        tapNotification(When, "booking_request");
+        seeLate(Then, "The new booking is there after the tap");
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("With the calendar open, the regular check brings the booking in", function (Given, When, Then) {
+        var o = lateBooking(), iCount = 0;
+        MockServer.override("/unread-count", function () { return MockServer.respond({ success: true, count: iCount }); });
+        start(Given);
+        When.onTheDashboard.iPressNavTab("mySchedule");
+        When.waitFor({ id: "emptyBookingsFindBtn", viewName: VIEW, errorMessage: "The calendar is not empty" });
+        o.arrives(When);
+        When.waitFor({ id: "dashboardPage", viewName: VIEW, success: function (p) {
+            var v = p;
+            while (!v.getController) { v = v.getParent(); }
+            iCount = 1;
+            v.getModel("appData").setProperty("/unreadCount", 0);
+            v.getController()._loadNotificationCount();   // what the timer does every 30 s
+        } });
+        seeLate(Then, "The booking appears without a tap");
+        Then.iTeardownMyUIComponent();
+    });
 });

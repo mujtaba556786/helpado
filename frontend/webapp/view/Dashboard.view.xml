@@ -211,7 +211,8 @@ xmlns:l="sap.ui.layout"
 
                                 <!-- ══ MY TASKS VIEW ═══════════════════════════════ -->
                                 <VBox visible="{= ${appData>/taskViewMode} === 'mine'}">
-                                    <List id="myTasksList" items="{appData>/myTasks}" showSeparators="None" class="hhTaskList">
+                                    <List id="myTasksList" showSeparators="None" class="hhTaskList"
+                                        items="{ path: 'appData>/myTasks', groupHeaderFactory: '.myTasksGroupHeader' }">
                                         <noData>
                                             <VBox renderType="Bare" class="hhEmpty">
                                                 <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>

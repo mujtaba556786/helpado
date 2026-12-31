@@ -574,9 +574,9 @@ sap.ui.define([
         _loadSchedule: function() {
             var oModel   = this.getModel("appData");
             var sUserId  = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
-            if (!sUserId) return;
+            if (!sUserId) return Promise.resolve();
 
-            fetch(API_BASE + "/api/bookings/user/" + encodeURIComponent(sUserId))
+            return fetch(API_BASE + "/api/bookings/user/" + encodeURIComponent(sUserId))
                 .then(function(r) { return r.json(); })
                 .then(function(oData) {
                     if (oData.success) {
@@ -586,6 +586,12 @@ sap.ui.define([
                     }
                 }.bind(this))
                 .catch(function() { /* keep empty */ });
+        },
+
+        /** The calendar was opened: get what changed since, then count it as seen (in this order). */
+        _openSchedule: function() {
+            this._refreshBookingTimes();
+            this._loadSchedule().then(this._markBookingsSeen.bind(this));
         },
 
         /** The first booking still ahead, as the home screen shows it; null without one. */
@@ -614,7 +620,7 @@ sap.ui.define([
             oModel.setProperty("/bookingStatusFilter", "all");
             this._applyBookingFilter();
             oModel.setProperty("/currentTab", "mySchedule");
-            this._markBookingsSeen();
+            this._openSchedule();
         },
 
         _markBookingsSeen: function() {

@@ -4,7 +4,7 @@ const fs = require('fs');
 const MailService = require('./MailService');
 const { blockExclusion } = require('../middleware/auth');
 const { approxCoord } = require('./privacy');
-const { photoUrl } = require('./photoUrl');
+const { photoUrl, withoutEmail } = require('./photoUrl');
 const https = require('https');
 
 // Nominatim asks callers to identify the application. The website does that;
@@ -60,7 +60,7 @@ const ADMIN_LIST_COLUMNS = [
 
 async function getAll() {
     const [rows] = await pool.query(`SELECT ${ADMIN_LIST_COLUMNS.join(', ')} FROM users ORDER BY created_at DESC`);
-    return rows.map(r => ({ ...r, isTest: !!r.is_test }));
+    return rows.map(r => ({ ...r, avatar: withoutEmail(r.avatar), isTest: !!r.is_test }));
 }
 
 async function setTestFlag(id, isTest) {
@@ -268,7 +268,7 @@ async function getProviderRatings(providerId) {
          ORDER BY r.created_at DESC`,
         [providerId]
     );
-    return rows;
+    return rows.map(r => ({ ...r, reviewer_avatar: photoUrl(r.reviewer_avatar) }));
 }
 
 /**

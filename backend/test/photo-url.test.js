@@ -31,11 +31,50 @@ test('photoUrl: stored uploads get the public host, full URLs pass through, miss
     assert.match(photoUrl('/uploads/a.png'), /^https:\/\/[^/]+\/uploads\/a\.png$/, 'never localhost by default');
 });
 
+// ── No email address in a picture address ────────────────────────────────────
+const LEAK = 'https://api.dicebear.com/7.x/avataaars/svg?seed=anna@example.org';
+
+test('a picture address with an email in it never leaves the server', async () => {
+    for (const v of [LEAK, LEAK.replace('@', '%40')]) assert.equal(photoUrl(v), '', v);
+    assert.equal(photoUrl('https://api.dicebear.com/7.x/avataaars/svg?seed=anna'), 'https://api.dicebear.com/7.x/avataaars/svg?seed=anna');
+
+    const row = { id: 'X', participant_1: 'U1', participant_2: 'U2', poster_id: 'U1', provider_id: 'U2' };
+    for (const k of ['avatar', 'p1_avatar', 'p2_avatar', 'poster_avatar', 'provider_avatar', 'customer_avatar', 'reviewer_avatar', 'sender_avatar']) row[k] = LEAK;
+    // Like the database: only the picture columns the query asks for.
+    const asked = (sql, k) => (k === 'avatar' ? /[\s.]avatar\s*(,|FROM)/ : new RegExp(`AS ${k}\\b`)).test(sql);
+    pool.query = async sql => [[Object.fromEntries(Object.entries(row).filter(([k]) => !/avatar/.test(k) || asked(sql, k)))]];
+    const { ownUser } = require('../services/privacy');
+    const Admin = require('../services/AdminService');
+    const all = {
+        helpers: await Users.getProviders(), reviews: await Users.getProviderRatings('U2'), adminUsers: await Users.getAll(),
+        tasks: await Tasks.listTasks({}, 'U9'), task: await Tasks.getTask('X', 'U1'),
+        chats: await Messages.getConversations('U1'), messages: await Messages.getMessages('X', 'U1'),
+        bookings: await Bookings.getBookingsByUser('U1'), adminBookings: await Bookings.getAllBookings(),
+        blocks: await Admin.getMyBlocks('U1'), self: ownUser(row)
+    };
+    for (const [k, v] of Object.entries(all)) {
+        assert.ok(JSON.stringify(v).length > 10, k + ' returned something');
+        assert.doesNotMatch(JSON.stringify(v), /anna/, k);
+    }
+});
+
+test('new accounts are created without a picture made from the email', async () => {
+    const code = fs.readFileSync(path.join(__dirname, '../services/AuthService.js'), 'utf8');
+    assert.doesNotMatch(code, /dicebear|seed=/);
+    const exec = pool.execute, stored = [];
+    pool.execute = async (sql, params) => { if (/INSERT INTO users/.test(sql)) stored.push([sql, params]); return [{}]; };
+    pool.query = async s => (/WHERE email/.test(s) ? [[]] : [[{ id: 'U1', email: 'anna@example.org' }]]);
+    try { await require('../services/AuthService').upsertSocialUser({ email: 'anna@example.org', name: 'Anna', avatar: null, provider: 'Google' }); }
+    finally { pool.execute = exec; }
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0][1].filter(p => String(p).includes('anna@')).length, 1, 'the email is stored once, as the email');
+});
+
 test('task list and task detail return loadable photos for poster and applicants', async () => {
     const task = { id: 'T1', poster_id: 'U1', poster_avatar: '/uploads/p.png', lat: null, lng: null };
     pool.query = async s => (/task_applications ta LEFT/.test(s) ? [[{ id: 1, provider_avatar: '/uploads/h.png' }]] : [[{ ...task }]]);
     assert.equal((await Tasks.listTasks({}, 'U2'))[0].poster_avatar, 'https://api.example.org/uploads/p.png');
-    const d = await Tasks.getTask('T1', 'U2');
+    const d = await Tasks.getTask('T1', 'U1');
     assert.equal(d.task.poster_avatar, 'https://api.example.org/uploads/p.png');
     assert.equal(d.applications[0].provider_avatar, 'https://api.example.org/uploads/h.png');
 });

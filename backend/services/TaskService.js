@@ -44,7 +44,7 @@ async function createTask({ poster_id, title, description, category, budget, tas
     return { taskId: id };
 }
 
-async function listTasks({ category, status, poster_id, search }, viewerId) {
+async function listTasks({ category, status, poster_id, search, assigned }, viewerId) {
     let sql = `SELECT t.*, u.name AS poster_name, u.avatar AS poster_avatar,
                       (SELECT COUNT(*) FROM task_applications ta WHERE ta.task_id = t.id) AS application_count
                FROM tasks t
@@ -54,6 +54,8 @@ async function listTasks({ category, status, poster_id, search }, viewerId) {
     if (category) { sql += ' AND t.category = ?'; params.push(category); }
     if (status)   { sql += ' AND t.status = ?';   params.push(status); }
     if (poster_id){ sql += ' AND t.poster_id = ?'; params.push(poster_id); }
+    // The tasks the viewer was picked for. Only ever their own, never another person's.
+    if (assigned === 'me') { sql += ' AND t.assigned_provider_id = ?'; params.push(viewerId || ''); }
     if (search)   { sql += ' AND (t.title LIKE ? OR t.description LIKE ? OR t.location LIKE ?)'; params.push(`%${search}%`, `%${search}%`, `%${search}%`); }
     // Nobody can help with a task whose day is over. Its owner still gets it in
     // "My tasks" (poster_id is themselves), and so does the helper it was given to.
@@ -99,7 +101,12 @@ async function getTask(taskId, viewerId) {
     applications.forEach(a => {
         a.provider_avatar = photoUrl(a.provider_avatar);
     });
-    return { task: taskForViewer(task, viewerId), applications };
+    // Who applied, and what they wrote, is for the poster. A helper gets their own application.
+    const bPoster = !!viewerId && String(task.poster_id) === String(viewerId);
+    return {
+        task: taskForViewer(task, viewerId),
+        applications: bPoster ? applications : applications.filter(a => String(a.provider_id) === String(viewerId))
+    };
 }
 
 async function applyToTask(taskId, provider_id, message) {
