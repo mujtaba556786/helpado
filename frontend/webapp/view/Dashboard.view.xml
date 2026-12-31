@@ -15,7 +15,7 @@ xmlns:l="sap.ui.layout"
                 <Bar>
                     <contentLeft>
                         <HBox alignItems="Center">
-                            <Title text="{i18n>dashboardTitle}" level="H3" class="sapUiTinyMarginBegin hhWordmark"/>
+                            <Title text="{i18n>dashboardTitle}" level="H1" class="sapUiTinyMarginBegin hhWordmark"/>
                         </HBox>
                     </contentLeft>
                     <contentRight>
@@ -67,7 +67,7 @@ xmlns:l="sap.ui.layout"
                             <Avatar src="{appData>/home/nextBooking/avatar}" initials="{appData>/home/nextBooking/initials}" displaySize="S" decorative="true" class="hhMsgAvatar"/>
                             <VBox renderType="Bare" class="hhTaskMain">
                                 <Text text="{i18n>homeNextBooking}" class="hhTaskMeta"/>
-                                <Title text="{appData>/home/nextBooking/when}" level="H4" wrapping="true"/>
+                                <Title text="{appData>/home/nextBooking/when}" level="H3" wrapping="true"/>
                                 <Text text="{appData>/home/nextBooking/who}" class="hhTaskMeta"/>
                             </VBox>
                             <Button icon="sap-icon://navigation-right-arrow" type="Transparent" tooltip="{i18n>mySchedule}" press="onOpenNextBooking"/>
@@ -198,7 +198,7 @@ xmlns:l="sap.ui.layout"
                                         <noData>
                                             <VBox renderType="Bare" class="hhEmpty">
                                                 <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
-                                                <Title text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarTitle} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H4" wrapping="true" textAlign="Center"/>
+                                                <Title text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarTitle} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchTitle} : ${i18n>emptyTasksTitle} }" level="H2" wrapping="true" textAlign="Center"/>
                                                 <Text text="{= ${appData>/tasksOnlyFar} ? ${i18n>emptyTasksFarText} : (${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) ? ${i18n>emptyTaskSearchText} : ${i18n>emptyTasksText} }" textAlign="Center"/>
                                                 <Button id="farTasksBtn" text="{i18n>taskAnyDistance}" press="onShowFarTasks" visible="{appData>/tasksOnlyFar}"/>
                                                 <Button id="clearTaskSearchBtn" text="{i18n>emptyTaskSearchClear}" press="onClearTaskSearch" visible="{= !!(${appData>/taskSearchQuery} || ${appData>/taskCategoryFilter}) }"/>
@@ -215,7 +215,7 @@ xmlns:l="sap.ui.layout"
                                         <noData>
                                             <VBox renderType="Bare" class="hhEmpty">
                                                 <core:Icon src="sap-icon://task" decorative="true" class="hhEmptyIcon"/>
-                                                <Title text="{i18n>emptyMineTitle}" level="H4" wrapping="true" textAlign="Center"/>
+                                                <Title text="{i18n>emptyMineTitle}" level="H2" wrapping="true" textAlign="Center"/>
                                                 <Text text="{i18n>emptyMineText}" textAlign="Center"/>
                                                 <Button id="emptyMinePostBtn" text="{i18n>postATask}" type="Emphasized" press="onOpenPostTask"/>
                                             </VBox>
@@ -369,7 +369,7 @@ xmlns:l="sap.ui.layout"
                                     <!-- ── Empty state: no conversations ── -->
                                     <VBox id="messagesEmptyState" visible="{appData>/msgEmptyNoConvos}" renderType="Bare" class="hhEmpty">
                                         <core:Icon src="sap-icon://discussion" decorative="true" class="hhEmptyIcon"/>
-                                        <Title text="{i18n>noMessagesYet}" level="H4" wrapping="true" textAlign="Center"/>
+                                        <Title text="{i18n>noMessagesYet}" level="H2" wrapping="true" textAlign="Center"/>
                                         <Text text="{i18n>msgEmptyHint}" textAlign="Center"/>
                                         <Button id="messagesFindHelp" text="{i18n>findHelpers}" type="Emphasized" press="onBottomNavSelect">
                                             <customData><core:CustomData key="tab" value="findHelp"/></customData>
@@ -379,7 +379,7 @@ xmlns:l="sap.ui.layout"
                                     <!-- ── Empty state: no search results ── -->
                                     <VBox renderType="Bare" visible="{appData>/msgEmptySearch}" class="hhEmpty">
                                         <core:Icon src="sap-icon://search" decorative="true" class="hhEmptyIcon"/>
-                                        <Title text="{i18n>msgNoResults}" level="H4" wrapping="true" textAlign="Center"/>
+                                        <Title text="{i18n>msgNoResults}" level="H2" wrapping="true" textAlign="Center"/>
                                     </VBox>
 
                     </VBox>
@@ -388,14 +388,14 @@ xmlns:l="sap.ui.layout"
                     <VBox id="dmPane" class="hhDmPane" visible="{appData>/dmWide}" renderType="Bare">
                         <HBox id="dmPaneHeader" class="hhDmPaneHeader" alignItems="Center" visible="{appData>/dmPaneOpen}">
                             <Avatar displaySize="XS" src="{appData>/currentDm/avatar}" initials="{appData>/currentDm/initials}" class="hhMsgAvatar"/>
-                            <Title text="{appData>/currentDmOtherName}" level="H4" class="sapUiTinyMarginBegin">
+                            <Title text="{appData>/currentDmOtherName}" level="H2" class="sapUiTinyMarginBegin">
                                 <layoutData><FlexItemData growFactor="1"/></layoutData>
                             </Title>
                             <Button id="dmPaneMenuBtn" icon="sap-icon://overflow" tooltip="{i18n>chatOptions}" type="Transparent" press="onDmChatMenu"/>
                         </HBox>
                         <VBox id="dmPaneEmpty" class="hhDmPaneEmpty" alignItems="Center" justifyContent="Center" visible="{= !${appData>/dmPaneOpen} }">
                             <core:Icon src="sap-icon://discussion" decorative="true" class="hhEmptyIcon"/>
-                            <Title text="{i18n>msgPickChat}" level="H4"/>
+                            <Title text="{i18n>msgPickChat}" level="H2"/>
                             <Text text="{i18n>msgPickChatHint}" textAlign="Center" class="sapUiTinyMarginTop"/>
                         </VBox>
                         <!-- #dmChatBody is added here (DmMixin._showDmChat) -->
@@ -408,7 +408,7 @@ xmlns:l="sap.ui.layout"
                     visible="{= ${appData>/currentTab} === 'mySchedule'}">
                                 <VBox class="fiScheduleTab">
                                     <HBox justifyContent="SpaceBetween" alignItems="Center">
-                                        <Title text="{i18n>yourBookings}" level="H4" class="fiScheduleTitle"/>
+                                        <Title text="{i18n>yourBookings}" level="H2" class="fiScheduleTitle"/>
                                         <!-- Monthly earnings chip: visible to providers only -->
                                         <ObjectStatus
                                             text="{appData>/subscriptionStatus/earnedLabel}"
@@ -432,7 +432,7 @@ xmlns:l="sap.ui.layout"
                                         <noData>
                                             <VBox renderType="Bare" class="hhEmpty">
                                                 <core:Icon src="sap-icon://appointment-2" decorative="true" class="hhEmptyIcon"/>
-                                                <Title text="{= (${appData>/bookingStatusFilter} || 'all') === 'all' ? ${i18n>emptyBookingsTitle} : ${i18n>emptyBookingsFiltered} }" level="H4" wrapping="true" textAlign="Center"/>
+                                                <Title text="{= (${appData>/bookingStatusFilter} || 'all') === 'all' ? ${i18n>emptyBookingsTitle} : ${i18n>emptyBookingsFiltered} }" level="H3" wrapping="true" textAlign="Center"/>
                                                 <Text text="{i18n>emptyBookingsText}" visible="{= (${appData>/bookingStatusFilter} || 'all') === 'all' }" textAlign="Center"/>
                                                 <Button id="emptyBookingsFindBtn" text="{i18n>findHelpers}" type="Emphasized" press="onBottomNavSelect" visible="{= (${appData>/bookingStatusFilter} || 'all') === 'all' }">
                                                     <customData><core:CustomData key="tab" value="findHelp"/></customData>
@@ -446,7 +446,7 @@ xmlns:l="sap.ui.layout"
                                                     <!-- The other party: the helper for a customer, the customer for a helper -->
                                                     <Avatar displaySize="S" src="{appData>counterpartAvatar}" initials="{appData>counterpartInitials}" class="hhMsgAvatar"/>
                                                     <VBox class="bookingInfoBox">
-                                                        <Title text="{path:'appData>service', formatter:'.formatServiceList'}" level="H5" wrapping="true"/>
+                                                        <Title text="{path:'appData>service', formatter:'.formatServiceList'}" level="H3" wrapping="true"/>
                                                         <Text text="{appData>counterpartName}" class="grayText smallText"/>
                                                     </VBox>
                                                     <ObjectStatus text="{appData>statusText}" state="{appData>statusState}" class="hhStatusChip"/>
@@ -487,13 +487,13 @@ xmlns:l="sap.ui.layout"
 
                         <!-- Saved helpers first: the tab is named after them. A tap on a card opens
                              the profile; the heart is the same one as on the search cards. -->
-                        <Title text="{i18n>savedHelpers}" level="H3" class="hhSavedTitle" visible="{= ${appData>/favoriteProviders}.length > 0 }"/>
+                        <Title text="{i18n>savedHelpers}" level="H2" class="hhSavedTitle" visible="{= ${appData>/favoriteProviders}.length > 0 }"/>
                         <List id="favoritesList" visible="{= ${appData>/favoriteProviders}.length > 0 }" items="{appData>/favoriteProviders}" showSeparators="None" class="hhHomeTaskList hhPersonList">
                             <CustomListItem type="Active" press="onViewFavoriteProfile" class="fiHomeTaskItem hhPersonItem">
                                 <HBox renderType="Bare" class="hhTaskCard hhPersonCard">
                                     <Avatar displaySize="S" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" decorative="true" class="hhMsgAvatar"/>
                                     <VBox renderType="Bare" class="hhTaskMain">
-                                        <Title text="{appData>name}" level="H4" wrapping="true"/>
+                                        <Title text="{appData>name}" level="H3" wrapping="true"/>
                                         <Text text="{path:'appData>serviceType', formatter:'.formatServiceList'}" class="hhTaskMeta"/>
                                         <HBox renderType="Bare" class="hhPersonFacts">
                                             <RatingIndicator value="{appData>rating}" displayOnly="true" iconSize="13px" visible="{= ${appData>review_count} > 0 }"/>
@@ -510,19 +510,19 @@ xmlns:l="sap.ui.layout"
                         </List>
                         <VBox id="savedEmptyState" visible="{= ${appData>/favoriteProviders}.length === 0 }" renderType="Bare" class="hhEmpty">
                             <core:Icon src="sap-icon://heart-2" decorative="true" class="hhEmptyIcon"/>
-                            <Title text="{i18n>emptySavedTitle}" level="H4" wrapping="true" textAlign="Center"/>
+                            <Title text="{i18n>emptySavedTitle}" level="H2" wrapping="true" textAlign="Center"/>
                             <Text text="{i18n>emptySavedText}" textAlign="Center"/>
                             <Button id="savedFindHelp" text="{i18n>findHelpers}" type="Emphasized" press="onBottomNavSelect">
                                 <customData><core:CustomData key="tab" value="findHelp"/></customData>
                             </Button>
                         </VBox>
-                        <Title visible="{= ${appData>/recentlyViewed}.length > 0 }" text="{i18n>recentlyViewed}" level="H3" class="hhSavedTitle"/>
+                        <Title visible="{= ${appData>/recentlyViewed}.length > 0 }" text="{i18n>recentlyViewed}" level="H2" class="hhSavedTitle"/>
                         <List id="recentlyViewedList" visible="{= ${appData>/recentlyViewed}.length > 0 }" items="{appData>/recentlyViewed}" showSeparators="None" class="hhHomeTaskList hhPersonList">
                             <CustomListItem type="Active" press="onViewRecentProfile" class="fiHomeTaskItem hhPersonItem">
                                 <HBox renderType="Bare" class="hhTaskCard hhPersonCard">
                                     <Avatar displaySize="S" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" decorative="true" class="hhMsgAvatar"/>
                                     <VBox renderType="Bare" class="hhTaskMain">
-                                        <Title text="{appData>name}" level="H4" wrapping="true"/>
+                                        <Title text="{appData>name}" level="H3" wrapping="true"/>
                                         <Text text="{path:'appData>serviceType', formatter:'.formatServiceList'}" class="hhTaskMeta"/>
                                     </VBox>
                                     <Button type="Default" press="onToggleFavorite" class="hhExpertIconBtn hhExpertSaveBtn"
@@ -547,7 +547,7 @@ xmlns:l="sap.ui.layout"
         </Page>
 
         <!-- PAGE 2: Search & Results -->
-        <Page id="searchPage" title="{i18n>localHelpers}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
+        <Page id="searchPage" titleLevel="H1" title="{i18n>localHelpers}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
             <content>
                 <VBox class="hhSearchLayout">
 
@@ -597,7 +597,7 @@ xmlns:l="sap.ui.layout"
                         <!-- Built in JS (helpersNearbyHeading) so the word order can differ per
                              locale; the old literal "… Experts Nearby" was untranslated and
                              "experts" claims a vetting that does not exist (see trustClaims test). -->
-                        <Title id="helpersNearbyTitle" text="{appData>/helpersNearbyHeading}" level="H4" wrapping="true"/>
+                        <Title id="helpersNearbyTitle" text="{appData>/helpersNearbyHeading}" level="H2" wrapping="true"/>
                         <Button id="mapToggleBtn"
                             text="{i18n>mapButton}" icon="sap-icon://map"
                             tooltip="{= ${appData>/mapExpanded} ? ${i18n>mapHide} : ${i18n>mapShow}}"
@@ -609,7 +609,7 @@ xmlns:l="sap.ui.layout"
                         <core:Icon src="sap-icon://map"/>
                         <VBox>
                             <Text id="locationNoteStrip" text="{appData>/locationNote}"/>
-                            <Link id="locationNoteAction" text="{i18n>locationNoteAction}"
+                            <Link id="locationNoteAction" class="hhTapLink" text="{i18n>locationNoteAction}"
                                 press="onLocationNoteAction" visible="{appData>/locationNoteShowAction}"/>
                         </VBox>
                     </HBox>
@@ -631,14 +631,14 @@ xmlns:l="sap.ui.layout"
                     <!-- ── Empty state ── -->
                     <VBox renderType="Bare" class="hhEmpty hhExpertEmpty" visible="{= !${appData>/filteredProviders} || ${appData>/filteredProviders}.length === 0 }">
                         <core:Icon src="sap-icon://search" decorative="true" class="hhEmptyIcon"/>
-                        <Title text="{= ${appData>/emptySearch/title} || ${i18n>noHelpersFoundTitle} }" level="H4" wrapping="true" textAlign="Center"/>
+                        <Title text="{= ${appData>/emptySearch/title} || ${i18n>noHelpersFoundTitle} }" level="H3" wrapping="true" textAlign="Center"/>
                         <Text text="{= ${appData>/emptySearch/text} || ${i18n>emptySearchText} }" textAlign="Center"/>
                         <Button id="emptySearchBtn" text="{appData>/emptySearch/button}" type="Emphasized" press="onEmptySearchAction" visible="{= !!${appData>/emptySearch/button} }"/>
                         <Button id="emptySearchPostBtn" text="{i18n>postTaskInstead}" type="{= ${appData>/emptySearch/button} ? 'Default' : 'Emphasized' }" press="onPostTaskInstead"/>
                     </VBox>
 
                     <!-- ── Helper cards ── -->
-                    <List items="{appData>/filteredProviders}" showNoData="false" showSeparators="None" class="hhExpertList">
+                    <List id="helperList" items="{appData>/filteredProviders}" showNoData="false" showSeparators="None" class="hhExpertList">
                         <!-- The whole card opens the profile; the buttons inside keep their own press. -->
                         <CustomListItem class="hhExpertCardItem" press="onViewProfile"
                             type="{= ${appData>isAd} || ${appData>id} === ${appData>/user/id} ? 'Inactive' : 'Active'}">
@@ -653,7 +653,7 @@ xmlns:l="sap.ui.layout"
                                     <HBox alignItems="Center" class="hhExpertCardLeft">
                                         <Avatar displaySize="M" src="{appData>photo}" initials="{path:'appData>name', formatter:'.formatInitials'}" backgroundColor="Accent1" class="hhExpertAvatar"/>
                                         <VBox class="hhExpertNameBox">
-                                            <Title text="{appData>name}" level="H4" class="hhExpertName"/>
+                                            <Title text="{appData>name}" level="H3" class="hhExpertName"/>
                                             <HBox alignItems="Center" class="hhExpertMeta">
                                                 <!-- Stars only once someone has actually reviewed; a new helper
                                                      used to get five stars by default. -->
@@ -739,7 +739,7 @@ xmlns:l="sap.ui.layout"
         </Page>
 
         <!-- PAGE 3: Edit Profile -->
-        <Page id="editPage" title="{i18n>myProfile}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
+        <Page id="editPage" titleLevel="H1" title="{i18n>myProfile}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
             <headerContent>
                 <Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>settingsTab}" press="onOpenSettings"/>
                 <Button icon="sap-icon://it-system" type="Transparent" tooltip="{i18n>adminPanel}" press="onNavToAdmin"
@@ -749,7 +749,7 @@ xmlns:l="sap.ui.layout"
                 <VBox renderType="Bare" class="hhFormColumn hhFormCards">
 
                     <VBox id="profileBasics" renderType="Bare" class="hhFormCard">
-                        <Title text="{i18n>basicInfo}" level="H3"/>
+                        <Title text="{i18n>basicInfo}" level="H2"/>
                         <HBox renderType="Bare" class="hhFormPhoto">
                             <Avatar id="profileAvatar" src="{appData>/user/photo}" displaySize="L" initials="{appData>/user/initials}" class="hhMsgAvatar"/>
                             <Button id="changePhotoBtn" text="{i18n>changePhoto}" icon="sap-icon://camera" press="onChangePhotoPress"/>
@@ -775,7 +775,7 @@ xmlns:l="sap.ui.layout"
                     </VBox>
 
                     <VBox id="profileHelping" renderType="Bare" class="hhFormCard">
-                        <Title text="{i18n>providerSettings}" level="H3"/>
+                        <Title text="{i18n>providerSettings}" level="H2"/>
                         <Text text="{i18n>providerHint}" class="hhFormHint"/>
                         <HBox renderType="Bare" class="hhFormGrid">
                             <VBox renderType="Bare" class="hhFormItem hhFormWide">
@@ -849,7 +849,7 @@ xmlns:l="sap.ui.layout"
                     </VBox>
 
                     <VBox id="profileAddress" renderType="Bare" class="hhFormCard">
-                        <Title text="{i18n>addressSection}" level="H3"/>
+                        <Title text="{i18n>addressSection}" level="H2"/>
                         <Text text="{i18n>addressHint}" class="hhFormHint"/>
                         <HBox renderType="Bare" class="hhFormGrid">
                             <VBox renderType="Bare" class="hhFormItem hhFormHalf">

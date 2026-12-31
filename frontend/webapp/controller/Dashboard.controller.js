@@ -6,6 +6,9 @@ sap.ui.define([
     "sap/ui/core/Fragment",
     "helphub/model/countryStates",
     "helphub/model/ServiceConstants",
+    "helphub/model/Autofill",
+    "helphub/model/CardTabs",
+    "helphub/model/Landmarks",
     "helphub/controller/mixins/NotificationMixin",
     "helphub/controller/mixins/MapMixin",
     "helphub/controller/mixins/FilterMixin",
@@ -20,7 +23,7 @@ sap.ui.define([
     "helphub/controller/mixins/SheetMixin",
     "helphub/config"
 ], function(
-    BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants,
+    BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants, Autofill, CardTabs, Landmarks,
     NotificationMixin, MapMixin, FilterMixin, BookingMixin, AiChatMixin,
     DmMixin, OnboardingFavoritesMixin, ProfileMixin, TaskMixin, TrustSafetyMixin,
     FeedbackMixin, SheetMixin, Config
@@ -39,6 +42,13 @@ sap.ui.define([
 
             this.getOwnerComponent().getEventBus().subscribe("session", "ended", this._onSessionEnded, this);
 
+            // No entry for the house number: browsers only know street and number as one line.
+            Autofill.apply(this.getView(), {
+                nameInput: "name", phoneInput: "tel", streetInput: "address-line1",
+                postalInput: "postal-code", cityInput: "address-level2"
+            });
+            ["helperList", "favoritesList", "recentlyViewedList"].forEach(function(sId) { CardTabs.apply(this.byId(sId)); }, this);
+
             // Tells screen readers which menu entry is open; sighted people see the green one.
             // UI5 buttons have no property for aria-current, and a new tab does not draw them again.
             var oAppData = this.getOwnerComponent().getModel("appData");
@@ -55,6 +65,11 @@ sap.ui.define([
             };
             aNav.forEach(function(oBtn) { oBtn.addEventDelegate({ onAfterRendering: fnMarkCurrent }); });
             oAppData.bindProperty("/currentTab").attachChange(fnMarkCurrent);
+
+            Landmarks.main(["dashboardPage", "searchPage", "editPage"].map(function(sId) { return this.byId(sId); }, this));
+            this.getView().findAggregatedObjects(true, function(o) {
+                return o.isA("sap.m.HBox") && o.hasStyleClass("hhBottomNavRow");
+            }).forEach(function(oRow) { Landmarks.menu(oRow, this.getResourceBundle().getText("mainMenu")); }, this);
 
             this.getView().addEventDelegate({
                 onAfterRendering: function() {

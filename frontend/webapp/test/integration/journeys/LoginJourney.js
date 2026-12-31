@@ -26,6 +26,21 @@ sap.ui.define([
         after: function () { MockServer.stop(); }
     });
 
+    opaTest("The browser may fill in the e-mail address and the code; links are 44px high", function (Given, When, Then) {
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        Then.waitFor({ id: "emailInput", viewName: VIEW, success: function (o) {
+            Opa5.assert.strictEqual(o.getFocusDomRef().autocomplete, "email", "E-mail");
+            var oMain = o.getDomRef().closest("[role=main]");
+            Opa5.assert.ok(oMain && oMain.querySelectorAll("h1").length === 1, "in the main area, below one h1");
+        } });
+        ["loginImprintLink", "loginPrivacyLink"].forEach(function (sId) {
+            Then.waitFor({ id: sId, viewName: VIEW, success: function (o) { Opa5.assert.ok(o.getDomRef().offsetHeight >= 44, sId + ": " + o.getDomRef().offsetHeight + "px"); } });
+        });
+        When.waitFor({ id: "stepLinkSent", viewName: VIEW, visible: false, success: function (o) { o.setVisible(true); } });
+        Then.waitFor({ id: "otpInput", viewName: VIEW, success: function (o) { Opa5.assert.strictEqual(o.getFocusDomRef().autocomplete, "one-time-code", "Code"); } });
+        Then.iTeardownMyUIComponent();
+    });
+
     // ── Legal footer ─────────────────────────────────────────────────────────
     // § 5 DDG: the Impressum has to be reachable without an account. Settings
     // only exists behind the login, so the login card carries the links.

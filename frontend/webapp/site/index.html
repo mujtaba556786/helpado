@@ -79,6 +79,9 @@
       .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--green); }
       .rtl .eyebrow { letter-spacing: 0; }
     
+      .skip { position: absolute; inset-block-start: -100px; inset-inline-start: 12px; z-index: 10; padding: 12px 18px; border-radius: 10px; background: var(--paper); color: var(--green); font-weight: 700; }
+      .skip:focus { position: fixed; inset-block-start: calc(env(safe-area-inset-top, 0px) + 12px); }
+      main:focus { outline: none; }
       .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
       .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
       .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
@@ -215,6 +218,7 @@
     </style>
 </head>
 <body>
+<a class="skip" href="#top" data-t="skip">Zum Inhalt springen</a>
 
 <header class="top">
   <div class="wrap">
@@ -231,7 +235,7 @@
   </div>
 </header>
 
-<main id="top">
+<main id="top" tabindex="-1">
   <section class="hero">
     <div class="wrap">
       <div class="hero-copy">
@@ -332,10 +336,10 @@
       </div>
       <div class="safety">
         <ul class="safety-list">
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg></span><div><b data-t="sf1h">Erst chatten, dann treffen</b><small data-t="sf1p">Stell im Chat alle Fragen, bevor du jemanden zu dir einlädst.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z"/></svg></span><div><b data-t="sf2h">Bewertungen nach echten Buchungen</b><small data-t="sf2p">Nur wer eine Buchung abgeschlossen hat, kann bewerten.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg></span><div><b data-t="sf3h">Führungszeugnis bei Kinderbetreuung</b><small data-t="sf3p">Frag vor der ersten Buchung nach einem erweiterten Führungszeugnis. Wir selbst prüfen das nicht.</small></div></li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span><div><b data-t="sf4h">Blockieren und melden</b><small data-t="sf4p">Direkt im Profil oder im Chat. Wer blockiert ist, kann dir nicht mehr schreiben.</small></div></li>
+          <li><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg></span><div><b data-t="sf1h">Erst chatten, dann treffen</b><small data-t="sf1p">Stell im Chat alle Fragen, bevor du jemanden zu dir einlädst.</small></div></li>
+          <li><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z"/></svg></span><div><b data-t="sf2h">Bewertungen nach echten Buchungen</b><small data-t="sf2p">Nur wer eine Buchung abgeschlossen hat, kann bewerten.</small></div></li>
+          <li><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg></span><div><b data-t="sf3h">Führungszeugnis bei Kinderbetreuung</b><small data-t="sf3p">Frag vor der ersten Buchung nach einem erweiterten Führungszeugnis. Wir selbst prüfen das nicht.</small></div></li>
+          <li><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span><div><b data-t="sf4h">Blockieren und melden</b><small data-t="sf4p">Direkt im Profil oder im Chat. Wer blockiert ist, kann dir nicht mehr schreiben.</small></div></li>
         </ul>
         <div class="honest">
           <h3 data-t="hoH">Warum wir das so offen sagen</h3>
@@ -394,18 +398,18 @@
 <script>
 (function () {
   var ICON = {
-    cleaning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5 9a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7Z"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
-    garden:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V10"/><path d="M12 10c-4 0-7-3-7-7 4 0 7 3 7 7Z"/><path d="M12 14c4 0 7-3 7-7-4 0-7 3-7 7Z"/></svg>',
-    tools:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L9 22l-3-3L16.7 8.3a4 4 0 0 1-2-2Z"/><path d="M14 3l3 3"/></svg>',
-    senior:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path d="M8 22v-8a4 4 0 0 1 8 0v8"/><path d="M12 14v8"/></svg>',
-    child:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
-    pet:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="9" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M12 11c-3 0-6 3-6 6a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3c0-3-3-6-6-6Z"/></svg>',
-    delivery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
-    grocery:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
-    cooking:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8"/><path d="M5 3v4a2 2 0 0 0 4 0V3"/><path d="M7 11v10"/><path d="M17 3c-2 1-3 4-3 7h3v11"/></svg>',
-    moving:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4 9 4-9 4Z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/></svg>',
-    tutor:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M8 9h8M8 13h5"/></svg>',
-    other:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>'
+    cleaning: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.5 9a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7Z"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+    garden:   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V10"/><path d="M12 10c-4 0-7-3-7-7 4 0 7 3 7 7Z"/><path d="M12 14c4 0 7-3 7-7-4 0-7 3-7 7Z"/></svg>',
+    tools:    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L9 22l-3-3L16.7 8.3a4 4 0 0 1-2-2Z"/><path d="M14 3l3 3"/></svg>',
+    senior:   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path d="M8 22v-8a4 4 0 0 1 8 0v8"/><path d="M12 14v8"/></svg>',
+    child:    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
+    pet:      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="9" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M12 11c-3 0-6 3-6 6a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3c0-3-3-6-6-6Z"/></svg>',
+    delivery: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+    grocery:  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+    cooking:  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8"/><path d="M5 3v4a2 2 0 0 0 4 0V3"/><path d="M7 11v10"/><path d="M17 3c-2 1-3 4-3 7h3v11"/></svg>',
+    moving:   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-4 9 4-9 4Z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/></svg>',
+    tutor:    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H4z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M8 9h8M8 13h5"/></svg>',
+    other:    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>'
   };
   var CATS = [
     ['cleaning',  {de:'Reinigung', en:'Cleaning', tr:'Temizlik', ar:'تنظيف'}],
@@ -444,6 +448,7 @@
       dA: "And nobody you know has time right now? That is what Helpado is for.",
       wH: "5 good reasons for Helpado",
       wTabs: "Who is it for?",
+      skip: "Skip to content",
       tabNeed: "I need help",
       tabHelp: "I want to help",
       shotNote: "App views with example data",
@@ -536,6 +541,7 @@
       dA: "Tanıdıklarından kimsenin vakti yok mu? Helpado bunun için var.",
       wH: "Helpado için 5 iyi neden",
       wTabs: "Kimin için?",
+      skip: "İçeriğe geç",
       tabNeed: "Yardıma ihtiyacım var",
       tabHelp: "Yardım etmek istiyorum",
       shotNote: "Örnek verilerle uygulama görünümleri",
@@ -628,6 +634,7 @@
       dA: "ولا أحد ممن تعرفهم لديه وقت الآن؟ لهذا وُجد Helpado.",
       wH: "5 أسباب جيدة لاستخدام Helpado",
       wTabs: "لمن؟",
+      skip: "انتقل إلى المحتوى",
       tabNeed: "أحتاج مساعدة",
       tabHelp: "أريد أن أساعد",
       shotNote: "صور من التطبيق ببيانات تجريبية",

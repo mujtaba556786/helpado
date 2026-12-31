@@ -3,8 +3,10 @@ sap.ui.define([
     "sap/m/MessageToast",
     "sap/m/BusyDialog",
     "helphub/config",
-    "helphub/model/models"
-], function (BaseController, MessageToast, BusyDialog, Config, models) {
+    "helphub/model/models",
+    "helphub/model/Autofill",
+    "helphub/model/Landmarks"
+], function (BaseController, MessageToast, BusyDialog, Config, models, Autofill, Landmarks) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -13,6 +15,8 @@ sap.ui.define([
 
         onInit: function () {
             this._oBusyDialog = new BusyDialog({ title: this.getResourceBundle().getText("pleaseWait") });
+            Autofill.apply(this.getView(), { emailInput: "email", otpInput: "one-time-code" });
+            Landmarks.main([this.byId("loginPage")]);
         },
 
         // Legal footer on the login card (§ 5 DDG: reachable before sign-in)
