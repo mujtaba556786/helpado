@@ -553,6 +553,8 @@ xmlns:l="sap.ui.layout"
 
                     <!-- ── Search and filters, one compact block ── -->
                     <VBox class="hhExpertFilters">
+                        <core:InvisibleText id="distanceSelectLabel" text="{i18n>filterDistance}"/>
+                        <core:InvisibleText id="languageSelectLabel" text="{i18n>languageFilter}"/>
                         <SearchField id="helperSearch" value="{appData>/searchText}"
                             placeholder="{i18n>searchByNameOrSkill}"
                             search="onHelperSearch"
@@ -560,7 +562,7 @@ xmlns:l="sap.ui.layout"
                             width="100%"
                             class="hhExpertSearch"/>
                         <HBox class="hhFilterRow" alignItems="Center" renderType="Bare">
-                            <Select id="distanceSelect"
+                            <Select id="distanceSelect" ariaLabelledBy="distanceSelectLabel"
                                 selectedKey="{appData>/filters/distance}"
                                 change="onDistancePreset"
                                 tooltip="{i18n>filterDistance}"
@@ -570,7 +572,7 @@ xmlns:l="sap.ui.layout"
                                 <core:Item key="25" text="25 km"/>
                                 <core:Item key="50" text="50 km"/>
                             </Select>
-                            <Select id="languageSelect"
+                            <Select id="languageSelect" ariaLabelledBy="languageSelectLabel"
                                 selectedKey="{appData>/filters/language}"
                                 change="onLanguageSelect"
                                 tooltip="{i18n>languageFilter}"
@@ -802,44 +804,44 @@ xmlns:l="sap.ui.layout"
                                 <VBox id="profileAvailability" width="100%">
                                     <!-- Quick picks row -->
                                     <FlexBox wrap="Wrap" class="sapUiTinyMarginBottom">
-                                        <Button text="{i18n>allDay}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/all_day} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        <ToggleButton text="{i18n>allDay}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/all_day} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/all_day} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="all_day"/>
                                             </customData>
-                                        </Button>
-                                        <Button text="{i18n>weekdays}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekdays} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        </ToggleButton>
+                                        <ToggleButton text="{i18n>weekdays}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekdays} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/weekdays} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="weekdays"/>
                                             </customData>
-                                        </Button>
-                                        <Button text="{i18n>weekends}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekends} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        </ToggleButton>
+                                        <ToggleButton text="{i18n>weekends}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/weekends} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/weekends} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="weekends"/>
                                             </customData>
-                                        </Button>
+                                        </ToggleButton>
                                     </FlexBox>
                                     <!-- Time of day row -->
                                     <FlexBox wrap="Wrap">
-                                        <Button text="{i18n>morning}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/morning} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        <ToggleButton text="{i18n>morning}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/morning} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/morning} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="morning"/>
                                             </customData>
-                                        </Button>
-                                        <Button text="{i18n>afternoon}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/afternoon} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        </ToggleButton>
+                                        <ToggleButton text="{i18n>afternoon}" press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/afternoon} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/afternoon} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="afternoon"/>
                                             </customData>
-                                        </Button>
-                                        <Button text="{i18n>evening}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/evening} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        </ToggleButton>
+                                        <ToggleButton text="{i18n>evening}"   press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/evening} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/evening} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="evening"/>
                                             </customData>
-                                        </Button>
-                                        <Button text="{i18n>night}"     press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/night} ? 'Emphasized' : 'Default'}" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
+                                        </ToggleButton>
+                                        <ToggleButton text="{i18n>night}"     press="onAvailabilityToggle" type="{= ${appData>/user/availabilityFlags/night} ? 'Emphasized' : 'Default'}" pressed="{= !!${appData>/user/availabilityFlags/night} }" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                                             <customData>
                                                 <core:CustomData key="availKey" value="night"/>
                                             </customData>
-                                        </Button>
+                                        </ToggleButton>
                                     </FlexBox>
                                 </VBox>
                             </VBox>

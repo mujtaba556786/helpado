@@ -10,7 +10,7 @@
 
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
-                <Label text="{i18n>reportWhat}" class="sapUiTinyMarginBottom"/>
+                <Label text="{i18n>reportWhat}" labelFor="reportCategorySelect" class="sapUiTinyMarginBottom"/>
                 <Select id="reportCategorySelect"
                     selectedKey="{appData>/report/category}"
                     width="100%"
@@ -25,8 +25,8 @@
                         <core:Item key="other"                  text="{i18n>reportOther}"/>
                     </items>
                 </Select>
-                <Label text="{i18n>reportDescription}" class="sapUiTinyMarginBottom"/>
-                <TextArea value="{appData>/report/description}"
+                <Label text="{i18n>reportDescription}" labelFor="reportDescription" class="sapUiTinyMarginBottom"/>
+                <TextArea id="reportDescription" value="{appData>/report/description}"
                     rows="4"
                     width="100%"
                     placeholder="{i18n>reportDescPlaceholder}"

@@ -378,8 +378,11 @@ sap.ui.define([
             // a browser window that was narrow once must get its real type back.
             const oRealSystem = { phone: !!oDeviceModel.getProperty("/system/phone"), desktop: !!oDeviceModel.getProperty("/system/desktop") };
             const applyNarrow = function () {
-                if (window.cordova || (window.innerWidth && window.innerWidth <= 820)) { forcePhone(); return; }
-                oDeviceModel.setProperty("/system/phone", oRealSystem.phone);
+                if (window.cordova) { forcePhone(); return; }
+                // Only the layout follows the width. "desktop" stays true on a computer:
+                // UI5 switches the arrow keys, Enter and the Tab loop of windows off without
+                // it, and a computer at 200% zoom has a narrow window too.
+                oDeviceModel.setProperty("/system/phone", oRealSystem.phone || !!(window.innerWidth && window.innerWidth <= 820));
                 oDeviceModel.setProperty("/system/desktop", oRealSystem.desktop);
             };
             applyNarrow();
