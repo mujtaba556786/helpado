@@ -36,28 +36,28 @@
                      reset on open and the read on submit all share one source. -->
                 <HBox id="newRatingStars" alignItems="Center" class="sapUiSmallMarginBottom">
                     <core:Icon src="{= ${appData>/newRating} >= 1 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                               size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
+                               alt="{= ${i18n>yourRating} + ': 1 / 5' }" decorative="false" size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
                         <core:customData><core:CustomData key="star" value="1"/></core:customData>
                     </core:Icon>
                     <core:Icon src="{= ${appData>/newRating} >= 2 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                               size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
+                               alt="{= ${i18n>yourRating} + ': 2 / 5' }" decorative="false" size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
                         <core:customData><core:CustomData key="star" value="2"/></core:customData>
                     </core:Icon>
                     <core:Icon src="{= ${appData>/newRating} >= 3 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                               size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
+                               alt="{= ${i18n>yourRating} + ': 3 / 5' }" decorative="false" size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
                         <core:customData><core:CustomData key="star" value="3"/></core:customData>
                     </core:Icon>
                     <core:Icon src="{= ${appData>/newRating} >= 4 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                               size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
+                               alt="{= ${i18n>yourRating} + ': 4 / 5' }" decorative="false" size="2rem" color="#D27700" press="onPickRatingStar" class="sapUiTinyMarginEnd">
                         <core:customData><core:CustomData key="star" value="4"/></core:customData>
                     </core:Icon>
                     <core:Icon src="{= ${appData>/newRating} >= 5 ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }"
-                               size="2rem" color="#D27700" press="onPickRatingStar">
+                               alt="{= ${i18n>yourRating} + ': 5 / 5' }" decorative="false" size="2rem" color="#D27700" press="onPickRatingStar">
                         <core:customData><core:CustomData key="star" value="5"/></core:customData>
                     </core:Icon>
                 </HBox>
 
-                <Label text="{i18n>yourComment}" class="sapUiTinyMarginBottom"/>
+                <Label text="{i18n>yourComment}" labelFor="newRatingComment" class="sapUiTinyMarginBottom"/>
                 <TextArea id="newRatingComment" rows="4" width="100%"
                     placeholder="{i18n>ratingPlaceholder}" growing="true" growingMaxLines="6"/>
             </VBox>

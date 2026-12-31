@@ -42,6 +42,12 @@ html:root {
     --sapButton_Lite_Hover_TextColor: #155c39;
     --sapButton_Lite_Active_BorderColor: #1c7449;
 
+    /* Switch: the theme's light green has 2.5:1 on white */
+    --sapButton_Track_Selected_Background: #1c7449;
+    --sapButton_Track_Selected_BorderColor: #1c7449;
+    --sapButton_Track_Selected_Hover_Background: #1c7449;
+    --sapButton_Track_Selected_Hover_BorderColor: #1c7449;
+    --sapButton_Handle_Selected_TextColor: #1c7449;
     --sapButton_Emphasized_Background: #1c7449;
     --sapButton_Emphasized_BorderColor: #1c7449;
     --sapButton_Emphasized_TextColor: #fff;
@@ -1069,8 +1075,11 @@ html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !impo
 }
 
 /* Card top row */
-.hhExpertCardTop  { gap: 10px; }
-.hhExpertCardLeft { gap: 10px; flex: 1; min-width: 0; }
+/* The price moves to a line of its own when the stars leave no room beside them. The name
+   does not count for that (width 0, then stretched): it is cut with dots instead. */
+.hhExpertCardTop  { gap: 4px 10px; flex-wrap: wrap; }
+.hhExpertCardLeft { gap: 10px; flex: 1; min-width: min-content; }
+.hhExpertName.sapMTitle { width: 0; min-width: 100%; }
 .hhExpertAvatar   { flex-shrink: 0; }
 .hhExpertAvatar.sapFAvatar { background: var(--hhBrandTint); color: var(--hhBrand); }
 .hhExpertNameBox  { flex: 1; min-width: 0; gap: 2px; }
@@ -1096,7 +1105,7 @@ html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !impo
    squeezing the left column until "1.5 km away" wrapped, so cards had uneven
    heights. Fix the column width so every card lines up, and keep the distance
    on one line — pinning the column alone just made every card wrap instead. */
-.hhExpertPriceBox { min-width: 84px; flex: 0 0 auto; }
+.hhExpertPriceBox { min-width: 84px; flex: 0 0 auto; margin-inline-start: auto; }
 .hhExpertDist.sapMText { white-space: nowrap !important; }
 
 /* ── iOS scroll ───────────────────────────────────────────────── */
@@ -1174,6 +1183,10 @@ section { -webkit-overflow-scrolling: touch; }
     font-size: 0.75rem !important;
     font-weight: 600 !important;
 }
+
+/* The theme's amber is too pale for small text (WCAG 1.4.3). */
+.fiSponsoredBadge.sapMObjStatus .sapMObjStatusText,
+.fiSponsoredBadge.sapMObjStatus .sapMObjStatusIcon { color: #8a5a00 !important; }
 
 /* ── Pro badge ───────────────────────────────────────────────────────────── */
 .fiProBadge .sapMObjStatusText {

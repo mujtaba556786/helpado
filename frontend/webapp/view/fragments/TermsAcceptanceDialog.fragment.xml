@@ -104,11 +104,11 @@
             <!-- Checkbox row -->
             <HBox alignItems="Center" wrap="Wrap"
                   class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
-                <CheckBox id="termsCheckbox" selected="{appData>/termsCheckbox}"/>
-                <Text text="{i18n>termsCheckboxPrefix}" class="smallText"/>
-                <Link text="{i18n>viewTerms}"   press="onViewTermsInline"   class="smallText sapUiTinyMarginBegin sapUiTinyMarginEnd"/>
-                <Text text="{i18n>termsCheckboxAnd}" class="smallText"/>
-                <Link text="{i18n>viewPrivacy}" press="onViewPrivacyInline" class="smallText sapUiTinyMarginBegin"/>
+                <CheckBox id="termsCheckbox" ariaLabelledBy="termsCheckText termsCheckTerms termsCheckAnd termsCheckPrivacy" selected="{appData>/termsCheckbox}"/>
+                <Text id="termsCheckText" text="{i18n>termsCheckboxPrefix}" class="smallText"/>
+                <Link id="termsCheckTerms" text="{i18n>viewTerms}"   press="onViewTermsInline"   class="smallText sapUiTinyMarginBegin sapUiTinyMarginEnd"/>
+                <Text id="termsCheckAnd" text="{i18n>termsCheckboxAnd}" class="smallText"/>
+                <Link id="termsCheckPrivacy" text="{i18n>viewPrivacy}" press="onViewPrivacyInline" class="smallText sapUiTinyMarginBegin"/>
             </HBox>
 
         </content>

@@ -39,6 +39,23 @@ sap.ui.define([
 
             this.getOwnerComponent().getEventBus().subscribe("session", "ended", this._onSessionEnded, this);
 
+            // Tells screen readers which menu entry is open; sighted people see the green one.
+            // UI5 buttons have no property for aria-current, and a new tab does not draw them again.
+            var oAppData = this.getOwnerComponent().getModel("appData");
+            var aNav = this.getView().findAggregatedObjects(true, function(o) {
+                return o.isA("sap.m.Button") && o.hasStyleClass("hhNavBtn");
+            });
+            var fnMarkCurrent = function() {
+                aNav.forEach(function(oBtn) {
+                    var oDom = oBtn.getDomRef();
+                    if (!oDom) { return; }
+                    if (oBtn.data("tab") === oAppData.getProperty("/currentTab")) { oDom.setAttribute("aria-current", "page"); }
+                    else { oDom.removeAttribute("aria-current"); }
+                });
+            };
+            aNav.forEach(function(oBtn) { oBtn.addEventDelegate({ onAfterRendering: fnMarkCurrent }); });
+            oAppData.bindProperty("/currentTab").attachChange(fnMarkCurrent);
+
             this.getView().addEventDelegate({
                 onAfterRendering: function() {
                     var aTiles = document.querySelectorAll(".customServiceTile");

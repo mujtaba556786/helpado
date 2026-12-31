@@ -41,7 +41,7 @@
                 <ObjectStatus id="bookingRate" text="{appData>/selectedProfile/rateDisplay}" state="Success" class="fontBold"/>
                 <Text text="{i18n>bookingRateNote}" class="grayText smallText sapUiSmallMarginBottom" wrapping="true"/>
 
-                <Label text="{i18n>preferredDate}" required="true"/>
+                <Label text="{i18n>preferredDate}" labelFor="bookingDate" required="true"/>
                 <DatePicker id="bookingDate" value="{appData>/bookingForm/date}" minDate="{appData>/today}" valueFormat="yyyy-MM-dd" displayFormat="medium" change="onBookingSlotChange"
                     valueStateText="{i18n>bookingErrNoDate}" valueState="{= ${appData>/bookingForm/checked} &amp;&amp; !${appData>/bookingForm/date} ? 'Error' : 'None' }" width="100%" class="sapUiSmallMarginBottom"/>
                 <!-- labelFor: phones use the first label of the field as the title of the clock -->
@@ -49,8 +49,8 @@
                 <TimePicker id="bookingTime" value="{appData>/bookingForm/time}" valueFormat="HH:mm" displayFormat="HH:mm" support2400="false" change="onBookingSlotChange" placeholder="{i18n>timePlaceholder}" width="100%" class="sapUiSmallMarginBottom"/>
                 <MessageStrip id="bookingProblem" text="{appData>/bookingForm/problem}" type="Warning" showIcon="true" class="sapUiSmallMarginBottom"
                     visible="{= !!${appData>/bookingForm/problem} &amp;&amp; ${appData>/selectedProfile/accepts_bookings} !== false }"/>
-                <Label text="{i18n>messageToHelper}"/>
-                <TextArea value="{appData>/bookingForm/message}" rows="3" width="100%" placeholder="{i18n>describeNeedPlaceholder}"/>
+                <Label text="{i18n>messageToHelper}" labelFor="bookingMessage"/>
+                <TextArea id="bookingMessage" value="{appData>/bookingForm/message}" rows="3" width="100%" placeholder="{i18n>describeNeedPlaceholder}"/>
             </VBox>
         </content>
 

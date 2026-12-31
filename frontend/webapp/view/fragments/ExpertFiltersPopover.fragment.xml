@@ -18,19 +18,19 @@
             <!-- Availability -->
             <Label text="{i18n>filterAvailability}" design="Bold" class="sapUiTinyMarginBottom"/>
             <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiSmallMarginBottom">
-                <Text text="{i18n>availableNow}"/>
-                <Switch state="{appData>/filters/availableNow}" change="onAvailableNowSwitch"/>
+                <Text id="filterNowLabel" text="{i18n>availableNow}"/>
+                <Switch ariaLabelledBy="filterNowLabel" state="{appData>/filters/availableNow}" change="onAvailableNowSwitch"/>
             </HBox>
 
             <!-- Show (quality) -->
-            <Label text="{i18n>filterShow}" design="Bold" class="sapUiTinyMarginBottom"/>
+            <Label id="filterShowLabel" text="{i18n>filterShow}" design="Bold" class="sapUiTinyMarginBottom"/>
             <!-- Was a three-item SegmentedButton labelled All / Top rated / Budget.
                  Two problems: the labels shared one row, so they truncated to
                  "Top r..." at larger system font sizes, and the heading "Show"
                  never said what the options do — one filters on RATING (>= 4.8),
                  the other on PRICE (<= EUR 25/h), which are not alternatives to
                  each other in any obvious way. One row each, thresholds stated. -->
-            <RadioButtonGroup columns="1"
+            <RadioButtonGroup ariaLabelledBy="filterShowLabel" columns="1"
                 selectedIndex="{= ${appData>/filters/priceCategory} === 'top' ? 1 : ${appData>/filters/priceCategory} === 'budget' ? 2 : 0 }"
                 select="onPriceCategorySelect"
                 class="sapUiSmallMarginBottom">

@@ -12,8 +12,8 @@
 
         <content>
             <VBox class="sapUiSmallMarginBeginEnd sapUiSmallMarginTopBottom">
-                <Label text="{i18n>feedbackTypeLabel}" class="sapUiTinyMarginBottom"/>
-                <SegmentedButton id="feedbackTypeButton"
+                <Label id="feedbackTypeLabel" text="{i18n>feedbackTypeLabel}" class="sapUiTinyMarginBottom"/>
+                <SegmentedButton id="feedbackTypeButton" ariaLabelledBy="feedbackTypeLabel"
                     selectedKey="{appData>/feedback/type}"
                     width="100%"
                     class="sapUiSmallMarginBottom">
@@ -23,7 +23,7 @@
                         <SegmentedButtonItem key="praise"  text="{i18n>feedbackTypePraise}"  icon="sap-icon://heart-2"/>
                     </items>
                 </SegmentedButton>
-                <Label text="{i18n>feedbackMessageLabel}" class="sapUiTinyMarginBottom"/>
+                <Label text="{i18n>feedbackMessageLabel}" labelFor="feedbackMessage" class="sapUiTinyMarginBottom"/>
                 <TextArea id="feedbackMessage"
                     value="{appData>/feedback/message}"
                     rows="6"

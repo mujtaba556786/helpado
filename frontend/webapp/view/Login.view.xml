@@ -31,7 +31,7 @@
 
                 <!-- Step 1: Enter Email — hidden while processing magic link -->
                 <VBox id="stepEmail" class="sapUiMediumMargin" visible="{= !${appData>/magicLinkProcessing} }">
-                    <Label text="{i18n>loginEmailLabel}"/>
+                    <Label text="{i18n>loginEmailLabel}" labelFor="emailInput"/>
                     <Input id="emailInput" type="Email" placeholder="{i18n>loginEmailPlaceholder}" submit="onSendMagicLink" class="sapUiSmallMarginBottom"/>
                     <Button id="signInButton" text="{i18n>loginSendLink}" type="Emphasized" width="100%" press="onSendMagicLink"/>
                 </VBox>
@@ -43,7 +43,7 @@
                         <Text id="linkSentHint" text="" class="grayText textCenter sapUiTinyMarginTop sapUiSmallMarginBottom"/>
                         <Text text="{i18n>loginClickLink}" class="grayText textCenter"/>
                     </VBox>
-                    <Label text="{i18n>loginCodeLabel}" class="sapUiSmallMarginTop"/>
+                    <Label text="{i18n>loginCodeLabel}" labelFor="otpInput" class="sapUiSmallMarginTop"/>
                     <Input id="otpInput" type="Number" maxLength="6" placeholder="{i18n>loginCodePlaceholder}" class="sapUiTinyMarginBottom" submit="onVerifyOtp"/>
                     <Button text="{i18n>loginVerifyCode}" type="Emphasized" width="100%" press="onVerifyOtp"/>
                     <Button text="{i18n>loginResendLink}" type="Transparent" width="100%" class="sapUiSmallMarginTop" press="onResendMagicLink"/>
