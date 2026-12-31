@@ -102,3 +102,9 @@ test('saving an unchanged address, or no address, keeps the position', async () 
         assert.deepEqual(r.geocoded, []);
     }
 });
+
+test('a profile can be saved without a postcode; a wrong one is still refused', () => {
+    const { updateUser } = require('../middleware/schemas');
+    for (const pincode of ['', '   ', '10178', 'SW1A 1AA']) assert.ok(updateUser.safeParse({ name: 'Jo', pincode }).success, JSON.stringify(pincode));
+    for (const pincode of ['1', '10178!', '12345678901']) assert.ok(!updateUser.safeParse({ name: 'Jo', pincode }).success, pincode);
+});

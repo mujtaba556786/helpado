@@ -93,7 +93,7 @@ async function getMessages(conversationId, viewerId) {
          LIMIT 100`,
         [viewerId || null, conversationId]
     );
-    return rows;
+    return rows.map(m => ({ ...m, sender_avatar: photoUrl(m.sender_avatar) }));
 }
 
 const EDIT_WINDOW_MINUTES = 15;

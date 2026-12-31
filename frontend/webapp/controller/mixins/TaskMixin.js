@@ -15,9 +15,11 @@ sap.ui.define([
     "helphub/model/ServiceConstants",
     "sap/ui/core/format/NumberFormat",
     "sap/ui/core/Locale",
-    "helphub/model/PersonName"
+    "helphub/model/PersonName",
+    "sap/m/GroupHeaderListItem",
+    "sap/ui/model/Sorter"
 ], function (MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale, PersonName) {
+            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale, PersonName, GroupHeaderListItem, Sorter) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -89,14 +91,36 @@ sap.ui.define([
             var sUserId = oModel.getProperty("/user/id") || localStorage.getItem("helpado_user_id");
             if (!sUserId) return;
 
-            fetch(API_BASE + "/api/tasks?poster_id=" + encodeURIComponent(sUserId))
-                .then(function(r) { return r.json(); })
-                .then(function(oData) {
-                    if (oData.success) {
-                        oModel.setProperty("/myTasks", this._sortTasks(oData.tasks));
-                    }
+            // My own tasks and the ones I was picked for. The second list used to be
+            // missing: a task left the feed once it was assigned and was gone for its helper.
+            var fnLoad = function(sQuery) {
+                return fetch(API_BASE + "/api/tasks?" + sQuery).then(function(r) { return r.json(); });
+            };
+            Promise.all([fnLoad("poster_id=" + encodeURIComponent(sUserId)), fnLoad("assigned=me")])
+                .then(function(aData) {
+                    if (!aData[0].success || !aData[1].success) { return; }
+                    var aHelping = aData[1].tasks.filter(function(t) { return String(t.assigned_provider_id) === String(sUserId); });
+                    var fnMark = function(bHelping) {
+                        return function(t) { return Object.assign({}, t, { helping: bHelping }); };
+                    };
+                    oModel.setProperty("/myTasks", this._sortTasks(aData[0].tasks.map(fnMark(false)).concat(aHelping.map(fnMark(true)))));
+                    this._groupMyTasks(aHelping.length > 0);
                 }.bind(this))
                 .catch(function() { /* silent */ });
+        },
+
+        /** Two groups in "My tasks", but only when I am helping somebody: one group needs no heading. */
+        _groupMyTasks: function(bHelping) {
+            var oBinding = this.byId("myTasksList").getBinding("items");
+            if (!oBinding) { return; }
+            oBinding.sort(!bHelping ? [] : new Sorter("helping", true, function(oContext) {
+                var b = !!oContext.getProperty("helping");
+                return { key: String(b), text: this._taskText(b ? "taskGroupHelping" : "taskGroupOwn") };
+            }.bind(this)));
+        },
+
+        myTasksGroupHeader: function(oGroup) {
+            return new GroupHeaderListItem({ title: oGroup.text, upperCase: false }).addStyleClass("hhGroupHeader");
         },
 
         onToggleTaskView: function(oEvent) {
@@ -312,10 +336,10 @@ sap.ui.define([
             return [this.formatServiceList(sCategory), sLocation].filter(Boolean).join(" \u00b7 ");
         },
 
-        /** "Max Weber · 3 h ago"; in my own list "3 h ago · 2 applicants". */
-        formatTaskByline: function(sName, sCreatedAt, iApplicants, sMode) {
+        /** "Max Weber · 3 h ago"; for a task of my own "3 h ago · 2 applicants". */
+        formatTaskByline: function(sName, sCreatedAt, iApplicants, sMode, bHelping) {
             var sTime = this.formatPostedTime(sCreatedAt);
-            return (sMode === "mine" ? [sTime, this.formatApplicantCount(iApplicants)] : [this.formatPersonName(sName), sTime]).filter(Boolean).join(" \u00b7 ");
+            return (sMode === "mine" && !bHelping ? [sTime, this.formatApplicantCount(iApplicants)] : [this.formatPersonName(sName), sTime]).filter(Boolean).join(" \u00b7 ");
         },
 
         formatTaskWhen: function(sDate, sStatus) {

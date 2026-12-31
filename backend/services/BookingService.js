@@ -240,7 +240,7 @@ async function getAllBookings({ includeTest = false } = {}) {
          WHERE 1=1${TestAccounts.excludeTestUsers('b.customer_id', includeTest)}${TestAccounts.excludeTestUsers('b.provider_id', includeTest)}
          ORDER BY b.created_at DESC`
     );
-    return rows;
+    return rows.map(b => ({ ...b, customer_avatar: photoUrl(b.customer_avatar), provider_avatar: photoUrl(b.provider_avatar) }));
 }
 
 module.exports = { createBooking, getBookingsByUser, markSeen, updateStatus, getAllBookings };

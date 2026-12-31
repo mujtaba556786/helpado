@@ -116,3 +116,22 @@ test('no table definition gives new accounts a rating', () => {
         assert.doesNotMatch(fs.readFileSync(path.join(__dirname, f), 'utf8'), /rating\s+FLOAT\s+DEFAULT\s+[1-9]/i, f);
     }
 });
+
+test('applicants and their messages are for the poster; a helper sees only their own application', async () => {
+    const apps = [{ id: 'A1', provider_id: 'U2', message: 'mine' }, { id: 'A2', provider_id: 'U3', message: 'other' }];
+    pool.query = async s => (/task_applications ta LEFT/.test(s) ? [apps.map(a => ({ ...a }))] : [[{ id: 'T1', poster_id: 'U1' }]]);
+    const ids = async v => (await Tasks.getTask('T1', v)).applications.map(a => a.id);
+    assert.deepEqual(await ids('U1'), ['A1', 'A2']);
+    assert.deepEqual(await ids('U2'), ['A1']);
+    for (const v of ['U9', undefined, null, '']) assert.deepEqual(await ids(v), [], String(v));
+});
+
+test('"assigned=me" lists the viewer\'s own assignments, whatever else is asked', async () => {
+    let sql, params;
+    pool.query = async (s, p) => { if (/FROM tasks t/.test(s)) { sql = s; params = p; } return [[]]; };
+    await Tasks.listTasks({ assigned: 'me' }, 'U2');
+    assert.match(sql, /AND t\.assigned_provider_id = \?/);
+    assert.equal(params[0], 'U2');
+    await Tasks.listTasks({ assigned: 'U3' }, 'U2');
+    assert.ok(!params.includes('U3'), 'another person cannot be asked for');
+});

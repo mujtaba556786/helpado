@@ -6,6 +6,8 @@
  * allowlist below, so a column added later stays private until it is listed.
  */
 
+const { withoutEmail } = require('./photoUrl');
+
 // The signed-in user's own record, as login and /auth/me return it.
 const OWN_USER_FIELDS = [
     'id', 'name', 'email', 'role', 'status', 'avatar', 'onboarded', 'bio',
@@ -18,6 +20,7 @@ function ownUser(row) {
     if (!row) return row;
     const out = {};
     for (const f of OWN_USER_FIELDS) if (row[f] !== undefined) out[f] = row[f];
+    if (out.avatar) out.avatar = withoutEmail(out.avatar);
     return out;
 }
 

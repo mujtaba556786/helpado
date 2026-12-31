@@ -58,7 +58,8 @@ const updateUser = z.object({
     city:               z.string().trim().max(100).optional(),
     state:              z.string().trim().max(100).optional(),
     country:            z.string().trim().max(100).optional(),
-    pincode:            z.string().trim().regex(/^[A-Za-z0-9\s\-]{3,10}$/, 'Invalid postal code format').optional(),
+    // The address is optional: "" is what the form sends for an empty field.
+    pincode:            z.string().trim().regex(/^([A-Za-z0-9\s\-]{3,10})?$/, 'Invalid postal code format').optional(),
     lat:                z.coerce.number().min(-90).max(90).optional(),
     lng:                z.coerce.number().min(-180).max(180).optional()
 }).strict();

@@ -50,11 +50,10 @@ async function upsertSocialUser({ email, name, avatar, provider }) {
             user.avatar = avatar;
         }
     } else {
-        const id             = 'U' + Date.now();
-        const fallbackAvatar = avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`;
+        const id = 'U' + Date.now();
         await pool.execute(
             'INSERT INTO users (id, name, email, role, status, avatar, onboarded, provider) VALUES (?, ?, ?, "Customer", "Active", ?, 0, ?)',
-            [id, name, email, fallbackAvatar, provider]
+            [id, name, email, avatar || null, provider]
         );
         const [newRows] = await pool.query('SELECT * FROM users WHERE id = ?', [id]);
         user = newRows[0];
@@ -66,11 +65,11 @@ async function findOrCreateEmailUser(email, { role, provider } = {}) {
     const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
     if (users.length > 0) return users[0];
 
-    const id     = 'U' + Date.now();
-    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`;
+    // No picture: the app shows initials. Never build one from the email address.
+    const id = 'U' + Date.now();
     await pool.execute(
-        'INSERT INTO users (id, name, email, role, status, avatar, onboarded, provider) VALUES (?, ?, ?, ?, "Active", ?, 1, ?)',
-        [id, email.split('@')[0], email, role || 'Customer', avatar, provider || 'Email']
+        'INSERT INTO users (id, name, email, role, status, avatar, onboarded, provider) VALUES (?, ?, ?, ?, "Active", NULL, 1, ?)',
+        [id, email.split('@')[0], email, role || 'Customer', provider || 'Email']
     );
     const [newUser] = await pool.query('SELECT * FROM users WHERE id = ?', [id]);
     return newUser[0];

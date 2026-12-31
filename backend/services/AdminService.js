@@ -1,5 +1,6 @@
 const pool = require('../db/pool');
 const TestAccounts = require('./TestAccountService');
+const { withoutEmail } = require('./photoUrl');
 const { calculateTrustScore, recalculateRiskScore } = require('./TrustService');
 
 // ── Reviews ──────────────────────────────────────────────────────────────────
@@ -202,7 +203,7 @@ async function getMyBlocks(userId) {
          WHERE b.blocker_id = ?`,
         [userId]
     );
-    return rows;
+    return rows.map(b => ({ ...b, avatar: withoutEmail(b.avatar) }));
 }
 
 async function submitReport(reporterId, { reported_type, reported_id, category, description }) {
