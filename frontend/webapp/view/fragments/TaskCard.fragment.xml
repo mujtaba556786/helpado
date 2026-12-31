@@ -10,7 +10,7 @@
                 imageFitType="Contain" decorative="true" class="hhTaskIcon"/>
             <VBox renderType="Bare" class="hhTaskMain">
                 <HBox renderType="Bare" class="hhTaskCardTop">
-                    <Title text="{appData>title}" level="H4" wrapping="true" class="hhTaskTitle"/>
+                    <Title text="{appData>title}" level="H2" wrapping="true" class="hhTaskTitle"/>
                     <Text text="{path:'appData>budget', formatter:'.formatTaskBudget'}" wrapping="false" class="hhTaskPrice">
                         <customData><core:CustomData key="hhopen" writeToDom="true" value="{= ${appData>budget} > 0 ? 'false' : 'true' }"/></customData>
                     </Text>

@@ -103,6 +103,8 @@ html:root {
 }
 /* A text link with a 44px touch target that takes no extra room. */
 .hhTapLink.sapMLnk { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-block: -12px; padding-inline: 8px; margin-inline-end: -8px; box-sizing: border-box; justify-content: flex-end; white-space: nowrap; }
+.hhLocationNote .hhTapLink.sapMLnk, .hhLoginLegal .hhTapLink.sapMLnk { padding-inline: 0; margin-inline-end: 0; }
+.hhLoginLegal .hhTapLink.sapUiTinyMarginEnd { margin-inline-end: 0.5rem; }
 .hhHomeTasksHead > .sapMFlexItem:last-child { flex: 0 0 auto; }
 
 /* ── Utility ──────────────────────────────────────────────────── */

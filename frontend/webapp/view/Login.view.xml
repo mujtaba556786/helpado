@@ -5,7 +5,7 @@
     xmlns:core="sap.ui.core"
     displayBlock="true">
 
-    <Page showHeader="false">
+    <Page id="loginPage" showHeader="false">
         <!-- SpaceBetween keeps the card optically centred while the neighbourhood
              scene stays pinned to the bottom edge. The first VBox is an empty
              flexible spacer — without it the card would sit against the top. -->
@@ -24,7 +24,7 @@
                 <!-- Step 0: Session check — shown on every app open while token is verified -->
                 <VBox id="stepProcessing" visible="{appData>/magicLinkProcessing}" alignItems="Center" class="sapUiMediumMargin">
                     <core:Icon src="sap-icon://locked" size="3rem" color="#4FB584" class="sapUiSmallMarginBottom"/>
-                    <Title text="{i18n>loginResuming}" level="H3" class="sapUiSmallMarginBottom"/>
+                    <Title text="{i18n>loginResuming}" level="H2" class="sapUiSmallMarginBottom"/>
                     <Text text="{i18n>loginResumingHint}" class="grayText textCenter sapUiSmallMarginBottom"/>
                     <BusyIndicator size="2rem"/>
                 </VBox>
@@ -39,7 +39,7 @@
                 <!-- Step 2: Link sent + enter 6-digit code -->
                 <VBox id="stepLinkSent" class="sapUiMediumMargin" visible="false">
                     <VBox alignItems="Center" class="sapUiSmallMarginBottom">
-                        <Title text="{i18n>loginCheckInbox}" level="H3"/>
+                        <Title text="{i18n>loginCheckInbox}" level="H2"/>
                         <Text id="linkSentHint" text="" class="grayText textCenter sapUiTinyMarginTop sapUiSmallMarginBottom"/>
                         <Text text="{i18n>loginClickLink}" class="grayText textCenter"/>
                     </VBox>
@@ -53,10 +53,10 @@
                 <!-- § 5 DDG: Impressum and Datenschutz must be reachable without an
                      account, so they sit on the login card, not only in Settings. -->
                 <HBox id="loginLegalLinks" justifyContent="Center" alignItems="Center" wrap="Wrap"
-                      class="sapUiSmallMarginBottom">
-                    <Link id="loginImprintLink" text="{i18n>viewImprint}" press="onViewImprint" class="sapUiTinyMarginEnd"/>
+                      class="hhLoginLegal sapUiSmallMarginBottom">
+                    <Link id="loginImprintLink" text="{i18n>viewImprint}" press="onViewImprint" class="hhTapLink sapUiTinyMarginEnd"/>
                     <Text text="·" class="grayText sapUiTinyMarginEnd"/>
-                    <Link id="loginPrivacyLink" text="{i18n>viewPrivacy}" press="onViewPrivacy"/>
+                    <Link id="loginPrivacyLink" text="{i18n>viewPrivacy}" press="onViewPrivacy" class="hhTapLink"/>
                 </HBox>
             </VBox>
 

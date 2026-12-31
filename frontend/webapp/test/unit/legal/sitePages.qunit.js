@@ -205,4 +205,14 @@ sap.ui.define([], function () {
             assert.ok(/mit KI erstellt/.test(a[0]) && /Beispieldaten/.test(a[0]), "the picture and the example data are labelled");
         });
     });
+
+    QUnit.test("site/index.html: skip link in every language, icons hidden from screen readers", function (assert) {
+        return load("site/index.html").then(function (sText) {
+            var oDoc = new DOMParser().parseFromString(sText, "text/html"), oSkip = oDoc.body.firstElementChild;
+            assert.ok(oSkip.matches("a.skip") && oDoc.querySelector(oSkip.getAttribute("href")).matches("main[tabindex='-1']"), "first element, leads to the main area");
+            assert.strictEqual((sText.match(/^ +skip: "/gm) || []).length, 3, "translated (German is in the page)");
+            var aSvg = sText.match(/<svg[^>]*>/g);
+            assert.ok(aSvg.length > 10 && aSvg.every(function (t) { return /aria-hidden="true"/.test(t); }), aSvg.length + " icons hidden");
+        });
+    });
 });

@@ -137,6 +137,99 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
+    // The page as a screen reader sees it: only what is visible, in reading order.
+    function outline(o) {
+        var oPage = o.getDomRef();
+        function shown(sQuery) { return Array.from(oPage.querySelectorAll(sQuery)).filter(function (e) { return e.offsetWidth > 0 && e.offsetHeight > 0 && getComputedStyle(e).visibility !== "hidden"; }); }
+        var aLevels = shown("h1, h2, h3, h4, h5, h6").map(function (e) { return +e.tagName[1]; });
+        return {
+            levels: aLevels,
+            h1: aLevels.filter(function (n) { return n === 1; }).length,
+            skips: aLevels.filter(function (n, i) { return n > (i ? aLevels[i - 1] : 0) + 1; }).length,
+            main: shown("[role=main], main").length,
+            nav: shown("[role=navigation], nav")
+        };
+    }
+
+    opaTest("Every page has one main heading, headings in order, a main area and a named menu", function (Given, When, Then) {
+        function check(sPage, sName, bNav) {
+            Then.waitFor({
+                id: sPage, viewName: VIEW, check: function (o) { return outline(o).main === 1; },
+                success: function (o) {
+                    var m = outline(o);
+                    Opa5.assert.strictEqual(m.h1, 1, sName + ": one h1");
+                    Opa5.assert.strictEqual(m.skips, 0, sName + ": no level left out: " + m.levels.join(" "));
+                    if (bNav) { Opa5.assert.ok(m.nav.length === 1 && m.nav[0].getAttribute("aria-label"), sName + ": menu " + (m.nav[0] && m.nav[0].getAttribute("aria-label"))); }
+                },
+                errorMessage: sName + " has no main area"
+            });
+        }
+        start(Given);
+        ["findHelp", "tasks", "messages", "mySchedule", "saved"].forEach(function (sTab) {
+            run(When, function (c) { c.getModel("appData").setProperty("/currentTab", sTab); });
+            check("dashboardPage", sTab, true);
+        });
+        run(When, function (c) { c._navigateToResults({ name: "Cleaning", label: "Cleaning" }); });
+        check("searchPage", "Search");
+        When.waitFor({ id: "searchPage", viewName: VIEW, success: function (o) { ctrl(o).onEditProfile(); } });
+        check("editPage", "Profile");
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Tab goes from a helper card to its buttons, then to the next card, and back", function (Given, When, Then) {
+        function press(sKey, bShift) { QUnitUtils.triggerKeydown(document.activeElement, sKey, bShift, false, false); focus(document.activeElement); }
+        start(Given);
+        run(When, function (c) { c._navigateToResults({ name: "Cleaning", label: "Cleaning" }); });
+        Then.waitFor({
+            id: "helperList", viewName: VIEW, check: function (o) { return o.getItems().length > 1; },
+            success: function (o) {
+                var a = o.getItems().map(function (i) { return i.getDomRef(); });
+                var aButtons = Array.from(a[0].querySelectorAll("button")).filter(function (e) { return e.offsetWidth > 0; });
+                Opa5.assert.ok(aButtons.length >= 2, aButtons.length + " buttons on the first card");
+                focus(a[0]);
+                aButtons.forEach(function (e, i) {
+                    press("TAB");
+                    Opa5.assert.ok(document.activeElement === e, "Tab: button " + (i + 1));
+                });
+                press("TAB");
+                Opa5.assert.ok(document.activeElement === a[1], "Tab: the next card");
+                press("TAB", true);
+                Opa5.assert.ok(document.activeElement === aButtons[aButtons.length - 1], "Shift+Tab: back to the last button");
+                focus(a[0]);
+                press("ARROW_DOWN");
+                Opa5.assert.ok(document.activeElement === a[1], "The arrow key still goes straight to the next card");
+            },
+            errorMessage: "No helper cards"
+        });
+        When.waitFor({ id: "searchPage", viewName: VIEW, success: function (o) {
+            var c = ctrl(o);
+            c.getModel("appData").setProperty("/locationNote", "Note");
+            c.getModel("appData").setProperty("/locationNoteShowAction", true);
+        } });
+        Then.waitFor({ id: "locationNoteAction", viewName: VIEW, success: function (o) {
+            var oLink = o.getDomRef(), oText = document.getElementById(o.getId().replace("Action", "Strip"));
+            Opa5.assert.ok(oLink.offsetHeight >= 44, "'Edit address' is " + oLink.offsetHeight + "px high");
+            Opa5.assert.ok(Math.abs(oLink.getBoundingClientRect().left - oText.getBoundingClientRect().left) < 1, "and starts where the note starts");
+        } });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("The profile tells the browser what to fill in, also after it was drawn again", function (Given, When, Then) {
+        start(Given);
+        run(When, function (c) { c.onEditProfile(); });
+        var mFields = { nameInput: "name", phoneInput: "tel", streetInput: "address-line1", postalInput: "postal-code", cityInput: "address-level2" };
+        Object.keys(mFields).forEach(function (sId) {
+            Then.waitFor({ id: sId, viewName: VIEW, success: function (o) {
+                Opa5.assert.strictEqual(o.getFocusDomRef().autocomplete, mFields[sId], sId);
+                o.setValueState("Error"); o.setPlaceholder("x");
+            } });
+            Then.waitFor({ id: sId, viewName: VIEW, matchers: function (o) { return o.getFocusDomRef().placeholder === "x"; }, success: function (o) {
+                Opa5.assert.strictEqual(o.getFocusDomRef().autocomplete, mFields[sId], sId + " after drawing again");
+            } });
+        });
+        Then.iTeardownMyUIComponent();
+    });
+
     opaTest("The rating stars are buttons with a name", function (Given, When, Then) {
         start(Given);
         run(When, function (c) { c.onOpenRatingDialog(); });
