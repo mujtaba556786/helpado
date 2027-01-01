@@ -32,6 +32,7 @@
  *  MobileUsabilityJourney — text sizes, 44px tap areas, one scroll area per page
  *  FinishingTouchesJourney — home search empties itself, booking form layout, chat header, deleted messages and users
  *  PhoneAppJourney      — Android back key, chat above the iPhone keyboard, when location is asked for
+ *  FirstStepsJourney — a name instead of the email, a city for helpers, applying, reviewing
  *  BookingAndTaskChangesJourney — cancel or message from a confirmed booking, another day for a task
  *  ConsistentLookJourney — welcome steps, settings, booking form, brand green, 24-hour clock
  *  SelectDropdownJourney — short lists open as a dropdown at their field on phones, not full screen
@@ -77,6 +78,7 @@ sap.ui.define([
     "helphub/test/integration/journeys/RegionNamesJourney",
     "helphub/test/integration/journeys/AccessibilityJourney",
     "helphub/test/integration/journeys/BookingAndTaskChangesJourney",
+    "helphub/test/integration/journeys/FirstStepsJourney",
     "helphub/test/integration/journeys/ConsistentLookJourney",
     "helphub/test/integration/journeys/HomeJourney",
     "helphub/test/integration/journeys/EmptyStatesJourney"

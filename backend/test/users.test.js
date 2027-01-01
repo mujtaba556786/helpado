@@ -10,6 +10,8 @@ process.env.DB_PASSWORD = process.env.DB_PASSWORD || 'unused';
 process.env.DB_NAME = process.env.DB_NAME || 'unused';
 
 const { test } = require('node:test');
+const fs     = require('node:fs');
+const path   = require('node:path');
 const assert = require('node:assert/strict');
 const T = require('../services/TestAccountService');
 const { confirmEmailMatches } = require('../services/ModerationService');
@@ -64,7 +66,7 @@ test('audit log refuses unknown actions', async () => {
 const Users = require('../services/UserService');
 const pool  = require('../db/pool');
 
-async function saveProfile(row, body) {
+async function saveProfile(row, body, find = () => null) {
     const real = { query: pool.query, execute: pool.execute, geo: Users.geocodeAddress };
     const seen = { sql: '', params: [], geocoded: [] };
     const db = { ...row };
@@ -74,8 +76,8 @@ async function saveProfile(row, body) {
         [...sql.matchAll(/(\w+) = \?/g)].forEach((m, i) => { db[m[1]] = params[i]; });
         return [{}];
     };
-    Users.geocodeAddress = async (a) => { seen.geocoded.push(a.city); return null; };
-    try { await Users.updateUser('U1', body); }
+    Users.geocodeAddress = async (a) => { seen.geocoded.push(a.city); return find(a); };
+    try { seen.result = await Users.updateUser('U1', body); }
     finally { pool.query = real.query; pool.execute = real.execute; Users.geocodeAddress = real.geo; }
     return { ...seen, db };
 }
@@ -85,7 +87,8 @@ test('moving house drops the old map position and looks up the new one', async (
     const r = await saveProfile(HOME, { ...HOME, lat: undefined, lng: undefined, city: 'Bonn', pincode: '53111' });
     assert.equal(r.db.lat, null);
     assert.equal(r.db.lng, null);
-    assert.deepEqual(r.geocoded, ['Bonn']);
+    assert.deepEqual(r.geocoded, ['Bonn', 'Bonn'], 'the full address, then the city alone');
+    assert.deepEqual(r.result, { position: null }, 'the caller learns that nothing was found');
 });
 
 test('removing the address removes the position too, and a country alone is not looked up', async () => {
@@ -107,4 +110,70 @@ test('a profile can be saved without a postcode; a wrong one is still refused', 
     const { updateUser } = require('../middleware/schemas');
     for (const pincode of ['', '   ', '10178', 'SW1A 1AA']) assert.ok(updateUser.safeParse({ name: 'Jo', pincode }).success, JSON.stringify(pincode));
     for (const pincode of ['1', '10178!', '12345678901']) assert.ok(!updateUser.safeParse({ name: 'Jo', pincode }).success, pincode);
+});
+
+test('a street nobody knows does not hide a helper whose city is right', async () => {
+    const r = await saveProfile({ ...HOME, lat: null, lng: null }, { ...HOME, lat: undefined, lng: undefined },
+        a => (a.street_name ? null : { lat: 50.7, lng: 7.1 }));
+    assert.deepEqual(r.result, { position: { lat: 50.7, lng: 7.1 } });
+    assert.equal(r.db.lat, 50.7);
+    assert.equal(r.db.street_name, 'Weg', 'the address stays as typed');
+});
+
+test('a save that leaves the address alone reports the position we have, or nothing', async () => {
+    assert.deepEqual((await saveProfile(HOME, { ...HOME, lat: undefined, lng: undefined })).result, { position: { lat: 52.5, lng: 13.4 } });
+    assert.deepEqual((await saveProfile(HOME, { name: 'Ada' })).result, {});
+});
+
+test('ids: unique within one millisecond, and short enough for the column', () => {
+    const newId = require('../services/newId');
+    const ids = Array.from({ length: 5000 }, () => newId('CONV'));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.ok(ids.every(i => /^CONV\d{13}[0-9a-f]{8}$/.test(i)));
+    for (const f of ['AuthService', 'BookingService', 'TaskService', 'MessageService']) {
+        assert.doesNotMatch(fs.readFileSync(path.join(__dirname, `../services/${f}.js`), 'utf8'), /'[A-Z]+' \+ Date\.now\(\)/, f);
+    }
+});
+
+// ── Reviews ─────────────────────────────────────────────────────────────────
+
+async function withDb(answer, fn) {
+    const real = { query: pool.query, execute: pool.execute }, writes = [];
+    pool.query = async (sql, p) => [answer(sql, p) || []];
+    pool.execute = async (sql, p) => { writes.push([sql, p]); return [{}]; };
+    try { return await fn(writes); } finally { Object.assign(pool, real); }
+}
+
+test('a review can be changed, but one the team removed does not come back', async () => {
+    const run = status => withDb(
+        s => (/FROM bookings/.test(s) ? [{ id: 'B1' }] : /SELECT id, status FROM ratings/.test(s) ? [{ id: 1, status }] : [{ avg: 4 }]),
+        async writes => { await Users.createRating({ provider_id: 'P', user_id: 'U', stars: 4 }); return writes; });
+    assert.match((await run('approved'))[0][0], /UPDATE ratings/);
+    await assert.rejects(() => run('rejected'), e => e.status === 403 && e.code === 'review_removed');
+});
+
+test('bookings carry my own review of the helper, never for the helper\'s side', async () => {
+    const Bookings = require('../services/BookingService');
+    const rows = [{ id: 'B1', customer_id: 'U', provider_id: 'P' }, { id: 'B2', customer_id: 'U', provider_id: 'Q' }, { id: 'B3', customer_id: 'P', provider_id: 'U' }];
+    const { bookings } = await withDb((s, p) => {
+        if (/FROM ratings/.test(s)) { assert.deepEqual(p, ['U']); return [{ provider_id: 'P', stars: 4, comment: 'ok', status: 'pending' }]; }
+        return rows;
+    }, () => Bookings.getBookingsByUser('U'));
+    assert.deepEqual(bookings.map(b => b.my_review), [{ stars: 4, comment: 'ok', status: 'pending' }, null, null]);
+});
+
+// ── Applying to a task ──────────────────────────────────────────────────────
+
+test('applying: refused with a reason for own, taken, finished, missing and repeated', async () => {
+    const Tasks = require('../services/TaskService');
+    const apply = (task, dup) => withDb(
+        s => (/SELECT poster_id, status FROM tasks/.test(s) ? (task ? [task] : []) : /SELECT id FROM task_applications/.test(s) ? (dup ? [{ id: 1 }] : [])
+            : /SELECT poster_id, title/.test(s) ? [{ poster_id: 'P', title: 'T' }] : []),
+        async writes => { await Tasks.applyToTask('T1', 'U', null); return writes; });
+    const refused = async (code, ...a) => assert.rejects(() => apply(...a), e => e.code === code && e.statusCode < 500, code);
+    await refused('task_own', { poster_id: 'U', status: 'open' });
+    for (const status of ['assigned', 'completed', 'cancelled']) await refused('task_not_open', { poster_id: 'P', status });
+    await refused('task_missing', null);
+    await refused('task_applied', { poster_id: 'P', status: 'open' }, true);
+    assert.match((await apply({ poster_id: 'P', status: 'open' }))[0][0], /INSERT INTO task_applications/);
 });

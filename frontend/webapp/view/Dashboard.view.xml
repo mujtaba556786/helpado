@@ -464,9 +464,11 @@ xmlns:l="sap.ui.layout"
                                                                          need a completed booking.
                                                        canMessage        both sides, once it is confirmed
                                                        canCancel         the customer, until the booking starts
+                                                       canReview         the customer of a completed booking
                                                        canFindOthers     the customer of a request nobody answered in time -->
                                                 <HBox class="fiBookingActions" renderType="Bare" wrap="Wrap"
-                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canMessage} || ${appData>canViewProfile} || ${appData>canFindOthers} }">
+                                                    visible="{= ${appData>canRespond} || ${appData>canMarkCompleted} || ${appData>canCancel} || ${appData>canMessage} || ${appData>canViewProfile} || ${appData>canFindOthers} || ${appData>canReview} }">
+                                                    <Button text="{appData>reviewText}" icon="sap-icon://favorite" type="Default" press="onReviewBooking" visible="{appData>canReview}"/>
                                                     <Button text="{i18n>bookingFindOthers}" icon="sap-icon://search" type="Emphasized" press="onFindOtherHelpers" visible="{appData>canFindOthers}"/>
                                                     <Button text="{i18n>accept}" icon="sap-icon://accept" type="Emphasized" press="onAcceptBooking" visible="{appData>canRespond}"/>
                                                     <Button text="{i18n>decline}" icon="sap-icon://decline" type="Reject" press="onDeclineBooking" visible="{appData>canRespond}"/>
@@ -778,6 +780,8 @@ xmlns:l="sap.ui.layout"
                     <VBox id="profileHelping" renderType="Bare" class="hhFormCard">
                         <Title text="{i18n>providerSettings}" level="H2"/>
                         <Text text="{i18n>providerHint}" class="hhFormHint"/>
+                        <MessageStrip id="helperCityStrip" text="{i18n>helperCityNeeded}" type="Warning" showIcon="true" class="sapUiTinyMarginTop"
+                            visible="{= !!${appData>/user/serviceCategories} &amp;&amp; ${appData>/user/serviceCategories}.length > 0 &amp;&amp; !${appData>/user/onMap} }"/>
                         <HBox renderType="Bare" class="hhFormGrid">
                             <VBox renderType="Bare" class="hhFormItem hhFormWide">
                                 <Label text="{i18n>serviceCategories}" labelFor="categoriesInput"/>
@@ -866,8 +870,9 @@ xmlns:l="sap.ui.layout"
                                 <Input id="postalInput" value="{appData>/user/address/postalCode}" valueState="{appData>/validation/postalCode}" valueStateText="{i18n>postalCodeRequired}"/>
                             </VBox>
                             <VBox renderType="Bare" class="hhFormItem hhFormHalf">
-                                <Label text="{i18n>city}" labelFor="cityInput"/>
-                                <Input id="cityInput" value="{appData>/user/address/city}" valueState="{appData>/validation/city}" valueStateText="{i18n>cityRequired}"/>
+                                <Label id="cityLabel" text="{i18n>city}" labelFor="cityInput" required="{= !!${appData>/user/serviceCategories} &amp;&amp; ${appData>/user/serviceCategories}.length > 0 }"/>
+                                <Input id="cityInput" value="{appData>/user/address/city}" valueState="{appData>/validation/city}"
+                                    valueStateText="{= ${appData>/validation/city} === 'Warning' ? ${i18n>helperCityUnknown} : ${i18n>cityRequired} }"/>
                             </VBox>
                             <VBox renderType="Bare" class="hhFormItem">
                                 <Label text="{i18n>stateProvince}" labelFor="stateSelect"/>
@@ -877,7 +882,7 @@ xmlns:l="sap.ui.layout"
                                 </Select>
                             </VBox>
                             <VBox renderType="Bare" class="hhFormItem">
-                                <Label text="{i18n>country}" labelFor="countrySelect"/>
+                                <Label text="{i18n>country}" labelFor="countrySelect" required="{= !!${appData>/user/serviceCategories} &amp;&amp; ${appData>/user/serviceCategories}.length > 0 }"/>
                                 <Select id="countrySelect" width="100%" change="onCountryChange" selectedKey="{appData>/user/address/country}" items="{appData>/countries}">
                                     <core:Item key="{appData>code}" text="{appData>name}"/>
                                 </Select>

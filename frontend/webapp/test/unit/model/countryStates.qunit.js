@@ -78,4 +78,12 @@ sap.ui.define(["helphub/model/countryStates", "sap/base/i18n/ResourceBundle", "s
         assert.deepEqual(states("de", "XX"), []);
         assert.deepEqual(states("de", ""), []);
     });
+
+    QUnit.test("The first country comes from the time zone, not from the browser language", function (assert) {
+        assert.strictEqual(CountryStates.detectCountryCode("Europe/Berlin"), "DE");
+        assert.strictEqual(CountryStates.detectCountryCode("Europe/Vienna"), "AT");
+        assert.strictEqual(CountryStates.detectCountryCode("Europe/Zurich"), "CH");
+        assert.strictEqual(CountryStates.detectCountryCode("America/New_York"), "DE", "Anywhere else: Germany");
+        assert.strictEqual(CountryStates.detectCountryCode.toString().indexOf("navigator"), -1);
+    });
 });

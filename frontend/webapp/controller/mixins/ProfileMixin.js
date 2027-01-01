@@ -165,7 +165,8 @@ sap.ui.define([
                     MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("ratingSubmitted"));
                     this._resetRatingForm();
                     this.onCloseRatingDialog();
-                    // Note: average and review list only update after admin approval
+                    // Reviews are public at once; the booking now offers to change it.
+                    this._loadSchedule();
                     var sId = oModel.getProperty("/selectedProfile/id");
                     this._loadProfileRatings(sId);
                 } else {

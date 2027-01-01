@@ -465,6 +465,8 @@ sap.ui.define([
 
                 oAppData.setProperty("/user/id",       u.id || "");
                 oAppData.setProperty("/user/name",     sName);
+                oAppData.setProperty("/user/nameMissing", !!u.name_missing);
+                oAppData.setProperty("/user/onMap",    u.lat != null && u.lng != null);
                 oAppData.setProperty("/user/email",    u.email || "");
                 oAppData.setProperty("/user/photo",    sAvatar);
                 oAppData.setProperty("/user/initials", sInitials);

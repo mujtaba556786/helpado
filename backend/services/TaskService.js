@@ -1,3 +1,4 @@
+const newId = require('./newId');
 const pool = require('../db/pool');
 const { photoUrl } = require('./photoUrl');
 const { taskForViewer, approxCoord } = require('./privacy');
@@ -36,7 +37,7 @@ async function createTask({ poster_id, title, description, category, budget, tas
         throw err;
     }
 
-    const id = 'T' + Date.now();
+    const id = newId('T');
     await pool.execute(
         'INSERT INTO tasks (id, poster_id, title, description, category, budget, task_date, location, lat, lng) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [id, poster_id, title, description || null, category, budget || null, task_date || null, location || null, approxCoord(lat || null), approxCoord(lng || null)]
@@ -116,21 +117,22 @@ async function applyToTask(taskId, provider_id, message) {
         throw err;
     }
 
-    const [[taskCheck]] = await pool.query('SELECT poster_id FROM tasks WHERE id = ?', [taskId]);
-    if (taskCheck && await isBlocked(provider_id, taskCheck.poster_id)) {
+    // The code lets the app say why in the user's language.
+    const refuse = (statusCode, code, message) => Object.assign(new Error(message), { statusCode, code });
+    const [[taskCheck]] = await pool.query('SELECT poster_id, status FROM tasks WHERE id = ?', [taskId]);
+    if (!taskCheck) throw refuse(404, 'task_missing', 'Task not found');
+    if (String(taskCheck.poster_id) === String(provider_id)) throw refuse(400, 'task_own', 'You cannot apply to your own task');
+    if (taskCheck.status !== 'open') throw refuse(409, 'task_not_open', 'This task is no longer open');
+    if (await isBlocked(provider_id, taskCheck.poster_id)) {
         const err = new Error('Cannot apply to this task');
         err.statusCode = 403;
         throw err;
     }
 
     const [dup] = await pool.query('SELECT id FROM task_applications WHERE task_id = ? AND provider_id = ?', [taskId, provider_id]);
-    if (dup.length > 0) {
-        const err = new Error('Already applied to this task');
-        err.statusCode = 400;
-        throw err;
-    }
+    if (dup.length > 0) throw refuse(400, 'task_applied', 'Already applied to this task');
 
-    const id = 'TA' + Date.now();
+    const id = newId('TA');
     await pool.execute('INSERT INTO task_applications (id, task_id, provider_id, message) VALUES (?, ?, ?, ?)', [id, taskId, provider_id, message || null]);
 
     const [[task]] = await pool.query('SELECT poster_id, title FROM tasks WHERE id = ?', [taskId]);

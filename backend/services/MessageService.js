@@ -1,3 +1,4 @@
+const newId = require('./newId');
 const pool = require('../db/pool');
 const { photoUrl } = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
@@ -62,7 +63,7 @@ async function findOrCreateConversation(user1_id, user2_id) {
     );
     if (existing.length > 0) return { conversation: existing[0], created: false };
 
-    const id = 'CONV' + Date.now();
+    const id = newId('CONV');
     await pool.execute('INSERT INTO conversations (id, participant_1, participant_2) VALUES (?, ?, ?)', [id, user1_id, user2_id]);
     const [[conv]] = await pool.query('SELECT * FROM conversations WHERE id = ?', [id]);
     return { conversation: conv, created: true };
@@ -169,7 +170,7 @@ async function sendMessage(conversation_id, sender_id, content) {
         }
     }
 
-    const id = 'DM' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const id = newId('DM');
     await pool.execute(
         'INSERT INTO direct_messages (id, conversation_id, sender_id, content) VALUES (?, ?, ?, ?)',
         [id, conversation_id, sender_id, content]

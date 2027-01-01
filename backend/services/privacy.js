@@ -21,7 +21,14 @@ function ownUser(row) {
     const out = {};
     for (const f of OWN_USER_FIELDS) if (row[f] !== undefined) out[f] = row[f];
     if (out.avatar) out.avatar = withoutEmail(out.avatar);
+    if (row.email !== undefined) out.name_missing = nameMissing(row);
     return out;
+}
+
+/** Still the name we made up at sign-up: the part of the email before the @. */
+function nameMissing({ name, email }) {
+    const n = String(name || '').trim();
+    return !n || n === String(email || '').split('@')[0];
 }
 
 /**

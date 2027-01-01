@@ -32,7 +32,7 @@ const PRIVATE = ['password', 'risk_score', 'trust_score', 'trust_level', 'is_tes
 
 test('own record: exactly the allowlist, so internal and future columns never leave', () => {
     const u = ownUser(ROW);
-    assert.deepEqual(Object.keys(u).sort(), [...OWN_USER_FIELDS].sort());
+    assert.deepEqual(Object.keys(u).sort(), [...OWN_USER_FIELDS, 'name_missing'].sort());
     for (const f of PRIVATE) assert.ok(!(f in u), f);
     assert.equal(u.phone, ROW.phone);
     assert.equal(u.lat, ROW.lat, 'your own location stays exact');
@@ -46,7 +46,7 @@ test('GET /auth/me goes through the allowlist', async () => {
         { headers: { authorization: 'Bearer ' + jwt.sign({ userId: 'U1' }, JWT_SECRET) } },
         { set() {}, json(b) { body = b; } });
     assert.equal(body.success, true);
-    assert.deepEqual(Object.keys(body.user).sort(), [...OWN_USER_FIELDS].sort());
+    assert.deepEqual(Object.keys(body.user).sort(), [...OWN_USER_FIELDS, 'name_missing'].sort());
 });
 
 test('approxCoord: two decimals; missing stays null and never becomes 0', () => {
@@ -134,4 +134,10 @@ test('"assigned=me" lists the viewer\'s own assignments, whatever else is asked'
     assert.equal(params[0], 'U2');
     await Tasks.listTasks({ assigned: 'U3' }, 'U2');
     assert.ok(!params.includes('U3'), 'another person cannot be asked for');
+});
+
+test('the own record says when the name is still the start of the email', () => {
+    const missing = (name, email = 'anna.k@example.org') => ownUser({ id: 'U1', name, email }).name_missing;
+    for (const n of ['anna.k', ' anna.k ', '', null, undefined]) assert.equal(missing(n), true, String(n));
+    for (const n of ['Anna K.', 'Anna.k', 'anna']) assert.equal(missing(n), false, n);
 });

@@ -98,7 +98,11 @@
                 <HBox renderType="Bare" visible="{appData>/isOtherTask}">
                     <Button id="taskMessageBtn" text="{i18n>messageAction}" tooltip="{i18n>messagePoster}" icon="sap-icon://discussion" type="Default" press="onMessageTaskPoster"/>
                     <Button id="taskApplyBtn" text="{i18n>taskApplyShort}" tooltip="{i18n>applyForTask}" icon="sap-icon://paper-plane" type="Emphasized" press="onApplyToTask"
-                        visible="{= ${appData>/isOtherTask} &amp;&amp; ${appData>/selectedTask/status} === 'open' }"/>
+                        visible="{= ${appData>/isOtherTask} &amp;&amp; ${appData>/selectedTask/status} === 'open' &amp;&amp; !${appData>/taskApplied} }"/>
+                    <ObjectStatus id="taskAppliedStatus" text="{i18n>taskAppliedShort}" icon="sap-icon://accept" state="Success"
+                        visible="{= ${appData>/isOtherTask} &amp;&amp; ${appData>/selectedTask/status} === 'open' &amp;&amp; !!${appData>/taskApplied} }">
+                        <layoutData><FlexItemData alignSelf="Center"/></layoutData>
+                    </ObjectStatus>
                 </HBox>
                 <HBox renderType="Bare" visible="{appData>/isOwnTask}">
                     <Button id="taskDeleteBtn" text="{i18n>delete}" tooltip="{i18n>deleteTask}" icon="sap-icon://delete" type="Reject"

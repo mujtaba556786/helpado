@@ -1,0 +1,25 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <!-- Asked once after the terms. No Cancel: a name is needed, and Sign out is the way out. -->
+    <Dialog id="nameDialog" title="{i18n>nameDialogTitle}" contentWidth="26rem"
+        escapeHandler=".onTermsEscapeHandler" initialFocus="nameDialogInput">
+        <content>
+            <VBox class="sapUiMediumMargin">
+                <Text id="nameDialogText" text="{i18n>nameDialogText}" class="sapUiSmallMarginBottom"/>
+                <Label text="{i18n>displayName}" labelFor="nameDialogInput" required="true"/>
+                <Input id="nameDialogInput" value="{appData>/nameForm/value}" maxLength="100" ariaDescribedBy="nameDialogText"
+                    placeholder="{i18n>nameDialogExample}" valueState="{appData>/nameForm/state}" valueStateText="{i18n>nameDialogError}"
+                    valueLiveUpdate="true" submit="onSaveName"/>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button id="nameDialogSaveBtn" text="{i18n>saveShort}" type="Emphasized" press="onSaveName" enabled="{= !${appData>/nameForm/busy} }"/>
+        </beginButton>
+        <endButton>
+            <Button id="nameDialogSignOutBtn" text="{i18n>signOut}" type="Transparent" press="onNameSignOut"/>
+        </endButton>
+    </Dialog>
+
+</core:FragmentDefinition>

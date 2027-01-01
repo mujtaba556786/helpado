@@ -127,23 +127,30 @@ async function updateUser(id, b) {
     await pool.execute(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values);
 
     // Auto-geocode: if address fields changed but lat/lng weren't explicitly provided,
-    // fetch coordinates in background so provider appears in location searches.
+    // look the address up. Without a position a helper is in no search, so the
+    // caller gets the result and can say so.
     if (sentAddress.length && !latLngExplicit) {
         // Fetch current address from DB and geocode
         const [[row]] = await pool.query(
             'SELECT street_name, street_number, city, state, country, pincode, lat, lng FROM users WHERE id = ?', [id]
         );
+        if (row && row.lat != null) return { position: { lat: Number(row.lat), lng: Number(row.lng) } };
         // A country alone would put a helper in the middle of it.
-        if (row && row.lat == null && (row.city || row.pincode)) {
-            module.exports.geocodeAddress(row).then(async (coords) => {
-                if (coords) {
-                    await pool.execute('UPDATE users SET lat = ?, lng = ? WHERE id = ?',
-                        [coords.lat, coords.lng, id]);
-                    console.log(`[GEO] Geocoded user ${id}: ${coords.lat}, ${coords.lng}`);
-                }
-            }).catch(e => console.error('[GEO] Geocoding error:', e.message));
+        if (row && (row.city || row.pincode)) {
+            const find = module.exports.geocodeAddress;
+            let coords = await find(row);
+            // A street nobody knows must not hide a helper whose city is right.
+            if (!coords && row.city && (row.street_name || row.state || row.pincode)) {
+                coords = await find({ city: row.city, country: row.country });
+            }
+            if (coords) {
+                await pool.execute('UPDATE users SET lat = ?, lng = ? WHERE id = ?', [coords.lat, coords.lng, id]);
+                return { position: { lat: coords.lat, lng: coords.lng } };
+            }
         }
+        return { position: null };
     }
+    return {};
 }
 
 async function uploadAvatar(id, filenameOrUrl) {
@@ -308,7 +315,11 @@ async function createRating({ provider_id, user_id, reviewer_name, stars, commen
         );
     }
 
-    const [[existing]] = await pool.query('SELECT id FROM ratings WHERE provider_id = ? AND user_id = ?', [provider_id, user_id]);
+    const [[existing]] = await pool.query('SELECT id, status FROM ratings WHERE provider_id = ? AND user_id = ?', [provider_id, user_id]);
+    // Changing a review the team took down would have put it back online.
+    if (existing && existing.status === 'rejected') {
+        throw Object.assign(new Error('This review was removed and cannot be changed'), { status: 403, code: 'review_removed' });
+    }
     if (existing) {
         await pool.execute(
             'UPDATE ratings SET stars = ?, comment = ?, reviewer_name = ?, status = ?, created_at = NOW() WHERE provider_id = ? AND user_id = ?',
