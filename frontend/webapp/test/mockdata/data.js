@@ -28,7 +28,10 @@ sap.ui.define([], function () {
         // Stored the way the server stores it — a comma string, not an array.
         // Without a value here nothing exercised the flag derivation, which is
         // how the reopen bug reached production unnoticed.
-        availability: "weekdays,morning,evening"
+        availability: "weekdays,morning,evening",
+        // An address in the profile, so there are distances. Tests about somebody
+        // without one leave these out (LocationNoteJourney).
+        city: "Berlin", lat: 52.52, lng: 13.405
     };
 
     // Provider account — used to test provider-specific features (category limits, earnings chip, etc.)

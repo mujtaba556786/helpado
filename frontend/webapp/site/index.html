@@ -244,7 +244,7 @@
         <p class="lede" data-t="lede">Garten, Putzen, Einkaufen, Nachhilfe: Auf Helpado siehst du, wer in deiner Nähe helfen kann und was es kostet, bevor du buchst.</p>
         <div class="ctas">
           <a class="btn btn-primary" id="cta-need" href="__APP_URL__/index.html" data-t="ctaNeed">Ich brauche Hilfe</a>
-          <a class="btn btn-secondary" id="cta-help" href="__APP_URL__/index.html" data-t="ctaHelp">Ich möchte helfen</a>
+          <a class="btn btn-secondary" id="cta-help" href="__APP_URL__/index.html?start=help" data-t="ctaHelp">Ich möchte helfen</a>
         </div>
         <div class="proofs">
           <span data-t="proof1">Derzeit ohne Gebühren</span>
@@ -371,7 +371,7 @@
         <h2 data-t="endH">Schau, wer dir helfen kann.</h2>
         <div class="ctas">
           <a class="btn btn-primary" href="__APP_URL__/index.html" data-t="ctaNeed2">Ich brauche Hilfe</a>
-          <a class="btn btn-secondary" href="__APP_URL__/index.html" data-t="ctaHelp2">Ich möchte helfen</a>
+          <a class="btn btn-secondary" href="__APP_URL__/index.html?start=help" data-t="ctaHelp2">Ich möchte helfen</a>
         </div>
         <h3 data-t="getH2">Hol dir die App</h3>
         <div class="stores">
@@ -733,7 +733,9 @@
       tab.tabIndex = x[1] ? 0 : -1;
       document.getElementById('why-' + x[0]).hidden = !x[1];
     });
-    document.getElementById('why-cta').textContent = T[current][help ? 'ctaHelp' : 'ctaNeed'];
+    var cta = document.getElementById('why-cta');
+    cta.textContent = T[current][help ? 'ctaHelp' : 'ctaNeed'];
+    cta.search = help ? '?start=help' : '';   // the app then opens the helper part of the profile
   }
   function side() { return document.getElementById('why-help').hidden ? 'need' : 'help'; }
 

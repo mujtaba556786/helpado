@@ -141,8 +141,69 @@ sap.ui.define([
             success: function (a) { Opa5.assert.ok(true, "It says what to do"); a[0].getButtons()[0].firePress(); }, errorMessage: "No explanation" });
         When.waitFor({ id: "saveProfileBtn", viewName: VIEW, actions: new Press() });
         Then.waitFor({ id: "headerAvatar", viewName: VIEW, check: function (o) { return aSent.length === 2 && data(o, "/user/onMap") === true; }, success: function (o) {
-            Opa5.assert.strictEqual(toast(), text(o, "profileSaved"), "Saved, and back on the start page");
+            Opa5.assert.strictEqual(toast(), text(o, "helperNowVisible"), "Saved for the first time as a helper: now others can find them");
         }, errorMessage: "The found city did not count" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("An address that is taken out of the profile takes its place with it", function (Given, When, Then) {
+        saves({ success: true, position: null });
+        me({ lat: 52.5, lng: 13.4, city: "Berlin" });
+        start(Given);
+        editProfile(When, Object.assign({ serviceCategories: [] }, NOWHERE));
+        Then.waitFor({ id: "cityInput", viewName: VIEW, success: function (o) { Opa5.assert.ok(data(o, "/user/location"), "There was a place"); } });
+        When.waitFor({ id: "saveProfileBtn", viewName: VIEW, actions: new Press() });
+        Then.waitFor({ id: "headerAvatar", viewName: VIEW, check: function (o) { return !data(o, "/user/location"); }, success: function () {
+            Opa5.assert.ok(true, "No distances from an address that is gone");
+        }, errorMessage: "The old place stayed" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    // ── Helping ─────────────────────────────────────────────────────────
+
+    function inView(o) {
+        var r = o.getDomRef() && o.getDomRef().getBoundingClientRect();
+        return !!r && r.height > 0 && r.top >= 0 && r.top < window.innerHeight * 0.6;
+    }
+
+    opaTest("'I want to help' on the landing page leads to that part of the profile, once", function (Given, When, Then) {
+        var sUrl = location.href;
+        localStorage.removeItem("helpado_onboarded");
+        history.replaceState({}, "", location.pathname + "?start=help");
+        start(Given);
+        Then.waitFor({ id: "profileHelping", viewName: VIEW, check: inView, success: function () {
+            Opa5.assert.strictEqual(location.search, "", "The address is clean again");
+            history.replaceState({}, "", sUrl);
+            Opa5.assert.strictEqual(localStorage.getItem("helpado_start_helping"), null, "Not asked for a second time");
+            Opa5.assert.strictEqual(localStorage.getItem("helpado_onboarded"), "1", "and no tour in between");
+        }, errorMessage: "The helper part of the profile did not open" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Somebody who helps already, or said so long ago, gets the normal start page", function (Given, When, Then) {
+        function stays(sWhy) {
+            start(Given);
+            Then.waitFor({ id: "headerAvatar", viewName: VIEW, check: function () { return localStorage.getItem("helpado_start_helping") === null; }, success: function (o) {
+                var v = o; while (!v.getController) { v = v.getParent(); }
+                Opa5.assert.strictEqual(v.byId("navContainer").getCurrentPage(), v.byId("dashboardPage"), sWhy);
+                localStorage.setItem("helpado_start_helping", String(Date.now() - 48 * 3600 * 1000));
+                MockServer.clearOverrides();
+            }, errorMessage: "The wish was not looked at" });
+            Then.iTeardownMyUIComponent();
+        }
+        me({ service_categories: "Cleaning", city: "Berlin", lat: 52.5, lng: 13.4 });
+        localStorage.setItem("helpado_start_helping", String(Date.now()));
+        stays("A helper");
+        stays("Two days ago");
+    });
+
+    opaTest("The tour has the same way in", function (Given, When, Then) {
+        When.waitFor({ success: function () { localStorage.removeItem("helpado_start_helping"); localStorage.removeItem("helpado_onboarded"); } });
+        start(Given);
+        When.waitFor({ id: "onboardHelpBtn", viewName: VIEW, searchOpenDialogs: true, actions: new Press(), errorMessage: "No way in from the tour" });
+        Then.waitFor({ id: "profileHelping", viewName: VIEW, check: inView, success: function () {
+            Opa5.assert.strictEqual(localStorage.getItem("helpado_onboarded"), "1", "The tour is over");
+        }, errorMessage: "The tour did not lead to the helper part" });
         Then.iTeardownMyUIComponent();
     });
 

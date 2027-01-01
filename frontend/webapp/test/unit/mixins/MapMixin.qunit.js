@@ -178,6 +178,7 @@ sap.ui.define([
             var oCtx = {
                 getView: function () { return oView; },
                 getModel: function () { return { getProperty: function () {}, setProperty: function (sPath, v) { mSet[sPath] = v; } }; },
+                _askPosition: MapMixin._askPosition,
                 _refreshLocationNote: function () { iNotes++; },
                 _refreshCurrentFilters: function () { iFilters++; }
             };
@@ -324,13 +325,14 @@ sap.ui.define([
             this.fits = []; this.markers = []; this.width = 400; this.loc = USER_LOC;
             function layer() {
                 var o = { opened: false, at: null };
-                ["addTo", "bindPopup", "remove", "setRadius"].forEach(function (k) { o[k] = function () { return o; }; });
+                o.remove = function () { o.removed = true; return o; };
+                ["addTo", "bindPopup", "setRadius"].forEach(function (k) { o[k] = function () { return o; }; });
                 o.openPopup = function () { o.opened = true; return o; };
                 o.setLatLng = function (a) { o.at = a; return o; };
                 return o;
             }
             var oMap = {
-                setView: function () { return oMap; },
+                setView: function (a, iZoom) { that.view = [a, iZoom]; return oMap; },
                 getContainer: function () { return { offsetWidth: that.width }; },
                 fitBounds: function (aPoints, oOpts) { that.fits.push({ points: aPoints, opts: oOpts }); }
             };
@@ -380,6 +382,25 @@ sap.ui.define([
         assert.deepEqual(this.fits[1].points[0], [52.7, 13.1]);
     });
 
+    QUnit.test("without a position nobody is told 'You are here'", function (assert) {
+        this.loc = null; this.markers = []; this.fits = [];
+        this.ctx._initMap();
+        assert.strictEqual(this.markers.length, 0, "no own pin");
+        assert.ok(this.view[1] < 8, "the whole country, not a street in some city");
+        this.ctx._updateProviderMarkers([]);
+        assert.strictEqual(this.fits.length, 0, "nobody to show: nothing to fit");
+        this.ctx._updateProviderMarkers([NEAR, FAR]);
+        assert.deepEqual(this.fits[0].points, [[52.53, 13.41], [52.76, 13.03]], "only the helpers");
+
+        this.loc = USER_LOC;
+        this.ctx._updateProviderMarkers([NEAR]);
+        var oOwn = this.markers.filter(function (o) { return o.opts.alt === "You are here"; })[0];
+        assert.ok(oOwn, "the pin comes with the position");
+        this.loc = null;
+        this.ctx._updateProviderMarkers([NEAR]);
+        assert.ok(oOwn.removed, "and goes with it");
+    });
+
     QUnit.test("a closed map is fitted once it opens", function (assert) {
         this.width = 0;
         this.ctx._updateProviderMarkers([NEAR]);
@@ -409,11 +430,15 @@ sap.ui.define([
         oConfig.setLanguage("de");
         try { assert.strictEqual(oDe.formatPriceDisplay({ rate: 18 }), "18\u00a0\u20ac/Std."); } finally { oConfig.setLanguage(sBefore); }
         assert.strictEqual(oDe.formatAvailabilityStatus({ availability: "all_day" }), "Verf\u00fcgbar");
-        assert.strictEqual(oDe.formatDistance(null), "Entfernung unbekannt");
-        var oCtx = Object.assign({}, oDe, {
-            getModel: function () { return { getProperty: function () { return USER_LOC; } }; }
+        var vLoc = USER_LOC, oCtx = Object.assign({}, oDe, {
+            getModel: function () { return { getProperty: function () { return vLoc; } }; }
         });
         assert.ok(/^0[.,]0 km entfernt$/.test(oCtx.formatDistance(USER_LOC)), oCtx.formatDistance(USER_LOC));
+        assert.ok(/km entfernt$/.test(oCtx.formatHelperPlace(52.6, 13.4, "Hamburg")), "with a position: how far");
+        assert.strictEqual(oCtx.formatHelperPlace(null, null, "Hamburg"), "Hamburg", "a helper without a place: the city");
+        vLoc = null;
+        assert.strictEqual(oCtx.formatHelperPlace(52.6, 13.4, "Hamburg"), "Hamburg", "my place is unknown: the city, no distance");
+        assert.strictEqual(oCtx.formatHelperPlace(52.6, 13.4, null), "", "and nothing at all without a city");
     });
 
     QUnit.test("experience and initials", function (assert) {
@@ -442,7 +467,7 @@ sap.ui.define([
         window.L = { map: function () { return oMap; }, icon: function (o) { return o; }, marker: function () { return oMarker; } };
         navigator.geolocation.getCurrentPosition = function () { iAsked++; };
         try {
-            MapMixin._initTaskMap.call({ _ownPin: MapMixin._ownPin,
+            MapMixin._initTaskMap.call({ _ownPin: MapMixin._ownPin, _centredMap: MapMixin._centredMap,
                 getModel: function () { return { getProperty: function (s) { return s === "/user/location" ? { lat: 48.1, lng: 11.5 } : []; } }; },
                 _createTileLayer: function () { return oMarker; }, _popupContent: function () {}, _mapText: function () {}, _updateTaskMarkers: function () {}
             });
@@ -455,6 +480,7 @@ sap.ui.define([
         var oCtx = {
             getView: function () { return {}; },
             getModel: function () { return { setProperty: function (k, v) { mData[k] = v; } }; },
+            _askPosition: MapMixin._askPosition,
             _refreshLocationNote: function () {},
             _refreshCurrentFilters: function () { iRefreshed++; }
         };

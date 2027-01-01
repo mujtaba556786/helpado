@@ -24,6 +24,7 @@ async function createTask({ poster_id, title, description, category, budget, tas
     if (recentCount >= 3) {
         const err = new Error('You can only post 3 tasks per hour. Please try again later.');
         err.statusCode = 429;
+        err.code = 'task_limit';
         throw err;
     }
 
@@ -34,6 +35,7 @@ async function createTask({ poster_id, title, description, category, budget, tas
     if (dup) {
         const err = new Error('A task with this title was already posted recently.');
         err.statusCode = 400;
+        err.code = 'task_duplicate';
         throw err;
     }
 

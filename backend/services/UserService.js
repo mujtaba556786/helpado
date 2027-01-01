@@ -72,7 +72,7 @@ const ADDRESS_FIELDS = ['street_name', 'street_number', 'city', 'state', 'countr
 
 async function updateUser(id, b) {
     if (b.pincode && !/^[A-Za-z0-9\s\-]{3,10}$/.test(b.pincode.trim())) {
-        throw Object.assign(new Error('Invalid postal code format'), { status: 400 });
+        throw Object.assign(new Error('Invalid postal code format'), { status: 400, code: 'postal_code' });
     }
 
     const fields = [];
@@ -96,7 +96,7 @@ async function updateUser(id, b) {
         // Fetch current plan to enforce free-tier category limit
         const [[current]] = await pool.query('SELECT subscription_plan, role FROM users WHERE id = ?', [id]);
         if (current && current.role === 'provider' && (current.subscription_plan || 'free') === 'free' && cats.length > 3) {
-            throw Object.assign(new Error('Free providers can list up to 3 service categories. Upgrade to Pro for unlimited.'), { status: 400 });
+            throw Object.assign(new Error('Free providers can list up to 3 service categories. Upgrade to Pro for unlimited.'), { status: 400, code: 'category_limit' });
         }
         add('service_categories', cats.join(','));
     }
@@ -311,7 +311,7 @@ async function createRating({ provider_id, user_id, reviewer_name, stars, commen
     if (!booked) {
         throw Object.assign(
             new Error('You can only review a helper after a completed booking with them'),
-            { status: 403 }
+            { status: 403, code: 'review_not_booked' }
         );
     }
 

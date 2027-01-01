@@ -125,7 +125,8 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             var sMe = String(this.getModel("appData").getProperty("/user/id") || "");
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             var iNow = parseInt(oFilters.distance, 10);
-            var aWider = [25, 50].filter(function (km) { return km > iNow; });
+            // Without a position nobody was left out for being too far away.
+            var aWider = !this.getModel("appData").getProperty("/user/location") ? [] : [25, 50].filter(function (km) { return km > iNow; });
             var aTries = aWider.map(function (km) { return { km: km }; });
             if (oFilters.activeCount > 0) {
                 aTries = aTries.concat({ reset: true }, aWider.map(function (km) { return { km: km, reset: true }; }));
@@ -145,7 +146,8 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
                 }
             }
             // A typed name is not something people "offer".
-            return this.getModel("appData").getProperty("/searchQuery") ? { text: oBundle.getText("emptyTaskSearchText") } : null;
+            if (this.getModel("appData").getProperty("/searchQuery")) { return { text: oBundle.getText("emptyTaskSearchText") }; }
+            return this.getModel("appData").getProperty("/user/location") ? null : { text: oBundle.getText("emptySearchAnywhere") };
         },
 
         onEmptySearchAction: function () {
@@ -161,9 +163,9 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             var oModel = this.getModel("appData");
             var aAll = oModel.getProperty("/providers") || [];
             var oFilters = Object.assign({}, oModel.getProperty("/filters"), oOther);
-            // Fall back to Berlin centre when geolocation is unset, matching MapMixin —
-            // otherwise every provider computes as 999 km and the distance filter is a no-op.
-            var oUserLoc = oModel.getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
+            // Without a position there is no distance: then everybody is listed, in the
+            // order of the server, instead of those around a place we made up.
+            var oUserLoc = oModel.getProperty("/user/location");
             var that = this;
 
             var sQuery = (oModel.getProperty("/searchQuery") || "").toLowerCase();
@@ -177,7 +179,7 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
                 var aCategories = (p.serviceType || '').split(',').map(function (s) { return s.trim(); });
                 if (sServiceName && aCategories.indexOf(sServiceName) < 0) { return false; }
 
-                var fDist = that._calculateDistanceKm(oUserLoc, { lat: p.lat, lng: p.lng });
+                var fDist = oUserLoc ? that._calculateDistanceKm(oUserLoc, { lat: p.lat, lng: p.lng }) : 0;
                 // Hard ceiling: never show anyone more than 100 km from the user's home,
                 // whatever radius is selected (also excludes providers with no coordinates,
                 // which compute as 999 km).
@@ -213,7 +215,7 @@ sap.ui.define(["helphub/model/CategorySearch"], function (CategorySearch) {
             // without distance, which surfaced far-away helpers (e.g. a Bonn provider to a
             // Berlin user) as if they were nearby.
 
-            aFiltered.sort(function (a, b) {
+            if (oUserLoc) aFiltered.sort(function (a, b) {
                 var da = that._calculateDistanceKm(oUserLoc, { lat: a.lat, lng: a.lng });
                 var db = that._calculateDistanceKm(oUserLoc, { lat: b.lat, lng: b.lng });
                 return da - db;

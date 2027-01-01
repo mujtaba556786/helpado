@@ -21,12 +21,13 @@ sap.ui.define([
     "helphub/controller/mixins/TrustSafetyMixin",
     "helphub/controller/mixins/FeedbackMixin",
     "helphub/controller/mixins/SheetMixin",
-    "helphub/config"
+    "helphub/config",
+    "helphub/model/ApiError"
 ], function(
     BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants, Autofill, CardTabs, Landmarks,
     NotificationMixin, MapMixin, FilterMixin, BookingMixin, AiChatMixin,
     DmMixin, OnboardingFavoritesMixin, ProfileMixin, TaskMixin, TrustSafetyMixin,
-    FeedbackMixin, SheetMixin, Config
+    FeedbackMixin, SheetMixin, Config, ApiError
 ) {
     "use strict";
 
@@ -680,7 +681,7 @@ sap.ui.define([
                     this.apiFetch(API_BASE + "/api/users/me", { method: "DELETE" })
                         .then(function(oData) {
                             if (!oData.success) {
-                                MessageToast.show(oData.error || oBundle.getText("deleteAccountFailed"));
+                                MessageToast.show(ApiError.text(oBundle, oData, "deleteAccountFailed"));
                                 return;
                             }
                             this._getSettingsDialog && this._getSettingsDialog().then(function(oDialog) { oDialog.close(); });
@@ -721,10 +722,7 @@ sap.ui.define([
             oModel.setProperty("/searchAll", !oService.name);
 
             oModel.setProperty("/selectedCategoryName", oService.name);
-            // Heading uses the localised tile label, not the backend key ("Transport").
-            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
-            oModel.setProperty("/helpersNearbyHeading",
-                oService.name ? oBundle.getText("helpersNearbyHeading", [oService.label || oService.name]) : oBundle.getText("helpersAllHeading"));
+            this._refreshHelpersHeading();
 
             this._showResults(oService.name);
 
@@ -755,6 +753,7 @@ sap.ui.define([
             oModel.setProperty("/stateOptions", CountryStates.getStates(sCountry, this.getOwnerComponent().getModel("i18n").getResourceBundle()));
 
             this._oProfileBefore = this._profileForm();
+            this._bNewHelper = !(oModel.getProperty("/user/serviceCategories") || []).length;
             this.byId("navContainer").to(this.byId("editPage"));
             this.byId("editPage").scrollTo(0);   // the page keeps the position of the last visit
         },
@@ -871,8 +870,7 @@ sap.ui.define([
                     that.getModel("appData").setProperty("/user/photo", sUrl);
                     MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("avatarUpdated"));
                 } else {
-                    MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle()
-                        .getText("avatarUploadFailed", [oData.error || ""]));
+                    MessageToast.show(ApiError.text(that.getOwnerComponent().getModel("i18n").getResourceBundle(), oData, "avatarUploadFailed"));
                 }
             })
             .catch(function() { MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
@@ -979,10 +977,22 @@ sap.ui.define([
                     if (oPosition && oModel.getProperty("/user/locationSource") !== "gps") {
                         oModel.setProperty("/user/location", oPosition);
                         oModel.setProperty("/user/locationSource", "profile");
+                    } else if (oPosition === null && oModel.getProperty("/user/locationSource") === "profile") {
+                        // The address is gone, and with it the place it stood for.
+                        oModel.setProperty("/user/location", null);
+                        oModel.setProperty("/user/locationSource", "");
+                    }
+                    if (oPosition !== undefined) {   // the results behind the form follow the new address
+                        this._refreshLocationNote();
+                        this._refreshCurrentFilters();
+                        this._refreshHomeTasks();
                     }
                     var bNotFound = bHelper && oPosition === null;
                     if (!bNotFound) {
-                        MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("profileSaved"));
+                        // The first time there is something to look forward to: others can find them now.
+                        var bNowVisible = this._bNewHelper && bHelper && !!oPosition;
+                        MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(bNowVisible ? "helperNowVisible" : "profileSaved"));
+                        if (bNowVisible) { this._loadProvidersFromApi(); }
                     }
 
                     var sUserId    = oUser.id;
@@ -1018,9 +1028,9 @@ sap.ui.define([
                     }
                     this._oProfileBefore = null;   // saved, nothing to lose
                     this.onNavBack();
+                    this._showMap();   // back on the results, an open map moves to the new address
                 } else {
-                    MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle()
-                        .getText("profileSaveFailed", [oData.error || ""]));
+                    MessageToast.show(ApiError.text(this.getOwnerComponent().getModel("i18n").getResourceBundle(), oData, "profileSaveFailed"));
                 }
             }.bind(this))
             .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); }.bind(this));

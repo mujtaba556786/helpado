@@ -4,6 +4,7 @@ sap.ui.define([
     "helphub/test/unit/model/config.qunit",
     "helphub/test/unit/model/RelativeTime.qunit",
     "helphub/test/unit/model/PersonName.qunit",
+    "helphub/test/unit/model/ApiError.qunit",
     "helphub/test/unit/model/KeyboardFit.qunit",
     "helphub/test/unit/model/KeyboardUse.qunit",
     "helphub/test/unit/model/SelectDropdown.qunit",

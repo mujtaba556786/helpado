@@ -21,7 +21,9 @@ const passwordlessLogin = z.object({
 });
 
 const sendMagicLink = z.object({
-    email
+    email,
+    // Only picks the language of the mail: anything odd in it must not stop a sign-in.
+    lang: z.string().max(10).optional().catch(undefined)
 });
 
 const verifyOtp = z.object({

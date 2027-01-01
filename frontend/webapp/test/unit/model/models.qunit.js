@@ -41,7 +41,7 @@ sap.ui.define([
         assert.ok(oUser, "user property exists");
         assert.strictEqual(typeof oUser.id, "string", "user.id is a string");
         assert.strictEqual(typeof oUser.name, "string", "user.name is a string");
-        assert.ok(oUser.location, "user.location exists");
+        assert.strictEqual(oUser.location, null, "nobody starts at a place we made up");
         assert.ok(typeof oUser.availabilityFlags === "object", "availabilityFlags exists");
     });
 

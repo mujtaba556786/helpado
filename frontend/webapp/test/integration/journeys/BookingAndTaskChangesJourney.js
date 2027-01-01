@@ -237,7 +237,7 @@ sap.ui.define([
         MockServer.override("/mark-seen", function () { return MockServer.respond({ success: true }); });
         MockServer.override("/api/bookings/user/", function () { return MockServer.respond({ success: true, newCount: o.bookings.length, bookings: o.bookings }); });
         o.arrives = function (When) {
-            When.waitFor({ id: "bookingsList", viewName: VIEW, visible: false, success: function (l) {
+            When.waitFor({ id: "bookingsList", viewName: VIEW, visible: false, check: function (l) { return !!l.getModel("appData"); }, success: function (l) {
                 Opa5.assert.strictEqual((l.getModel("appData").getProperty("/upcomingBookings") || []).length, 0, "Nothing yet");
                 o.bookings = [booking("LATE", { customer_id: "c9", customer_name: "Lena", provider_id: ME, status: "pending" })];
             } });

@@ -1,8 +1,9 @@
 sap.ui.define([
     "helphub/config",
     "sap/ui/core/format/NumberFormat",
+    "sap/m/MessageToast",
     "helphub/model/BookingRules"
-], function (Config, NumberFormat, Rules) {
+], function (Config, NumberFormat, MessageToast, Rules) {
     "use strict";
 
     // The person's own position: a blue dot, so it is not taken for a helper's pin.
@@ -78,36 +79,49 @@ sap.ui.define([
             if (!window.L) return;
 
             var oModel = this.getModel("appData");
-            var oUserLoc = this._mapCentre();
-            var iRadius = (oModel.getProperty("/filters/distance") || 10) * 1000;
-
-            this._oMap = L.map("googleMap", { zoomControl: true }).setView(
-                [oUserLoc.lat, oUserLoc.lng], 13
-            );
-
+            this._oMap = this._centredMap("googleMap", oModel.getProperty("/user/location"));
             this._createTileLayer().addTo(this._oMap);
 
+            this._oUserMarker = this._oRadiusCircle = null;   // they belonged to the map before
+            this._placeOwnPin();
+
+            this._aProviderMarkers = [];
+            this._sMapFit = "";
+        },
+
+        /** A map around the person; the whole country while their place is unknown. */
+        _centredMap: function (sId, oLoc) {
+            return L.map(sId, { zoomControl: true }).setView(oLoc ? [oLoc.lat, oLoc.lng] : [51.2, 10.4], oLoc ? 13 : 5);
+        },
+
+        /** The own pin and the search radius; both only with a known position. */
+        _placeOwnPin: function () {
+            var oModel = this.getModel("appData"), oLoc = oModel.getProperty("/user/location");
+            if (!oLoc) {
+                [this._oUserMarker, this._oRadiusCircle].forEach(function (o) { if (o) { o.remove(); } });
+                this._oUserMarker = this._oRadiusCircle = null;
+                return;
+            }
+            var aAt = [oLoc.lat, oLoc.lng], iRadius = (oModel.getProperty("/filters/distance") || 10) * 1000;
+            if (this._oUserMarker) {
+                this._oUserMarker.setLatLng(aAt);
+                this._oRadiusCircle.setRadius(iRadius);
+                this._oRadiusCircle.setLatLng(aAt);
+                return;
+            }
             // The label opens on tap only: left open, it covered the helpers around it.
             var sHere = this._mapText("mapYouAreHere");
-            this._oUserMarker = L.marker([oUserLoc.lat, oUserLoc.lng], this._ownPin(sHere))
+            this._oUserMarker = L.marker(aAt, this._ownPin(sHere))
                 .addTo(this._oMap)
                 .bindPopup(this._popupContent([sHere]));
 
-            this._oRadiusCircle = L.circle([oUserLoc.lat, oUserLoc.lng], {
+            this._oRadiusCircle = L.circle(aAt, {
                 radius: iRadius,
                 color: "#1c7449",
                 fillColor: "#1c7449",
                 fillOpacity: 0.08,
                 weight: 2
             }).addTo(this._oMap);
-
-            this._aProviderMarkers = [];
-            this._sMapFit = "";
-        },
-
-        /** Where the person is; the centre of Berlin while that is unknown. */
-        _mapCentre: function () {
-            return this.getModel("appData").getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
         },
 
         /**
@@ -117,8 +131,9 @@ sap.ui.define([
         _fitMap: function () {
             // A closed map has no size to fit into; _showMap comes back here.
             if (!this._oMap.getContainer().offsetWidth) { return; }
-            var oUserLoc = this._mapCentre();
-            var aPoints = [[oUserLoc.lat, oUserLoc.lng]].concat(this._aMapPoints);
+            var oLoc = this.getModel("appData").getProperty("/user/location");
+            var aPoints = (oLoc ? [[oLoc.lat, oLoc.lng]] : []).concat(this._aMapPoints);
+            if (!aPoints.length) { return; }   // nobody to show: the map stays as it is
             var sFit = JSON.stringify(aPoints);
             if (sFit === this._sMapFit) { return; }
             this._sMapFit = sFit;
@@ -170,8 +185,15 @@ sap.ui.define([
         _locateUser: function () {
             var oModel = this.getModel("appData");
             this._refreshLocationNote();
-            if (this._bLocated || !navigator.geolocation) { return; }
+            if (this._bLocated) { return; }
             this._bLocated = true;
+            this._askPosition();
+        },
+
+        /** @param {function} [fnFailed] called when the position is denied or not available */
+        _askPosition: function (fnFailed) {
+            var oModel = this.getModel("appData");
+            if (!navigator.geolocation) { if (fnFailed) { fnFailed(); } return; }
             var oView = this.getView();   // the answer can come after the screen is gone
             navigator.geolocation.getCurrentPosition(function (pos) {
                 if (oView.bIsDestroyed) { return; }
@@ -183,8 +205,9 @@ sap.ui.define([
                 this._refreshCurrentFilters();
             }.bind(this), function () {
                 if (oView.bIsDestroyed) { return; }
-                // Denied or unavailable: keep the saved-address fallback, or Berlin if there is none
+                // Denied or unavailable: the saved address stays, if there is one.
                 this._refreshLocationNote();
+                if (fnFailed) { fnFailed(); }
             }.bind(this));
         },
 
@@ -204,10 +227,31 @@ sap.ui.define([
             }
             oModel.setProperty("/locationNote", oBundle.getText(sKey));
             oModel.setProperty("/locationNoteShowAction", sKey !== "locationNoteGps");
+            oModel.setProperty("/locationNoteActionText", oBundle.getText(sKey === "locationNoteNone" ? "locationNoteAdd" : "locationNoteAction"));
+            this._refreshHelpersHeading();
+        },
+
+        /** "… near you" only when it is known where the person is. */
+        _refreshHelpersHeading: function () {
+            var oModel = this.getModel("appData"), oBundle = this.getModel("i18n").getResourceBundle();
+            var sName = oModel.getProperty("/selectedCategoryName"), bNear = !!oModel.getProperty("/user/location");
+            // The label of the tile, not the stored name ("Transport").
+            var oSvc = (oModel.getProperty("/services") || []).filter(function (o) { return o.name === sName; })[0] || {};
+            oModel.setProperty("/helpersPageTitle", oBundle.getText(bNear ? "localHelpers" : "helpersAnywhereTitle"));
+            oModel.setProperty("/helpersNearbyHeading", sName
+                ? oBundle.getText(bNear ? "helpersNearbyHeading" : "helpersAnywhereHeading", [oSvc.label || sName])
+                : oBundle.getText(bNear ? "helpersAllHeading" : "helpersAnywhereAll"));
         },
 
         onLocationNoteAction: function () {
             this.onEditProfile();
+        },
+
+        /** "Use my location": asks again. Browsers answer "no" by themselves once it was refused. */
+        onUseLocation: function () {
+            this._askPosition(function () {
+                MessageToast.show(this._mapText("locationDenied"), { duration: 6000 });
+            }.bind(this));
         },
 
         _updateProviderMarkers: function (aProviders) {
@@ -217,14 +261,7 @@ sap.ui.define([
             this._aProviderMarkers = [];
             this._aMapPoints = [];
 
-            var oModel = this.getModel("appData");
-            var oUserLoc = this._mapCentre();
-            var iRadius = (oModel.getProperty("/filters/distance") || 10) * 1000;
-            if (this._oRadiusCircle) {
-                this._oRadiusCircle.setRadius(iRadius);
-                this._oRadiusCircle.setLatLng([oUserLoc.lat, oUserLoc.lng]);
-            }
-            if (this._oUserMarker) { this._oUserMarker.setLatLng([oUserLoc.lat, oUserLoc.lng]); }
+            this._placeOwnPin();
 
             (aProviders || []).forEach(function (p) {
                 // Ad slots and helpers without coordinates have no place on the map.
@@ -247,16 +284,16 @@ sap.ui.define([
             if (!document.getElementById("taskMap")) return;
             var oModel = this.getModel("appData");
             // The position if it is known, else the saved address. Only the helper search asks for it.
-            var oUserLoc = oModel.getProperty("/user/location") || { lat: 52.52, lng: 13.405 };
+            var oUserLoc = oModel.getProperty("/user/location");
 
-            this._oTaskMap = L.map("taskMap", { zoomControl: true }).setView(
-                [oUserLoc.lat, oUserLoc.lng], 13
-            );
+            this._oTaskMap = this._centredMap("taskMap", oUserLoc);
             this._createTileLayer().addTo(this._oTaskMap);
 
-            L.marker([oUserLoc.lat, oUserLoc.lng], this._ownPin(this._mapText("mapYouAreHere")))
-                .addTo(this._oTaskMap)
-                .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]));
+            if (oUserLoc) {
+                L.marker([oUserLoc.lat, oUserLoc.lng], this._ownPin(this._mapText("mapYouAreHere")))
+                    .addTo(this._oTaskMap)
+                    .bindPopup(this._popupContent([this._mapText("mapYouAreHere")]));
+            }
 
             this._aTaskMarkers = [];
 
@@ -304,11 +341,15 @@ sap.ui.define([
             }, this).join(" \u00b7 ");
         },
 
+        /** "2,3 km entfernt", or the city while the distance cannot be known. */
+        formatHelperPlace: function (fLat, fLng, sCity) {
+            return this.formatDistance({ lat: fLat, lng: fLng }) || sCity || "";
+        },
+
         formatDistance: function (oProvider) {
-            if (!oProvider || !oProvider.lat) return this._mapText("distanceUnknown");
             var oModel = this.getModel("appData");
             var userLoc = oModel ? oModel.getProperty("/user/location") : null;
-            if (!userLoc) return this._mapText("distanceCalculating");
+            if (!userLoc || !oProvider || oProvider.lat == null || oProvider.lng == null) { return ""; }
 
             var R = 6371;
             var dLat = (oProvider.lat - userLoc.lat) * Math.PI / 180;

@@ -5,8 +5,9 @@ sap.ui.define([
     "helphub/config",
     "helphub/model/models",
     "helphub/model/Autofill",
-    "helphub/model/Landmarks"
-], function (BaseController, MessageToast, BusyDialog, Config, models, Autofill, Landmarks) {
+    "helphub/model/Landmarks",
+    "helphub/model/ApiError"
+], function (BaseController, MessageToast, BusyDialog, Config, models, Autofill, Landmarks, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -70,6 +71,10 @@ sap.ui.define([
             if (oUser.lat != null && oUser.lng != null && oModel.getProperty("/user/locationSource") !== "gps") {
                 oModel.setProperty("/user/location", { lat: parseFloat(oUser.lat), lng: parseFloat(oUser.lng) });
                 oModel.setProperty("/user/locationSource", "profile");
+            } else if (oModel.getProperty("/user/locationSource") === "profile") {
+                // The address of whoever was signed in here before.
+                oModel.setProperty("/user/location", null);
+                oModel.setProperty("/user/locationSource", "");
             }
 
             oModel.setProperty("/user/address/street",      oUser.street_name   || "");
@@ -91,6 +96,12 @@ sap.ui.define([
             this.navTo("dashboard", {}, true);
         },
 
+        /** The language on the screen, for the e-mail. Any other than the four is shown in English. */
+        _shownLanguage: function () {
+            var sLang = sap.ui.getCore().getConfiguration().getLanguage().slice(0, 2).toLowerCase();
+            return ["de", "en", "tr", "ar"].indexOf(sLang) >= 0 ? sLang : "en";
+        },
+
         // ── Send magic link to email ───────────────────────────────────────────
         onSendMagicLink: function () {
             var sEmail = this.byId("emailInput").getValue().trim();
@@ -110,14 +121,14 @@ sap.ui.define([
             fetch(API_BASE + "/api/auth/send-magic-link", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: sEmail }),
+                body: JSON.stringify({ email: sEmail, lang: this._shownLanguage() }),
                 signal: oAbort.signal
             })
             .then(function(r) { clearTimeout(oTimeout); return r.json(); })
             .then(function(oData) {
                 that._oBusyDialog.close();
                 if (!oData.success) {
-                    MessageToast.show(oData.error || "Could not send link. Try again.");
+                    MessageToast.show(ApiError.text(that.getResourceBundle(), oData, "loginErrMail"));
                     return;
                 }
                 if (oData.directLogin) {
@@ -139,10 +150,7 @@ sap.ui.define([
             .catch(function(err) {
                 clearTimeout(oTimeout);
                 that._oBusyDialog.close();
-                var sMsg = (err && err.name === "AbortError")
-                    ? "Request timed out — please try again."
-                    : "Could not reach the server. Please try again.";
-                MessageToast.show(sMsg);
+                MessageToast.show(that.getResourceBundle().getText(err && err.name === "AbortError" ? "loginErrTimeout" : "errNoServer"));
             });
         },
 
@@ -181,7 +189,7 @@ sap.ui.define([
                 if (oData.success) {
                     that._applySession(oData);
                 } else {
-                    MessageToast.show(oData.error || that.getResourceBundle().getText("loginCodeInvalid"));
+                    MessageToast.show(ApiError.text(that.getResourceBundle(), oData, "loginErrCode"));
                 }
             })
             .catch(function() {

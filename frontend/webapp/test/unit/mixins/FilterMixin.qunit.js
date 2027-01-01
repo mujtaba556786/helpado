@@ -33,7 +33,7 @@ sap.ui.define([
                         if (sPath === "/providers")               { return aProviders; }
                         if (sPath === "/filters")                 { return oFilters; }
                         if (sPath === "/filters/distance")        { return oFilters.distance; }
-                        if (sPath === "/user/location")           { return USER_LOC; }
+                        if (sPath === "/user/location")           { return oOverrides && "location" in oOverrides ? oOverrides.location : USER_LOC; }
                         if (sPath === "/searchQuery")             { return sQuery; }
                         if (sPath === "/user/subscription_plan")  { return sPlan; }
                         return null;
@@ -209,6 +209,19 @@ sap.ui.define([
         var aResult = FilterMixin._applyFiltersForService.call(oCtx, "Cleaning");
         assert.strictEqual(aResult.length, 0,
             "Bonn helper excluded by the 100 km ceiling even with a 999 km selected radius");
+    });
+
+    QUnit.test("without a position everybody is listed, in the order of the server", function (assert) {
+        var aAll = [
+            { id: "m", name: "Munich", serviceType: "Cleaning", lat: 48.14, lng: 11.58, rate: 15 },
+            { id: "b", name: "Berlin", serviceType: "Cleaning", lat: 52.52, lng: 13.405, rate: 15 },
+            { id: "x", name: "No place", serviceType: "Cleaning", lat: null, lng: null, rate: 15 }
+        ];
+        function ids(vLoc) {
+            return makeCtx({ location: vLoc, providers: aAll })._applyFiltersForService("Cleaning").map(function (p) { return p.id; });
+        }
+        assert.deepEqual(ids(null), ["m", "b", "x"], "nobody is too far away from an unknown place");
+        assert.deepEqual(ids(USER_LOC), ["b"], "with a position the distance counts");
     });
 
     QUnit.test("search query filters by provider name", function (assert) {

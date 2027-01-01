@@ -16,6 +16,7 @@ sap.ui.define([], function () {
         USER_ID:         "helpado_user_id",
         LANG:            "helpado_lang",
         ONBOARDED:       "helpado_onboarded",
+        START_HELPING:   "helpado_start_helping",
         PINNED_CONVOS:   "helpado_pinned_convos",
         FAVORITES:       "helpado_favorites",
         INTERESTS:       "helpado_interests",
