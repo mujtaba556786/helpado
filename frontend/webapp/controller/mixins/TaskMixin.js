@@ -17,9 +17,10 @@ sap.ui.define([
     "sap/ui/core/Locale",
     "helphub/model/PersonName",
     "sap/m/GroupHeaderListItem",
-    "sap/ui/model/Sorter"
+    "sap/ui/model/Sorter",
+    "helphub/model/ApiError"
 ], function (MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale, PersonName, GroupHeaderListItem, Sorter) {
+            HBox, Text, Image, Icon, Config, DateFormat, RelativeTime, ServiceConstants, NumberFormat, Locale, PersonName, GroupHeaderListItem, Sorter, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -465,8 +466,7 @@ sap.ui.define([
                     that._loadTasksFeed();
                     that._loadMyTasks();
                 } else {
-                    MessageToast.show(that.getOwnerComponent().getModel("i18n").getResourceBundle()
-                        .getText("errFailed", [oData.error || ""]));
+                    MessageToast.show(ApiError.text(that.getOwnerComponent().getModel("i18n").getResourceBundle(), oData, "errFailed"));
                 }
             })
             .catch(function() { MessageToast.show(that._taskText("errNoServer")); });
@@ -526,7 +526,7 @@ sap.ui.define([
                     that._getTaskDetailDialog().then(function(d) { d.close(); });
                     that._loadTasksFeed();
                 } else {
-                    MessageToast.show(that._bookingProblem(oData.code) || that._taskText("errFailed", [oData.error || ""]));
+                    MessageToast.show(that._bookingProblem(oData.code) || that._taskText("errFailed"));
                     that._loadTaskDetail(sTaskId);   // the buttons follow what the task is now
                     that._loadTasksFeed();
                 }
@@ -651,7 +651,7 @@ sap.ui.define([
                             that._loadTasksFeed();
                             that._loadMyTasks();
                         } else {
-                            MessageToast.show(oData.error || oBundle.getText("taskDeleteFailed"));
+                            MessageToast.show(ApiError.text(oBundle, oData, "taskDeleteFailed"));
                         }
                     })
                     .catch(function() { MessageToast.show(oBundle.getText("errNoServer")); });

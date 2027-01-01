@@ -79,8 +79,9 @@ sap.ui.define([
                 country: ""
             },
 
-            // geo location (set on GPS fix or default Berlin)
-            location: { lat: 52.52, lng: 13.405 },
+            // geo location: from the saved address or GPS, null while neither is known.
+            // It used to start in Berlin, so distances were shown to people anywhere.
+            location: null,
 
             // availability chip flags (UI state)
             availabilityFlags: {

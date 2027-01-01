@@ -1029,7 +1029,7 @@ html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !impo
 @media (max-width: 429px) {
     .hhFilterRow { flex-wrap: wrap !important; }
     .hhFilterRow > .hhFilterDistance { flex: 1 1 auto; }
-    .hhFilterRow > .hhFilterLanguage { order: 3; flex: 1 0 100%; max-width: none; }
+    .hhFilterRow > .hhFilterDistance ~ .hhFilterLanguage { order: 3; flex: 1 0 100%; max-width: none; }
 }
 
 /* Heading */

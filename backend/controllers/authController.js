@@ -6,6 +6,7 @@ const AuthService  = require('../services/AuthService');
 const pool         = require('../db/pool');
 const Security     = require('../middleware/security');
 const { sendEmail } = require('../services/MailService');
+const { pickLang, signInMail, linkProblemPage } = require('../services/signInMail');
 const { ownUser } = require('../services/privacy');
 
 // ── Handing out a session ─────────────────────────────────────────────────────
@@ -28,40 +29,6 @@ function sendSession(req, res, session, extra = {}) {
 
 const GOOGLE_CLIENT_ID  = process.env.GOOGLE_CLIENT_ID;
 const googleClient      = new OAuth2Client(GOOGLE_CLIENT_ID);
-
-// ── Email content ─────────────────────────────────────────────────────────────
-// Sending lives in services/MailService.js (Resend → Ethereal → SMTP), and the
-// sender always comes from SMTP_FROM.
-
-const EMAIL_HTML = (magicUrl, code) =>
-    `<div style="font-family:sans-serif;max-width:420px;margin:auto">
-        <h2 style="color:#4FB584">Helpado</h2>
-        <p>Use either option below to sign in. This expires in <strong>15 minutes</strong> and can only be used once.</p>
-        <p style="margin:8px 0 4px;color:#555"><strong>On the web:</strong> tap the button.</p>
-        <a href="${magicUrl}" style="display:inline-block;padding:12px 28px;background:#4FB584;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px;margin:8px 0 16px">Sign in to Helpado</a>
-        <p style="margin:8px 0 4px;color:#555"><strong>In the app:</strong> enter this code:</p>
-        <p style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#0f172a;margin:4px 0 16px">${code}</p>
-        <p style="color:#888;font-size:12px">If you didn't request this, you can safely ignore this email.</p>
-     </div>`;
-
-// Plain-text alternative. An HTML-only message is a long-standing spam signal:
-// filters expect multipart/alternative, and a login mail that is one button and
-// one big number with no text part looks a lot like phishing. Resend builds the
-// multipart message when both `html` and `text` are supplied.
-const EMAIL_TEXT = (magicUrl, code) =>
-`Helpado — sign in
-
-Use either option below. Both expire in 15 minutes and work only once.
-
-On the web, open this link:
-${magicUrl}
-
-In the app, enter this code:
-${code}
-
-If you didn't request this, you can ignore this email — nothing will happen.
-
-Helpado`;
 
 async function googleLogin(req, res) {
     const { idToken } = req.body;
@@ -138,7 +105,7 @@ function isTestAutoLoginEmail(sEmail) {
 }
 
 async function sendMagicLink(req, res) {
-    const { email } = req.body;
+    const { email, lang } = req.body;
     if (!email) return res.status(400).json({ success: false, error: 'email is required' });
 
     if (isTestAutoLoginEmail(email)) {
@@ -169,18 +136,13 @@ async function sendMagicLink(req, res) {
 
     const magicUrl = `${backendBase}/api/auth/magic?token=${rawToken}`;
     try {
-        await sendEmail({
-            to: email,
-            subject: `Your Helpado sign-in code: ${code}`,
-            html: EMAIL_HTML(magicUrl, code),
-            text: EMAIL_TEXT(magicUrl, code)
-        });
+        await sendEmail({ to: email, ...signInMail(pickLang(req, lang), magicUrl, code) });
         console.log(`[AUTH] Magic-link + code email sent to: ${email}`);
         res.json({ success: true, directLogin: false, message: 'Sign-in link & code sent — check your inbox.' });
     } catch (err) {
         console.error('[AUTH] Failed to send magic link email:', err.message);
-        console.log(`[DEV] Magic link for ${email}: ${magicUrl}  (code: ${code})`);
-        res.status(500).json({ success: false, error: 'Could not send sign-in email. Please try again.' });
+        // Never the link or the code: whoever can read the log could sign in with them.
+        res.status(500).json({ success: false, code: 'mail_failed', error: 'Could not send sign-in email. Please try again.' });
     }
 }
 
@@ -193,10 +155,11 @@ async function verifyOtp(req, res) {
         console.log(`[AUTH] OTP code login for: ${email}`);
         sendSession(req, res, result);
     } catch (err) {
-        const msg = err.message === 'expired'
-            ? 'This code has expired. Request a new one.'
-            : 'Invalid code. Please check and try again.';
-        res.status(400).json({ success: false, error: msg });
+        const expired = err.message === 'expired';
+        res.status(400).json({
+            success: false, code: expired ? 'code_expired' : 'code_invalid',
+            error: expired ? 'This code has expired. Request a new one.' : 'Invalid code. Please check and try again.'
+        });
     }
 }
 
@@ -231,11 +194,16 @@ function adminLogout(req, res) {
     res.json({ success: true });
 }
 
+/** Where the web app lives. */
+function frontendBaseOf(req) {
+    return process.env.FRONTEND_URL || process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`;
+}
+
 async function magicLinkCallback(req, res) {
     const { token } = req.query;
     if (!token) return res.status(400).send('Missing token.');
 
-    const frontendBase = process.env.FRONTEND_URL || process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`;
+    const frontendBase = frontendBaseOf(req);
     // The cookies must be set by the host the web app runs on. A link that
     // points elsewhere (an old email with the Railway address, or BACKEND_URL)
     // is first bounced there, unused, so the token is consumed on the right host.
@@ -253,13 +221,7 @@ async function magicLinkCallback(req, res) {
         res.set('Cache-Control', 'no-store');
         return res.redirect(`${frontendBase}/?login=magic`);
     } catch (err) {
-        const msg = err.message === 'expired'
-            ? 'This sign-in link has expired. Links are valid for 15 minutes.'
-            : 'This sign-in link is invalid or has already been used.';
-        return res.status(400).send(`<html><body style="font-family:sans-serif;text-align:center;padding:40px">
-            <h2 style="color:#4FB584">Helpado</h2><p>${msg}</p>
-            <p><a href="${frontendBase}/index.html">Request a new link</a></p>
-            </body></html>`);
+        return res.status(400).send(linkProblemPage(pickLang(req), err.message, frontendBase));
     }
 }
 
@@ -344,5 +306,5 @@ function getTermsVersion(req, res) {
 module.exports = {
     googleLogin, facebookLogin, passwordlessLogin,
     sendMagicLink, verifyOtp, adminLogin, adminSession, adminLogout, magicLinkCallback,
-    getMe, refreshToken, logout, acceptTerms, getTermsVersion, magicHostRedirect
+    getMe, refreshToken, logout, acceptTerms, getTermsVersion, magicHostRedirect, frontendBase: frontendBaseOf
 };

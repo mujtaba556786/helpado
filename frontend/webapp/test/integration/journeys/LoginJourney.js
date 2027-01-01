@@ -222,4 +222,29 @@ sap.ui.define([
         });
         Then.iTeardownMyUIComponent();
     });
+
+    opaTest("The mail is asked for in the language on the screen, and a refusal is said in it", function (Given, When, Then) {
+        var oCfg = sap.ui.getCore().getConfiguration(), sBefore = oCfg.getLanguage(), aSent = [];
+        function toast() { var a = Opa5.getWindow().document.querySelectorAll(".sapMMessageToast"); return a.length ? a[a.length - 1].textContent : ""; }
+        MockServer.override("/api/auth/send-magic-link", function (sUrl, o) { aSent.push(JSON.parse(o.body)); return MockServer.respond({ success: true }); });
+        MockServer.override("/api/auth/verify-otp", function () { return MockServer.respond({ success: false, code: "code_expired", error: "This code has expired. Request a new one." }, 400); });
+        When.waitFor({ success: function () { oCfg.setLanguage("de"); } });
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.waitFor({ id: "emailInput", viewName: VIEW, success: function (o) {
+            o.setValue("a@example.org");
+            var v = o; while (!v.getController) { v = v.getParent(); }
+            v.getController().onSendMagicLink();
+        } });
+        When.waitFor({ id: "otpInput", viewName: VIEW, success: function (o) {
+            Opa5.assert.deepEqual(aSent, [{ email: "a@example.org", lang: "de" }], "German on the screen, German mail");
+            o.setValue("123456");
+            var v = o; while (!v.getController) { v = v.getParent(); }
+            v.getController().onVerifyOtp();
+        }, errorMessage: "The code step did not open" });
+        Then.waitFor({ id: "otpInput", viewName: VIEW, check: function () { return /abgelaufen/.test(toast()); }, success: function () {
+            Opa5.assert.ok(!/expired/.test(toast()), toast());
+            oCfg.setLanguage(sBefore);
+        }, errorMessage: "The refusal was not said in German" });
+        Then.iTeardownMyUIComponent();
+    });
 });

@@ -63,7 +63,8 @@ test('"/" shows new visitors the landing page and everyone with a session the ap
 test('the landing page never sends a new visitor back to itself', () => {
     const links = Site.readPage('welcome').match(/<a [^>]*__APP_URL__[^>]*>/g);
     assert.ok(links.length >= 5);
-    for (const l of links) assert.match(l, /href="__APP_URL__\/index\.html"/, l);
+    for (const l of links) assert.match(l, /href="__APP_URL__\/index\.html(\?start=help)?"/, l);
+    for (const l of links) assert.equal(l.includes('?start=help'), /ctaHelp|cta-help/.test(l), 'only "I want to help" says so: ' + l);
 });
 
 test('the page itself sends people into the app when the server could not know better', () => {
@@ -85,8 +86,8 @@ test('the page itself sends people into the app when the server could not know b
 });
 
 test('an expired sign-in link offers the sign-in page, not the landing page', () => {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../controllers/authController.js'), 'utf8');
-    assert.match(src, /\$\{frontendBase\}\/index\.html">Request a new link/);
+    const { linkProblemPage } = require('../services/signInMail');
+    assert.match(linkProblemPage('en', 'expired', 'https://a.example'), /https:\/\/a\.example\/index\.html">Request a new link/);
 });
 
 test('appUrlFor prefers FRONTEND_URL (the magic-link base) over the request origin', () => {

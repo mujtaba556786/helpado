@@ -4,6 +4,7 @@ const { handleAsync, requireAuth } = require('../middleware/auth');
 const validate  = require('../middleware/validate');
 const s         = require('../middleware/schemas');
 const ctrl      = require('../controllers/authController');
+const { pickLang, linkProblemPage } = require('../services/signInMail');
 
 // Admin password: 5 failed tries per 15 minutes per IP. Successful logins
 // do not count, so a correct password is never locked out by its own use.
@@ -19,7 +20,10 @@ const adminLoginLimiter = rateLimit({
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
-    message: { success: false, error: 'Too many attempts. Please try again in 15 minutes.' },
+    message: { success: false, code: 'too_many_attempts', error: 'Too many attempts. Please try again in 15 minutes.' },
+    // The link from the mail is opened by a person, not by the app: a page, not data.
+    handler: (req, res, next, options) => res.status(options.statusCode).send(
+        req.path === '/magic' ? linkProblemPage(pickLang(req), 'busy', ctrl.frontendBase(req)) : options.message),
     standardHeaders: true,
     legacyHeaders: false
 });

@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/m/MessageToast",
     "sap/ui/core/Fragment",
-    "helphub/config"
-], function (MessageToast, Fragment, Config) {
+    "helphub/config",
+    "helphub/model/ApiError"
+], function (MessageToast, Fragment, Config, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -45,7 +46,7 @@ sap.ui.define([
                     this._getFeedbackDialog().then(function (oDialog) { oDialog.close(); });
                     MessageToast.show(oBundle.getText("feedbackSent"));
                 } else {
-                    MessageToast.show(oData.error || oBundle.getText("feedbackFailed"));
+                    MessageToast.show(ApiError.text(oBundle, oData, "feedbackFailed"));
                 }
             }.bind(this))
             .catch(function () {

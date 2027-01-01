@@ -12,9 +12,10 @@ sap.ui.define([
     "sap/ui/core/format/DateFormat",
     "sap/m/GroupHeaderListItem",
     "helphub/model/BookingRules",
-    "helphub/model/PersonName"
+    "helphub/model/PersonName",
+    "helphub/model/ApiError"
 ], function (MessageToast, MessageBox, Popover, List, StandardListItem, CustomListItem,
-            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem, Rules, PersonName) {
+            HBox, Text, Icon, Config, DateFormat, GroupHeaderListItem, Rules, PersonName, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -120,8 +121,7 @@ sap.ui.define([
                 } else if (this._bookingProblem(oData.code)) {
                     this._onBookingRefused(oData.code);
                 } else {
-                    MessageToast.show(oBundle.getText("bookingFailed",
-                        [oData.error || oBundle.getText("bookingUnknownError")]));
+                    MessageToast.show(oBundle.getText("bookingFailed"));
                 }
             }.bind(this))
             .catch(function() { MessageToast.show(oBundle.getText("bookingNoServer")); });
@@ -141,14 +141,7 @@ sap.ui.define([
 
         /** The reason a booking or an application to a task is not possible, in the user's language; "" for a code we do not know. */
         _bookingProblem: function (sCode) {
-            var mKeys = {
-                helper_paused: "helperPausedNote", in_past: "bookingErrPast",
-                outside_hours: "bookingErrHours", booking_expired: "bookingErrExpired",
-                booking_started: "bookingErrStarted",
-                task_own: "taskErrOwn", task_not_open: "taskErrNotOpen",
-                task_applied: "taskErrApplied", task_missing: "taskErrMissing"
-            };
-            return mKeys[sCode] ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(mKeys[sCode]) : "";
+            return ApiError.known(this.getOwnerComponent().getModel("i18n").getResourceBundle(), sCode);
         },
 
         /** Says so in the form as soon as a day or time is picked that cannot work. */
@@ -321,7 +314,7 @@ sap.ui.define([
                             MessageToast.show(oBundle.getText("bookingCompleted"));
                             that._loadSchedule();
                         } else {
-                            MessageToast.show(oData.error || oBundle.getText("bookingUpdateFailed"));
+                            MessageToast.show(ApiError.text(oBundle, oData, "bookingUpdateFailed"));
                         }
                     })
                     .catch(function () { MessageToast.show(oBundle.getText("errNoServer")); });
@@ -355,7 +348,7 @@ sap.ui.define([
                         [that.formatStatusLabel(sStatus)]));
                     that._loadSchedule();
                 } else {
-                    MessageToast.show(that._bookingProblem(oData.code) || oData.error || oBundle.getText("bookingUpdateFailed"));
+                    MessageToast.show(ApiError.text(oBundle, oData, "bookingUpdateFailed"));
                     if (oData.code) { that._loadSchedule(); }   // our list was out of date
                 }
             })

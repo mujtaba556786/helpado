@@ -1,10 +1,12 @@
 sap.ui.define([
     "sap/ui/test/opaQunit",
     "sap/ui/test/Opa5",
+    "sap/ui/test/actions/Press",
     "helphub/test/integration/pages/DashboardPage",
     "helphub/test/integration/pages/SearchPage",
-    "helphub/test/mockserver/MockServer"
-], function (opaTest, Opa5, DashboardPage, SearchPage, MockServer) {
+    "helphub/test/mockserver/MockServer",
+    "helphub/test/mockdata/data"
+], function (opaTest, Opa5, Press, DashboardPage, SearchPage, MockServer, MockData) {
     "use strict";
 
     var VIEW = "helphub.view.Dashboard";
@@ -80,6 +82,56 @@ sap.ui.define([
                 Opa5.assert.strictEqual(oView.byId("locationNoteAction").getVisible(), true, "edit-address button shown");
             }
         });
+        Then.iTeardownMyUIComponent();
+    });
+
+    function shown(oView, sClass) {
+        return Array.prototype.map.call(oView.getDomRef().querySelectorAll(sClass), function (o) { return o.textContent; }).filter(Boolean);
+    }
+
+    opaTest("Nobody knows where I am: no distances, no 'near you', helpers from everywhere; with an address all of it is back", function (Given, When, Then) {
+        var aAll = [
+            { id: "far", name: "Mia", serviceType: "Cleaning", city: "Hamburg", lat: 53.55, lng: 9.99, rate: 20, languages: "DE" },
+            { id: "near", name: "Ben", serviceType: "Cleaning", city: "Berlin", lat: 52.53, lng: 13.41, rate: 20, languages: "DE" }
+        ];
+        MockServer.override("/api/providers", function () { return MockServer.respond({ success: true, providers: aAll }); });
+        MockServer.override("/api/auth/me", function () {
+            return MockServer.respond({ success: true, user: Object.assign({}, MockData.USER, { city: null, lat: null, lng: null }) });
+        });
+        var fnReal = navigator.geolocation.getCurrentPosition, iAsked = 0;
+        navigator.geolocation.getCurrentPosition = function (fnOk, fnNo) { iAsked++; fnNo({ code: 1 }); };
+        Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+        When.waitFor({ id: "dashboardPage", viewName: VIEW, check: function (o) { return (o.getModel("appData").getProperty("/providers") || []).length === 2; }, success: function (o) {
+            viewOf(o).getController()._navigateToResults({ name: "Cleaning", label: "Cleaning" });
+        }, errorMessage: "The helpers did not load" });
+        Then.waitFor({ id: "helperList", viewName: VIEW, check: function (o) { return shown(viewOf(o), ".hhExpertPlace").length === 2; }, success: function (o) {
+            var v = viewOf(o);
+            Opa5.assert.deepEqual(shown(v, ".hhExpertPlace"), ["Hamburg", "Berlin"], "Everybody is listed, with the city");
+            Opa5.assert.notOk(/\d km/.test(v.byId("searchPage").getDomRef().textContent), "no distance anywhere on the page");
+            Opa5.assert.notOk(v.byId("distanceSelect").getVisible(), "and none to choose");
+            var aRow = ["languageSelect", "expertFilterBtn"].map(function (s) { var r = v.byId(s).getDomRef().getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+            Opa5.assert.ok(Math.abs(aRow[0] - aRow[1]) <= 2, "language and filter share the row, on a phone too (" + window.innerWidth + "px)");
+            Opa5.assert.strictEqual(v.byId("searchPage").getTitle(), expectedText(v, "helpersAnywhereTitle"));
+            Opa5.assert.notOk(/near/i.test(v.byId("helpersNearbyTitle").getText()), v.byId("helpersNearbyTitle").getText());
+            Opa5.assert.strictEqual(v.byId("locationNoteAction").getText(), expectedText(v, "locationNoteAdd"), "one way out: the address");
+            iAsked = 0;
+        }, errorMessage: "The helpers are not listed with their cities" });
+        When.waitFor({ id: "locationNoteUse", viewName: VIEW, actions: new Press(), errorMessage: "No way to use the position" });
+        Then.waitFor({ id: "helperList", viewName: VIEW, check: function () { return iAsked === 1; }, success: function (o) {
+            var a = Opa5.getWindow().document.querySelectorAll(".sapMMessageToast");
+            Opa5.assert.strictEqual(a[a.length - 1].textContent, expectedText(viewOf(o), "locationDenied"), "Refused: it says what to do");
+            navigator.geolocation.getCurrentPosition = function (fnOk) { fnOk({ coords: { latitude: 52.52, longitude: 13.405 } }); };
+        }, errorMessage: "The position was not asked for again" });
+        When.waitFor({ id: "locationNoteUse", viewName: VIEW, actions: new Press() });
+        Then.waitFor({ id: "helperList", viewName: VIEW, check: function (o) { return shown(viewOf(o), ".hhExpertPlace").length === 1; }, success: function (o) {
+            var v = viewOf(o);
+            Opa5.assert.ok(/^\d.*km/.test(shown(v, ".hhExpertPlace")[0]), "With a position: who is near, and how far");
+            Opa5.assert.ok(v.byId("distanceSelect").getVisible(), "the distance can be chosen");
+            Opa5.assert.ok(/near/i.test(v.byId("helpersNearbyTitle").getText()), v.byId("helpersNearbyTitle").getText());
+            Opa5.assert.notOk(v.byId("locationNoteUse").getVisible(), "nothing left to ask for");
+            navigator.geolocation.getCurrentPosition = fnReal;
+            MockServer.clearOverrides();
+        }, errorMessage: "The position changed nothing" });
         Then.iTeardownMyUIComponent();
     });
 });

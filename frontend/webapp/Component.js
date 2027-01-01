@@ -433,7 +433,12 @@ sap.ui.define([
                 StorageHelper.set("helpado_access_token", sMagicAccess);
                 if (sMagicRefresh) StorageHelper.set("helpado_refresh_token", sMagicRefresh);
             }
-            if (sMagicAccess || oUrlParams.has("login")) {
+            if (oUrlParams.get("start") === "help") {
+                // "I want to help" on the landing page. The sign-in link loads the page
+                // anew, so it is kept with its time; the dashboard picks it up.
+                try { localStorage.setItem(StorageKeys.KEYS.START_HELPING, String(Date.now())); } catch (e) { /* storage blocked */ }
+            }
+            if (sMagicAccess || oUrlParams.has("login") || oUrlParams.has("start")) {
                 // Never leave a token (or the marker) in the address bar or history.
                 window.history.replaceState({}, "", window.location.pathname);
             }
@@ -490,6 +495,10 @@ sap.ui.define([
                 if (u.lat != null && u.lng != null && oAppData.getProperty("/user/locationSource") !== "gps") {
                     oAppData.setProperty("/user/location", { lat: parseFloat(u.lat), lng: parseFloat(u.lng) });
                     oAppData.setProperty("/user/locationSource", "profile");
+                } else if (oAppData.getProperty("/user/locationSource") === "profile") {
+                    // The address of whoever was signed in here before.
+                    oAppData.setProperty("/user/location", null);
+                    oAppData.setProperty("/user/locationSource", "");
                 }
                 oAppData.setProperty("/user/role",           u.role          || "Customer");
                 oAppData.setProperty("/user/terms_accepted_at", u.terms_accepted_at || "");

@@ -50,6 +50,9 @@
                     <Text text="{i18n>onboardFeature4}" wrapping="true"/>
                 </HBox>
             </VBox>
+            <!-- For those who came to offer help: straight to that part of the profile -->
+            <Button id="onboardHelpBtn" text="{i18n>onboardHelp}" icon="sap-icon://heart-2" width="100%" press="onOnboardingHelp" class="sapUiSmallMarginTop"
+                visible="{= !(${appData>/user/serviceCategories} &amp;&amp; ${appData>/user/serviceCategories}.length > 0) }"/>
         </VBox>
 
         <!-- Step 2: How it works -->

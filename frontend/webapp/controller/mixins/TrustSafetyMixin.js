@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/m/MessageToast",
     "sap/ui/core/Fragment",
     "helphub/config",
-    "helphub/model/PersonName"
-], function(MessageToast, Fragment, Config, PersonName) {
+    "helphub/model/PersonName",
+    "helphub/model/ApiError"
+], function(MessageToast, Fragment, Config, PersonName, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -101,7 +102,7 @@ sap.ui.define([
             }).then(function(oData) {
                 oModel.setProperty("/nameForm/busy", false);
                 if (!oData.success) {
-                    MessageToast.show(oBundle.getText("profileSaveFailed", [oData.error || ""]));
+                    MessageToast.show(ApiError.text(oBundle, oData, "profileSaveFailed"));
                     return;
                 }
                 oModel.setProperty("/user/name", sName);
@@ -245,7 +246,7 @@ sap.ui.define([
             var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
             this.apiFetch(API_BASE + "/api/users/" + encodeURIComponent(sId) + "/block", { method: "DELETE" })
                 .then(function(oData) {
-                    if (!oData.success) { MessageToast.show(oData.error || oBundle.getText("unblockFailed")); return; }
+                    if (!oData.success) { MessageToast.show(ApiError.text(oBundle, oData, "unblockFailed")); return; }
                     MessageToast.show(oBundle.getText("userUnblocked", [sName]));
                     that._loadMyBlocks().then(function() {
                         // Re-evaluate the open profile's flags (Book/Message come back).
@@ -326,7 +327,7 @@ sap.ui.define([
                     this._getReportDialog().then(function(oDialog) { oDialog.close(); });
                     MessageToast.show(oBundle.getText("reportSubmitted"));
                 } else {
-                    MessageToast.show(oData.error || oBundle.getText("reportFailed"));
+                    MessageToast.show(ApiError.text(oBundle, oData, "reportFailed"));
                 }
             }.bind(this))
             .catch(function() {

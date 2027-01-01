@@ -550,7 +550,7 @@ xmlns:l="sap.ui.layout"
         </Page>
 
         <!-- PAGE 2: Search & Results -->
-        <Page id="searchPage" titleLevel="H1" title="{i18n>localHelpers}" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
+        <Page id="searchPage" titleLevel="H1" title="{= ${appData>/helpersPageTitle} || ${i18n>helpersAnywhereTitle} }" showNavButton="true" navButtonPress="onNavBack" enableScrolling="true">
             <content>
                 <VBox class="hhSearchLayout">
 
@@ -565,7 +565,9 @@ xmlns:l="sap.ui.layout"
                             width="100%"
                             class="hhExpertSearch"/>
                         <HBox class="hhFilterRow" alignItems="Center" renderType="Bare">
+                            <!-- Only with a position; without one there is no distance -->
                             <Select id="distanceSelect" ariaLabelledBy="distanceSelectLabel"
+                                visible="{= !!${appData>/user/location} }"
                                 selectedKey="{appData>/filters/distance}"
                                 change="onDistancePreset"
                                 tooltip="{i18n>filterDistance}"
@@ -612,8 +614,14 @@ xmlns:l="sap.ui.layout"
                         <core:Icon src="sap-icon://map"/>
                         <VBox>
                             <Text id="locationNoteStrip" text="{appData>/locationNote}"/>
-                            <Link id="locationNoteAction" class="hhTapLink" text="{i18n>locationNoteAction}"
-                                press="onLocationNoteAction" visible="{appData>/locationNoteShowAction}"/>
+                            <HBox renderType="Bare" wrap="Wrap">
+                                <HBox renderType="Bare" class="sapUiSmallMarginEnd">
+                                    <Link id="locationNoteAction" class="hhTapLink" text="{appData>/locationNoteActionText}"
+                                        press="onLocationNoteAction" visible="{appData>/locationNoteShowAction}"/>
+                                </HBox>
+                                <Link id="locationNoteUse" class="hhTapLink" text="{i18n>locationNoteUse}"
+                                    press="onUseLocation" visible="{= !${appData>/user/location} }"/>
+                            </HBox>
                         </VBox>
                     </HBox>
 
@@ -679,7 +687,10 @@ xmlns:l="sap.ui.layout"
 
                                 <!-- Row 2: Tags (distance + trust + exp + language + plan badges) -->
                                 <HBox wrap="Wrap" alignItems="Center" class="hhExpertTags">
-                                    <Text text="{path:'appData>', formatter:'.formatDistance'}" class="hhExpertTag hhExpertTagPlain"/>
+                                    <!-- /user/location is not used by the formatter, it makes the text follow the position -->
+                                    <Text text="{parts:['appData>lat','appData>lng','appData>city','appData>/user/location'], formatter:'.formatHelperPlace'}"
+                                        visible="{= !!${parts:['appData>lat','appData>lng','appData>city','appData>/user/location'], formatter:'.formatHelperPlace'} }"
+                                        class="hhExpertTag hhExpertTagPlain hhExpertPlace"/>
                                     <ObjectStatus text="{i18n>sponsoredBadge}" state="Warning" icon="sap-icon://favorite"
                                         visible="{= !!${appData>featured_until}}"
                                         class="hhExpertTag fiSponsoredBadge"/>

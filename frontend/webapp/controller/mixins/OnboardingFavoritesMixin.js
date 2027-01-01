@@ -1,14 +1,46 @@
 sap.ui.define([
     "sap/m/MessageToast",
-    "helphub/config"
-], function(MessageToast, Config) {
+    "helphub/config",
+    "helphub/model/StorageKeys"
+], function(MessageToast, Config, StorageKeys) {
     "use strict";
 
-    var API_BASE = Config.API_BASE;
+    var API_BASE = Config.API_BASE, START_HELPING = StorageKeys.KEYS.START_HELPING;
 
     return {
 
+        /** Said on the landing page that they want to help, in the last day. Asked once. */
+        _wantsToHelp: function() {
+            var iSince = Number(localStorage.getItem(START_HELPING));
+            localStorage.removeItem(START_HELPING);
+            return iSince > 0 && Date.now() - iSince < 24 * 3600 * 1000 && !this._isHelper();
+        },
+
+        _isHelper: function() {
+            return (this.getModel("appData").getProperty("/user/serviceCategories") || []).length > 0;
+        },
+
+        /** The profile, at the part that makes somebody a helper. */
+        _startHelping: function() {
+            this.onEditProfile();
+            var oPage = this.byId("editPage"), oPart = this.byId("profileHelping");
+            setTimeout(function() {   // after the page has slid in
+                if (!oPage.bIsDestroyed && oPart.getDomRef()) { oPage.scrollToElement(oPart, 300); }
+            }, 500);
+        },
+
+        onOnboardingHelp: function() {
+            this._finishOnboarding();
+            this._startHelping();
+        },
+
         _checkOnboarding: function() {
+            if (this._wantsToHelp()) {
+                // They know why they are here; the tour stays in Help & Info.
+                localStorage.setItem("helpado_onboarded", "1");
+                this._startHelping();
+                return;
+            }
             if (!localStorage.getItem("helpado_onboarded")) {
                 var oModel = this.getModel("appData");
                 oModel.setProperty("/onboarding/step", 1);

@@ -4,8 +4,9 @@ sap.ui.define([
     "sap/ui/core/format/DateFormat",
     "helphub/model/ServiceConstants",
     "helphub/model/RelativeTime",
-    "helphub/model/PersonName"
-], function (MessageToast, Config, DateFormat, ServiceConstants, RelativeTime, PersonName) {
+    "helphub/model/PersonName",
+    "helphub/model/ApiError"
+], function (MessageToast, Config, DateFormat, ServiceConstants, RelativeTime, PersonName, ApiError) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -170,7 +171,7 @@ sap.ui.define([
                     var sId = oModel.getProperty("/selectedProfile/id");
                     this._loadProfileRatings(sId);
                 } else {
-                    MessageToast.show(oData.error || this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("ratingSubmitFailed"));
+                    MessageToast.show(ApiError.text(this.getOwnerComponent().getModel("i18n").getResourceBundle(), oData, "ratingSubmitFailed"));
                 }
             }.bind(this))
             .catch(function() { MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("errNoServer")); });
