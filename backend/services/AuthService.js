@@ -1,4 +1,5 @@
 const jwt    = require('jsonwebtoken');
+const newId  = require('./newId');
 const crypto = require('crypto');
 const pool   = require('../db/pool');
 const { calculateTrustScore } = require('./TrustService');
@@ -50,7 +51,7 @@ async function upsertSocialUser({ email, name, avatar, provider }) {
             user.avatar = avatar;
         }
     } else {
-        const id = 'U' + Date.now();
+        const id = newId('U');
         await pool.execute(
             'INSERT INTO users (id, name, email, role, status, avatar, onboarded, provider) VALUES (?, ?, ?, "Customer", "Active", ?, 0, ?)',
             [id, name, email, avatar || null, provider]
@@ -66,7 +67,7 @@ async function findOrCreateEmailUser(email, { role, provider } = {}) {
     if (users.length > 0) return users[0];
 
     // No picture: the app shows initials. Never build one from the email address.
-    const id = 'U' + Date.now();
+    const id = newId('U');
     await pool.execute(
         'INSERT INTO users (id, name, email, role, status, avatar, onboarded, provider) VALUES (?, ?, ?, ?, "Active", NULL, 1, ?)',
         [id, email.split('@')[0], email, role || 'Customer', provider || 'Email']

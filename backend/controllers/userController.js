@@ -7,9 +7,9 @@ async function getAll(req, res) {
 }
 
 async function updateUser(req, res) {
-    await svc.updateUser(req.params.id, req.body);
+    const result = await svc.updateUser(req.params.id, req.body);
     if (req.isAdminPanel) await Audit.log(req, 'user.updated', req.params.id, { fields: Object.keys(req.body) });
-    res.json({ success: true });
+    res.json({ success: true, ...result });
 }
 
 async function uploadAvatar(req, res) {

@@ -931,9 +931,14 @@ sap.ui.define([
                 oVal.postalCode = "Error"; bValid = false;
             }
 
+            // A helper without a place on the map is in no search.
+            var bHelper = (oUser.serviceCategories || []).length > 0;
+            if (bHelper && !(oAddr.city || "").trim()) { oVal.city = "Error"; bValid = false; }
+
             oModel.setProperty("/validation", oVal);
 
             if (!bValid) {
+                if (oVal.name === "None") { this._focusField(oVal.postalCode === "Error" ? "postalInput" : "cityInput"); }
                 MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("profileErrFields"));
                 return;
             }
@@ -969,7 +974,16 @@ sap.ui.define([
             })
             .then(function(oData) {
                 if (oData.success) {
-                    MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("profileSaved"));
+                    var oPosition = oData.position;   // not sent by an older server
+                    if (oPosition !== undefined) { oModel.setProperty("/user/onMap", !!oPosition); }
+                    if (oPosition && oModel.getProperty("/user/locationSource") !== "gps") {
+                        oModel.setProperty("/user/location", oPosition);
+                        oModel.setProperty("/user/locationSource", "profile");
+                    }
+                    var bNotFound = bHelper && oPosition === null;
+                    if (!bNotFound) {
+                        MessageToast.show(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("profileSaved"));
+                    }
 
                     var sUserId    = oUser.id;
                     var aProviders = (oModel.getProperty("/providers") || []).slice();
@@ -994,6 +1008,14 @@ sap.ui.define([
                         this._refreshCurrentFilters();
                     }
 
+                    if (bNotFound) {
+                        // Saved, but nobody would find them: stay, and point at the city.
+                        this._oProfileBefore = this._profileForm();
+                        oModel.setProperty("/validation/city", "Warning");
+                        MessageBox.warning(this.getOwnerComponent().getModel("i18n").getResourceBundle().getText("helperCityNotFound"),
+                            { onClose: this._focusField.bind(this, "cityInput") });
+                        return;
+                    }
                     this._oProfileBefore = null;   // saved, nothing to lose
                     this.onNavBack();
                 } else {

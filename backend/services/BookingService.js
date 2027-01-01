@@ -1,4 +1,5 @@
 const pool                    = require('../db/pool');
+const newId = require('./newId');
 const { photoUrl }            = require('./photoUrl');
 const { isBlocked } = require('../middleware/auth');
 const { calculateTrustScore } = require('./TrustService');
@@ -47,7 +48,7 @@ async function createBooking({ customer_id, provider_id, service, scheduled_date
         throw refuse(409, 'outside_hours', 'The helper is not available on this day or at this time.');
     }
 
-    const id = 'B' + Date.now();
+    const id = newId('B');
     await pool.execute(
         'INSERT INTO bookings (id, customer_id, provider_id, service, scheduled_date, scheduled_time, message) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [id, customer_id, provider_id, service || null, scheduled_date || null, scheduled_time || null, message || null]
@@ -82,7 +83,14 @@ async function getBookingsByUser(userId) {
     );
     const newCount = rows.filter(b => !b.is_seen).length;
     // Stored uploads are relative paths; the app needs the public address.
-    const bookings = rows.map(b => ({ ...b, customer_avatar: photoUrl(b.customer_avatar), provider_avatar: photoUrl(b.provider_avatar) }));
+    // With what this person wrote about each helper, so the app can offer to
+    // review a completed booking, or to change the review.
+    const [mine] = await pool.query('SELECT provider_id, stars, comment, status FROM ratings WHERE user_id = ?', [userId]);
+    const reviews = new Map(mine.map(({ provider_id, ...r }) => [String(provider_id), r]));
+    const bookings = rows.map(b => ({
+        ...b, customer_avatar: photoUrl(b.customer_avatar), provider_avatar: photoUrl(b.provider_avatar),
+        my_review: (String(b.customer_id) === String(userId) && reviews.get(String(b.provider_id))) || null
+    }));
     return { bookings, newCount };
 }
 

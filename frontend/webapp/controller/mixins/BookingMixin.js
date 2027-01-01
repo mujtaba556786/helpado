@@ -127,12 +127,26 @@ sap.ui.define([
             .catch(function() { MessageToast.show(oBundle.getText("bookingNoServer")); });
         },
 
-        /** The reason a booking is not possible, in the user's language; "" for a code we do not know. */
+        /** "Review" on a completed booking; what was written before is there to change. */
+        onReviewBooking: function (oEvent) {
+            var oBooking = oEvent.getSource().getBindingContext("appData").getObject();
+            var oModel = this.getModel("appData"), oOld = oBooking.my_review || {};
+            oModel.setProperty("/selectedProfile", { id: oBooking.provider_id, name: oBooking.counterpartName, reviews: [] });
+            this._getRatingDialog().then(function (oDialog) {
+                oModel.setProperty("/newRating", oOld.stars || 0);
+                this.byId("newRatingComment").setValue(oOld.comment || "");
+                oDialog.open();
+            }.bind(this));
+        },
+
+        /** The reason a booking or an application to a task is not possible, in the user's language; "" for a code we do not know. */
         _bookingProblem: function (sCode) {
             var mKeys = {
                 helper_paused: "helperPausedNote", in_past: "bookingErrPast",
                 outside_hours: "bookingErrHours", booking_expired: "bookingErrExpired",
-                booking_started: "bookingErrStarted"
+                booking_started: "bookingErrStarted",
+                task_own: "taskErrOwn", task_not_open: "taskErrNotOpen",
+                task_applied: "taskErrApplied", task_missing: "taskErrMissing"
             };
             return mKeys[sCode] ? this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(mKeys[sCode]) : "";
         },
@@ -486,6 +500,10 @@ sap.ui.define([
                     ),
                     canRespond: !bExpired && this.formatCanRespond(b.status, b.provider_id, sUserId),
                     canMessage: b.status === "confirmed" && !!PersonName.known(sName),   // not to a deleted account
+                    // Not for a deleted account, and not for a review the team took down.
+                    canReview:  !bIsHelper && b.status === "completed" && !!PersonName.known(sName) &&
+                                !(b.my_review && b.my_review.status === "rejected"),
+                    reviewText: oBundle.getText(b.my_review ? "reviewChange" : "reviewShort"),
                     canCancel:  !bPast && this.formatCanCancel(b.status, b.customer_id, sUserId)
                 });
             }.bind(this));

@@ -62,16 +62,15 @@ sap.ui.define(["sap/ui/core/Core"], function (Core) {
         }
     }
 
-    // Map browser locale to country code
-    function detectCountryCode() {
-        var lang = navigator.language || navigator.languages && navigator.languages[0] || "en-DE";
-        var parts = lang.split("-");
-        var code = parts.length > 1 ? parts[1].toUpperCase() : null;
-        // Validate that code exists in our list
-        if (code && STATES[code]) return code;
-        // Fallback by language prefix
-        var langMap = { de: "DE", fr: "FR", en: "GB", nl: "NL", it: "CH", ar: "AE" };
-        return langMap[parts[0].toLowerCase()] || "DE";
+    /**
+     * The country to start with, from the time zone. The browser language says what
+     * somebody speaks, not where they live: English in Berlin became Great Britain,
+     * and the address was looked up there.
+     */
+    function detectCountryCode(sTimeZone) {
+        var sZone = sTimeZone;
+        try { sZone = sZone || Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* old browser */ }
+        return { "Europe/Vienna": "AT", "Europe/Zurich": "CH" }[sZone] || "DE";
     }
 
     return {

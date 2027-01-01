@@ -44,6 +44,8 @@ sap.ui.define([
 
             oModel.setProperty("/user/id",    oUser.id    || "");
             oModel.setProperty("/user/name",  oUser.name  || "");
+            oModel.setProperty("/user/nameMissing", !!oUser.name_missing);
+            oModel.setProperty("/user/onMap", oUser.lat != null && oUser.lng != null);
             oModel.setProperty("/user/email", oUser.email || "");
             var sAvatar = oUser.avatar || "";
             if (sAvatar && sAvatar.startsWith("/uploads/")) sAvatar = API_BASE + sAvatar;

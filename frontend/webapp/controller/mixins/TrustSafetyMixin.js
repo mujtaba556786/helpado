@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/m/MessageToast",
     "sap/ui/core/Fragment",
-    "helphub/config"
-], function(MessageToast, Fragment, Config) {
+    "helphub/config",
+    "helphub/model/PersonName"
+], function(MessageToast, Fragment, Config, PersonName) {
     "use strict";
 
     var API_BASE = Config.API_BASE;
@@ -31,8 +32,8 @@ sap.ui.define([
                     oDialog.open();
                 }.bind(this));
             } else {
-                // Terms already accepted — safe to check onboarding now
-                setTimeout(this._checkOnboarding.bind(this), 150);
+                // Terms already accepted — safe to check the name and onboarding now
+                setTimeout(this._checkName.bind(this), 150);
             }
         },
 
@@ -45,8 +46,8 @@ sap.ui.define([
                         oModel.setProperty("/user/terms_version", CURRENT_TERMS_VERSION);
                         oModel.setProperty("/user/termsUpdateRequired", false);
                         this._getTermsDialog().then(function(oDialog) { oDialog.close(); });
-                        // Terms just accepted — now check onboarding
-                        setTimeout(this._checkOnboarding.bind(this), 300);
+                        // Terms just accepted — now check the name, then onboarding
+                        setTimeout(this._checkName.bind(this), 300);
                     }
                 }.bind(this))
                 .catch(function() {
@@ -65,6 +66,74 @@ sap.ui.define([
             window.HelpadoStorage.clear();
             this._getTermsDialog().then(function(oDialog) { oDialog.close(); });
             this.getRouter().navTo("login", {}, true);
+        },
+
+        // ── Name ─────────────────────────────────────────────────────────────
+
+        /**
+         * Sign-up only knows the email, so the server starts with the part before
+         * the @. Everybody else would see that: ask for a real name, once.
+         */
+        _checkName: function() {
+            var oModel = this.getModel("appData");
+            if (!oModel.getProperty("/user/nameMissing")) { this._checkOnboarding(); return; }
+            oModel.setProperty("/nameForm", { value: "", state: "None", busy: false });
+            this._getNameDialog().then(function(oDialog) { oDialog.open(); });
+        },
+
+        onSaveName: function() {
+            var oModel = this.getModel("appData"), that = this;
+            var oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            var sName = (oModel.getProperty("/nameForm/value") || "").trim();
+            if (oModel.getProperty("/nameForm/busy")) { return; }
+            if (!sName || sName.indexOf("@") >= 0) {
+                oModel.setProperty("/nameForm/state", "Error");
+                this._focusField("nameDialogInput");
+                return;
+            }
+            // "anna" from anna@… is a real name, but exactly what the server made up.
+            sName = sName.charAt(0).toUpperCase() + sName.slice(1);
+            oModel.setProperty("/nameForm/state", "None");
+            oModel.setProperty("/nameForm/busy", true);
+            this.apiFetch(API_BASE + "/api/users/" + encodeURIComponent(oModel.getProperty("/user/id")), {
+                method: "PUT",
+                body: JSON.stringify({ name: sName })
+            }).then(function(oData) {
+                oModel.setProperty("/nameForm/busy", false);
+                if (!oData.success) {
+                    MessageToast.show(oBundle.getText("profileSaveFailed", [oData.error || ""]));
+                    return;
+                }
+                oModel.setProperty("/user/name", sName);
+                oModel.setProperty("/user/initials", PersonName.initials(sName));
+                oModel.setProperty("/user/nameMissing", false);
+                that._getNameDialog().then(function(oDialog) { oDialog.close(); });
+                setTimeout(that._checkOnboarding.bind(that), 300);
+            }).catch(function() {
+                oModel.setProperty("/nameForm/busy", false);   // stays open: press again, or sign out
+                MessageToast.show(oBundle.getText("errNoServer"));
+            });
+        },
+
+        onNameSignOut: function() {
+            this._getNameDialog().then(function(oDialog) {
+                oDialog.close();
+                this.onLogout();
+            }.bind(this));
+        },
+
+        _getNameDialog: function() {
+            if (!this._pNameDialog) {
+                this._pNameDialog = Fragment.load({
+                    id:         this.getView().getId(),
+                    name:       "helphub.view.fragments.NameDialog",
+                    controller: this
+                }).then(function(oDialog) {
+                    this.getView().addDependent(oDialog);
+                    return oDialog;
+                }.bind(this));
+            }
+            return this._pNameDialog;
         },
 
         // ── Blocking ─────────────────────────────────────────────────────────

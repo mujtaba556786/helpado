@@ -483,18 +483,27 @@ sap.ui.define([
             var oModel = this.getModel("appData");
             oModel.setProperty("/selectedTask", oTask);
             oModel.setProperty("/taskApplications", []);
+            oModel.setProperty("/taskApplied", false);
 
             var that = this;
-            fetch(API_BASE + "/api/tasks/" + encodeURIComponent(oTask.id))
+            this._loadTaskDetail(oTask.id).then(function() {
+                that._getTaskDetailDialog().then(function(d) { d.open(); });
+            });
+        },
+
+        /** The task as it is now. Of somebody else's task the server only sends my own application. */
+        _loadTaskDetail: function(sTaskId) {
+            var oModel = this.getModel("appData"), sMe = String(oModel.getProperty("/user/id") || "");
+            return fetch(API_BASE + "/api/tasks/" + encodeURIComponent(sTaskId))
                 .then(function(r) { return r.json(); })
                 .then(function(oData) {
-                    if (oData.success) {
-                        oModel.setProperty("/selectedTask", oData.task);
-                        oModel.setProperty("/taskApplications", oData.applications || []);
-                    }
-                    that._getTaskDetailDialog().then(function(d) { d.open(); });
+                    if (!oData.success) { return; }
+                    var aApplications = oData.applications || [];
+                    oModel.setProperty("/selectedTask", oData.task);
+                    oModel.setProperty("/taskApplications", aApplications);
+                    oModel.setProperty("/taskApplied", aApplications.some(function(a) { return String(a.provider_id) === sMe; }));
                 })
-                .catch(function() { that._getTaskDetailDialog().then(function(d) { d.open(); }); });
+                .catch(function() { /* show what the list knew */ });
         },
 
         onApplyToTask: function() {
@@ -517,7 +526,9 @@ sap.ui.define([
                     that._getTaskDetailDialog().then(function(d) { d.close(); });
                     that._loadTasksFeed();
                 } else {
-                    MessageToast.show(that._taskText("errFailed", [oData.error || ""]));
+                    MessageToast.show(that._bookingProblem(oData.code) || that._taskText("errFailed", [oData.error || ""]));
+                    that._loadTaskDetail(sTaskId);   // the buttons follow what the task is now
+                    that._loadTasksFeed();
                 }
             })
             .catch(function() { MessageToast.show(that._taskText("errNoServer")); });
