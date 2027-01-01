@@ -90,6 +90,7 @@ sap.ui.define([
             oModel.setProperty("/user/trust_score",        oUser.trust_score   || 0);
 
             oModel.setProperty("/isLoggedIn", true);
+            oModel.setProperty("/bootFailed", false);
 
             MessageToast.show(this.getResourceBundle().getText("loginWelcome", [oUser.name || ""]));
             // Replace (not push) so the Back button can't return to the login page.
@@ -101,6 +102,8 @@ sap.ui.define([
             var sLang = sap.ui.getCore().getConfiguration().getLanguage().slice(0, 2).toLowerCase();
             return ["de", "en", "tr", "ar"].indexOf(sLang) >= 0 ? sLang : "en";
         },
+
+        onRetryBoot: function () { this.getOwnerComponent().retryBoot(); },
 
         // ── Send magic link to email ───────────────────────────────────────────
         onSendMagicLink: function () {
@@ -142,6 +145,8 @@ sap.ui.define([
                 // step. Ordinary logins have no shortcut — they prove ownership of
                 // the address via the link or the code.
                 that._pendingEmail = sEmail;
+                // Signing in by mail now: the old session must not take over halfway.
+                that.getModel("appData").setProperty("/bootFailed", false);
                 that.byId("stepEmail").setVisible(false);
                 that.byId("stepLinkSent").setVisible(true);
                 var sHint = that.getResourceBundle().getText("loginLinkSentHint", [sEmail]);

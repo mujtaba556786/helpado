@@ -84,7 +84,64 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
-    // Last of the three: its exit message stays on the screen for a while.
+    // The back key closed every window directly, also those that have to be answered.
+    opaTest("Android back key: the terms and the question for the name cannot be skipped", function (Given, When, Then) {
+        function stays(oDlg, sText) {
+            back();
+            return new Promise(function (r) { setTimeout(r, 700); }).then(function () {   // longer than the closing animation
+                Opa5.assert.ok(oDlg.isOpen(), sText);
+                oDlg.close();
+            });
+        }
+        function check(sOpen, sId, sText) {
+            var bDone = false;
+            When.waitFor({ id: "dashboardPage", viewName: VIEW, success: function (o) { ctrl(o)[sOpen]().then(function (d) { d.open(); }); } });
+            Then.waitFor({ controlType: "sap.m.Dialog", searchOpenDialogs: true,
+                matchers: function (o) { return o.getId().indexOf(sId) >= 0 && o.oPopup.getOpenState() === "OPEN"; },
+                success: function (a) { stays(a[0], sText).then(function () { bDone = true; }); }, errorMessage: sId + " did not open" });
+            Then.waitFor({ check: function () { return bDone; }, success: function () {} });
+        }
+        start(Given);
+        check("_getTermsDialog", "termsAcceptanceDialog", "The terms stay open");
+        check("_getNameDialog", "nameDialog", "The question for the name stays open");
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("A half-filled task is not thrown away without asking; an empty form just closes", function (Given, When, Then) {
+        var oForm;
+        function form(When, sTitle) {
+            When.waitFor({ id: "dashboardPage", viewName: VIEW, success: function (o) { ctrl(o).onOpenPostTask(); } });
+            When.waitFor({ id: "postTaskDialog", viewName: VIEW, check: function (d) { return d.isOpen() && d.oPopup.getOpenState() === "OPEN"; }, success: function (d) {
+                oForm = d; d.getModel("appData").setProperty("/taskForm/title", sTitle);
+            } });
+        }
+        function question(Then, fn) {
+            Then.waitFor({ controlType: "sap.m.Dialog", searchOpenDialogs: true, matchers: function (o) { return o.data("sheet") === "discardTask" && o.oPopup.getOpenState() === "OPEN"; },
+                success: function (a) { fn(a[0]); }, errorMessage: "No question" });
+        }
+        function press(oSheet, sClass) { oSheet.findAggregatedObjects(true, function (o) { return o.hasStyleClass && o.hasStyleClass(sClass); })[0].firePress(); }
+        function closed(Then, sText) { Then.waitFor({ check: function () { return !oForm.isOpen(); }, success: function () { Opa5.assert.ok(true, sText); }, errorMessage: "Still open: " + sText }); }
+
+        start(Given);
+        form(When, "");
+        When.waitFor({ success: back });
+        closed(Then, "An empty form closes at once");
+        form(When, "Water plants");
+        When.waitFor({ success: back });
+        question(Then, function (o) {
+            Opa5.assert.ok(oForm.isOpen(), "Back asks first");
+            press(o, "hhSheetCancelBtn");
+        });
+        Then.waitFor({ id: "postTaskDialog", viewName: VIEW, check: function () { return !Opa5.getWindow().document.querySelector(".hhSheet"); }, success: function (d) {
+            Opa5.assert.strictEqual(d.getModel("appData").getProperty("/taskForm/title"), "Water plants", "Keep editing: the text is still there");
+            d.getFooter().findAggregatedObjects(true, function (o) { return o.isA("sap.m.Button"); })[0].firePress();   // Cancel
+        } });
+        question(Then, function (o) { press(o, "hhSheetConfirmBtn"); });
+        closed(Then, "Discard closes it");
+        Then.iTeardownMyUIComponent();
+    });
+
+    // Last of them: its exit message stays on the screen for a while.
     opaTest("Android back key: from the profile and the results back home, there press twice to leave", function (Given, When, Then) {
         var iLeft = 0;
         navigator.app = { exitApp: function () { iLeft++; } };

@@ -472,6 +472,32 @@ sap.ui.define([
             .catch(function() { MessageToast.show(that._taskText("errNoServer")); });
         },
 
+        /** Something typed or chosen? Then closing asks first; the category alone is set by "post a task instead". */
+        _isTaskFormFilled: function() {
+            var oForm = this.getModel("appData").getProperty("/taskForm") || {};
+            return ["title", "description", "budget", "task_date", "location"].some(function(k) {
+                return String(oForm[k] || "").trim() !== "";
+            });
+        },
+
+        _leavePostTask: function(fnClose) {
+            if (!this._isTaskFormFilled()) { fnClose(); return; }
+            this._confirmSheet({
+                id: "discardTask",
+                title: this._taskText("discardTitle"), text: this._taskText("discardTaskText"),
+                confirmText: this._taskText("discardYes"), cancelText: this._taskText("discardNo"),
+                onConfirm: fnClose
+            });
+        },
+
+        onCancelPostTask: function() { this._leavePostTask(this.onClosePostTask.bind(this)); },
+
+        /** Escape key, and the back key of Android (Component.js). */
+        onPostTaskEscape: function(oPromise) {
+            oPromise.reject();
+            this.onCancelPostTask();
+        },
+
         onClosePostTask: function() {
             this._getPostTaskDialog().then(function(d) { d.close(); }.bind(this));
         },

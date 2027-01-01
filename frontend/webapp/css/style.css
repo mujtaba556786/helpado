@@ -185,6 +185,7 @@ header .sapMBar .sapMFlexItem {
 .sapMTPCNumber { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }   /* clock */
 /* Focus frame only for people using the Tab key, on every device (model/KeyboardUse.js). */
 html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !important; }
+.sapMSwtText > .sapMSwtLabel { display: flex; align-items: center; justify-content: center; line-height: 1; }   /* ON / OFF */
 .sapMPanelWrappingDiv { display: flex; align-items: center; min-height: 2.75rem; }
 .sapMPanelWrappingDiv > .sapMPanelHdr { flex: 1 1 auto; min-width: 0; height: auto; line-height: 1.25; }
 .sapMPanelWrappingDiv > .sapUiIcon { display: flex; align-items: center; justify-content: center; line-height: 1; }
@@ -450,7 +451,7 @@ html:not(.hhKeyboardUse) .sapMBtn > .sapMFocusable::before { display: none !impo
 .hhNavBtn .sapMBtnContent {
     /* 0.65rem (10.4px) truncated "Messages" to "Mes...s". 12px fits the longest
        label ("Nachrichten") in the 72px tab of a 360px phone. */
-    font-size: 0.75rem !important;
+    font-size: calc(0.75rem * var(--hhNavFit, 1)) !important;   /* large text: model/NavFit.js */
     line-height: 1.1 !important;
     white-space: nowrap;
     overflow: hidden;
