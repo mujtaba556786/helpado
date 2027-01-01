@@ -53,6 +53,7 @@ sap.ui.define([
     }
     var _fnRefreshSession = function () { return Promise.resolve(null); };   // set once the fetch patch installs
     var _fnSessionEnded = function () {};   // the server no longer accepts this session; set by each start
+    var _fnOnline = null;    // connection is back; replaced when the component starts again
     var _fnBackKey = null;   // Android back key; replaced when the component starts again
 
     var StorageHelper = {
@@ -324,7 +325,14 @@ sap.ui.define([
                 _fnBackKey = function () {
                     if (InstanceManager.hasOpenDialog()) {
                         var aDlg = InstanceManager.getOpenDialogs();
-                        aDlg[aDlg.length - 1].close();
+                        var oTop = aDlg[aDlg.length - 1];
+                        // As UI5 does for the Escape key: the window itself may say no. Closing it
+                        // directly let people skip the terms and the question for their name.
+                        var fnEscape = oTop.getEscapeHandler && oTop.getEscapeHandler();
+                        if (fnEscape) {
+                            new Promise(function (resolve, reject) { fnEscape({ resolve: resolve, reject: reject }); })
+                                .then(function () { oTop.close(); }, function () { /* it stays open */ });
+                        } else { oTop.close(); }
                         return;
                     }
                     // UI5 lists its short messages (MessageToast) here too. They are no controls, and
@@ -504,6 +512,7 @@ sap.ui.define([
                 oAppData.setProperty("/user/terms_accepted_at", u.terms_accepted_at || "");
                 oAppData.setProperty("/user/terms_version",     u.terms_version     || "");
                 oAppData.setProperty("/isLoggedIn",           true);
+                oAppData.setProperty("/bootFailed",           false);
                 oAppData.setProperty("/magicLinkProcessing", false);
                 oRouter.navTo("dashboard", {}, true);
             }
@@ -520,6 +529,40 @@ sap.ui.define([
 
             function settle() { oAppData.setProperty("/magicLinkProcessing", false); }
 
+            // The server did not answer, the session is still there: the sign-in page says so
+            // and offers "Try again" (Login.view.xml). It also starts by itself once the
+            // phone is online again. Before, only closing the app helped.
+            function unreachable() {
+                oAppData.setProperty("/bootFailed", true);
+                settle();
+            }
+            this.retryBoot = function () {
+                if (!oAppData.getProperty("/bootFailed") || oAppData.getProperty("/isLoggedIn")) { return; }
+                oAppData.setProperty("/bootFailed", false);
+                oAppData.setProperty("/magicLinkProcessing", true);
+                resume();
+            };
+            if (_fnOnline) { window.removeEventListener("online", _fnOnline); }
+            _fnOnline = this.retryBoot;
+            window.addEventListener("online", _fnOnline);
+
+            function resume() {
+                if (COOKIE_MODE) {
+                    // The readable CSRF cookie lives exactly as long as the session:
+                    // without it there is nothing to resume, so skip the round trip.
+                    if (!readCookie("helpado_csrf")) { settle(); return; }
+                    bootWithToken("cookie", 0);
+                    return;
+                }
+                StorageHelper.get("helpado_access_token", function(sToken) {
+                    if (!sToken) {
+                        settle();
+                        return; // no session — stay on login
+                    }
+                    bootWithToken(sToken, 0);
+                });
+            }
+
             function fetchMe(sToken) {
                 return fetch(API_BASE + "/api/auth/me",
                     COOKIE_MODE ? {} : { headers: { "Authorization": "Bearer " + sToken } }
@@ -535,7 +578,11 @@ sap.ui.define([
                     if (oData && oData.unauthorized) {
                         // Access token expired — refresh, then try /me again.
                         return _fnRefreshSession().then(function (sNew) {
-                            if (!sNew) { return settle(); }     // cleared, or server unreachable
+                            if (!sNew) {
+                                // Refused by the server (session cleared), or not reached.
+                                if (COOKIE_MODE) { return readCookie("helpado_csrf") ? unreachable() : settle(); }
+                                return StorageHelper.get("helpado_refresh_token", function (s) { if (s) { unreachable(); } else { settle(); } });
+                            }
                             return fetchMe(sNew).then(function (oAgain) {
                                 if (oAgain && oAgain.success) { applyUser(oAgain.user); }
                                 else { settle(); }
@@ -551,12 +598,7 @@ sap.ui.define([
                             setTimeout(function () { resolve(bootWithToken(sToken, iAttempt + 1)); }, BOOT_RETRY_MS[iAttempt]);
                         });
                     }
-                    settle();
-                    sap.ui.require(["sap/m/MessageToast"], function (MessageToast) {
-                        var oI18n = that.getModel("i18n");
-                        MessageToast.show(oI18n ? oI18n.getResourceBundle().getText("loginServerUnreachable")
-                                                : "Could not reach the server. Your session is saved — try again in a moment.");
-                    });
+                    unreachable();
                 });
             }
             this._bootWithToken = bootWithToken;
@@ -576,20 +618,9 @@ sap.ui.define([
                           if (r.ok || r.status === 401 || r.status === 403) { purgeStoredTokens(); }
                       }, function () { /* offline: try again next open */ })
                     : Promise.resolve(purgeStoredTokens());
-                pMoved.then(function () {
-                    // The readable CSRF cookie lives exactly as long as the session:
-                    // without it there is nothing to resume, so skip the round trip.
-                    if (!readCookie("helpado_csrf")) { settle(); return; }
-                    bootWithToken("cookie", 0);
-                });
+                pMoved.then(resume);
             } else {
-                StorageHelper.get("helpado_access_token", function(sToken) {
-                    if (!sToken) {
-                        settle();
-                        return; // no session — stay on login
-                    }
-                    bootWithToken(sToken, 0);
-                });
+                resume();
             }
 
             // Use the position from the start only if it was allowed before. The question

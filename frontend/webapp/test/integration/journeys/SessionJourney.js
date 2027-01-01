@@ -68,6 +68,30 @@ sap.ui.define([
         Then.iTeardownMyUIComponent();
     });
 
+    ["Try again", "the connection coming back"].forEach(function (sWay, i) {
+        opaTest("Server unreachable at open: " + sWay + " opens the app without closing it", function (Given, When, Then) {
+            localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
+            localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);
+            MockServer.override("/api/auth/me", function () { return MockServer.networkError(); });
+            Given.iStartMyUIComponent({ componentConfig: { name: "helphub", manifest: true } });
+            When.waitFor({ id: "retryButton", viewName: "helphub.view.Login", success: function (o) {
+                Opa5.assert.ok(o.getDomRef().closest("[id$=stepRetry]").innerText.indexOf(o.getText()) > 20, "The page says what happened, above the button");
+                o.firePress();
+            }, errorMessage: "No way to try again" });
+            // Still no connection: the button must come back, not an endless wait.
+            When.waitFor({ id: "retryButton", viewName: "helphub.view.Login", success: function (o) {
+                Opa5.assert.ok(true, "Failed once more, the button is there again");
+                MockServer.clearOverrides();
+                if (i) { window.dispatchEvent(new Event("online")); } else { o.firePress(); }
+            }, errorMessage: "The button did not come back" });
+            Then.waitFor({ id: "dashboardPage", viewName: "helphub.view.Dashboard", success: function (o) {
+                Opa5.assert.strictEqual(o.getModel("appData").getProperty("/user/id"), MockData.USER.id, "Signed in again, no code needed");
+                Opa5.assert.notOk(o.getModel("appData").getProperty("/bootFailed"), "and nothing left to retry");
+            }, errorMessage: "The app did not open" });
+            Then.iTeardownMyUIComponent();
+        });
+    });
+
     opaTest("Access token expired and the refresh answers 502 HTML (Railway mid-redeploy): session is KEPT", function (Given, When, Then) {
         localStorage.setItem("helpado_access_token", MockData.ACCESS_TOKEN);
         localStorage.setItem("helpado_refresh_token", MockData.REFRESH_TOKEN);

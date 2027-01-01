@@ -9,6 +9,7 @@ sap.ui.define([
     "helphub/model/Autofill",
     "helphub/model/CardTabs",
     "helphub/model/Landmarks",
+    "helphub/model/NavFit",
     "helphub/controller/mixins/NotificationMixin",
     "helphub/controller/mixins/MapMixin",
     "helphub/controller/mixins/FilterMixin",
@@ -24,7 +25,7 @@ sap.ui.define([
     "helphub/config",
     "helphub/model/ApiError"
 ], function(
-    BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants, Autofill, CardTabs, Landmarks,
+    BaseController, MessageToast, MessageBox, InstanceManager, Fragment, CountryStates, ServiceConstants, Autofill, CardTabs, Landmarks, NavFit,
     NotificationMixin, MapMixin, FilterMixin, BookingMixin, AiChatMixin,
     DmMixin, OnboardingFavoritesMixin, ProfileMixin, TaskMixin, TrustSafetyMixin,
     FeedbackMixin, SheetMixin, Config, ApiError
@@ -70,7 +71,7 @@ sap.ui.define([
             Landmarks.main(["dashboardPage", "searchPage", "editPage"].map(function(sId) { return this.byId(sId); }, this));
             this.getView().findAggregatedObjects(true, function(o) {
                 return o.isA("sap.m.HBox") && o.hasStyleClass("hhBottomNavRow");
-            }).forEach(function(oRow) { Landmarks.menu(oRow, this.getResourceBundle().getText("mainMenu")); }, this);
+            }).forEach(function(oRow) { Landmarks.menu(oRow, this.getResourceBundle().getText("mainMenu")); NavFit.follow(oRow); }, this);
 
             this.getView().addEventDelegate({
                 onAfterRendering: function() {

@@ -29,6 +29,12 @@
                     <BusyIndicator size="2rem"/>
                 </VBox>
 
+                <!-- Still signed in, but the server did not answer (Component.js) -->
+                <VBox id="stepRetry" visible="{= !!${appData>/bootFailed} &amp;&amp; !${appData>/magicLinkProcessing} }" class="sapUiMediumMargin">
+                    <Text text="{i18n>loginServerUnreachable}" class="sapUiSmallMarginBottom"/>
+                    <Button id="retryButton" text="{i18n>loginTryAgain}" icon="sap-icon://refresh" width="100%" press="onRetryBoot"/>
+                </VBox>
+
                 <!-- Step 1: Enter Email — hidden while processing magic link -->
                 <VBox id="stepEmail" class="sapUiMediumMargin" visible="{= !${appData>/magicLinkProcessing} }">
                     <Label text="{i18n>loginEmailLabel}" labelFor="emailInput"/>

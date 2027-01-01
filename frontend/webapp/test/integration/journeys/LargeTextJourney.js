@@ -16,7 +16,7 @@ sap.ui.define([
     var VIEW = "helphub.view.Dashboard";
     var TARGETS = ".sapMBtnInner > .sapMBtnContent, .sapMBtnInner > .sapMBtnIcon.sapUiIcon, .sapMSegBBtnInner,"
         + " .sapMPanelWrappingDiv > .sapMPanelHdr, .sapMPanelWrappingDiv > .sapUiIcon, .hhEmptyIcon, .sapMInputBaseIcon.sapUiIcon,"
-        + " .sapMSltArrow, .sapMSFS, .fiSvcIconWrap .sapUiIcon, .fiSvcIconWrap img, .sapMTPCNumber";
+        + " .sapMSltArrow, .sapMSFS, .fiSvcIconWrap .sapUiIcon, .fiSvcIconWrap img, .sapMTPCNumber, .sapMSwtLabel";
     var GLYPH = ".sapUiIcon, .sapMSltArrow, .sapMSFS";
     var fnInterval, fnRefresh;
 
@@ -51,7 +51,7 @@ sap.ui.define([
                 var fMid = s.display.indexOf("flex") >= 0 ? (r.top + r.bottom) / 2 : r.top + fTop + fLine / 2;
                 oText = { top: fMid, bottom: fMid, height: 1 };
             } else { oRange.selectNodeContents(e); oText = oRange.getBoundingClientRect(); }
-            oBox = (e.closest(".sapMBtnInner, .fiSvcIconWrap") || (e.matches(".hhEmptyIcon,.sapMSegBBtnInner,.sapMTPCNumber") ? e : e.parentElement)).getBoundingClientRect();
+            oBox = (e.closest(".sapMBtnInner, .fiSvcIconWrap") || (e.matches(".hhEmptyIcon,.sapMSegBBtnInner,.sapMTPCNumber") ? e : e.matches(".sapMSwtLabel") ? e.closest(".sapMSwt") : e.parentElement)).getBoundingClientRect();
             var fOff = (oText.top + oText.bottom - oBox.top - oBox.bottom) / 2;
             if (oText.height && Math.abs(fOff) > 1.5) { aBad.push(e.className.slice(0, 60) + " '" + e.textContent.slice(0, 15) + "' " + fOff.toFixed(1)); }
         });
@@ -176,6 +176,33 @@ sap.ui.define([
         Then.waitFor({ id: "dmInput", viewName: VIEW, check: function (o) { return o.getValue() === "Please keep me"; },
             success: function () { Opa5.assert.strictEqual(count("Please keep me"), 0, "No bubble, and the text can be sent again"); },
             errorMessage: "The text is lost" });
+        Then.iTeardownMyUIComponent();
+    });
+
+    opaTest("Large text: every label of the bottom menu is whole, in all languages", function (Given, When, Then) {
+        var oCfg = sap.ui.getCore().getConfiguration(), sBefore = oCfg.getLanguage(), iWidth = 400, oStyle;
+        function labels() { return Array.prototype.filter.call(document.querySelectorAll(".hhBottomNav .sapMBtnContent"), function (e) { return e.clientWidth; }); }
+        start(Given);
+        When.waitFor({ id: "dashboardPage", viewName: VIEW, success: function () {
+            oStyle = document.createElement("style");
+            // 1.3x text in a menu as wide as a phone; the size from NavFit.js still counts.
+            oStyle.textContent = ".hhBottomNav.sapMBar, .hhBottomNav .sapMBarMiddle, .hhBottomNav .sapMBarPH, .hhBottomNavRow { width: " + iWidth + "px !important; min-width: " + iWidth + "px !important; }"
+                + ".hhBottomNavRow { flex-direction: row !important; }"
+                + ".hhBottomNavRow > .sapMFlexItem { flex: 1 1 0 !important; }"
+                + ".hhBottomNav .hhNavBtn .sapMBtnInner { flex-direction: column !important; }"
+                + ".hhBottomNav .hhNavBtn .sapMBtnContent { font-size: calc(0.975rem * var(--hhNavFit, 1)) !important; }";
+            document.head.appendChild(oStyle);
+        } });
+        ["de", "tr", "ar", "en"].forEach(function (sLang) {
+            When.waitFor({ success: function () { oCfg.setLanguage(sLang); } });
+            Then.waitFor({ id: "dashboardPage", viewName: VIEW, check: function () {
+                var a = labels();
+                return a.length === 5 && a.every(function (e) { return e.scrollWidth <= e.clientWidth; });
+            }, success: function () {
+                Opa5.assert.ok(labels().every(function (e) { return parseFloat(getComputedStyle(e).fontSize) >= 9; }), sLang + ": " + labels().map(function (e) { return e.textContent; }).join(" | "));
+            }, errorMessage: sLang + ": a label is cut off" });
+        });
+        Then.waitFor({ success: function () { oStyle.remove(); oCfg.setLanguage(sBefore); } });
         Then.iTeardownMyUIComponent();
     });
 });

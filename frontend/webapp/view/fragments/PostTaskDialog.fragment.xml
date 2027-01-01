@@ -5,6 +5,7 @@
     <Dialog id="postTaskDialog" title="{i18n>postTaskTitle}" class="hhActionDialog"
         verticalScrolling="true"
         stretch="{device>/system/phone}"
+        escapeHandler=".onPostTaskEscape"
         contentWidth="38rem">
 
         <content>
@@ -43,7 +44,7 @@
         <footer>
             <Toolbar class="hhActionFooter">
                 <HBox renderType="Bare">
-                    <Button text="{i18n>cancel}" type="Default" press="onClosePostTask"/>
+                    <Button text="{i18n>cancel}" type="Default" press="onCancelPostTask"/>
                     <Button id="taskPublishBtn" text="{i18n>taskPublishShort}" tooltip="{i18n>postTaskBtn}" icon="sap-icon://paper-plane" type="Emphasized" press="onConfirmPostTask"/>
                 </HBox>
             </Toolbar>

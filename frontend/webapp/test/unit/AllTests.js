@@ -7,6 +7,7 @@ sap.ui.define([
     "helphub/test/unit/model/ApiError.qunit",
     "helphub/test/unit/model/KeyboardFit.qunit",
     "helphub/test/unit/model/KeyboardUse.qunit",
+    "helphub/test/unit/model/NavFit.qunit",
     "helphub/test/unit/model/SelectDropdown.qunit",
     "helphub/test/unit/model/countryStates.qunit",
     "helphub/test/unit/model/ChatMessages.qunit",
